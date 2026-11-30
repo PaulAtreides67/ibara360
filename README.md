@@ -136,8 +136,6 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 - The attract volume controls title and demo sound; the start-of-run character call still follows the voice volume.
 
 ### Launcher
-- Opens with the XBOX LIVE "POWER TO THE 360" intro and the 360clusive logo (skippable with A / B / START); TATE
-  has its own portrait version.
 - Uses the PS2 port's front end: its title, mode select and NOW LOADING screen, in 16:9, 4:3 and TATE (the launcher
   follows the games' ROTATION setting).
 - PS2 port's GALLERY mode (horizontal orientation only), fully restored: 78 pictures and 5 sheets, with "Endress Train" from "Ibara Remix Tracks" playing in the background.
