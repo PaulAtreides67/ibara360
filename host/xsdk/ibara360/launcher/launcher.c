@@ -109,7 +109,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.06" /* test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "158" /* test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "159" /* test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -3501,9 +3501,14 @@ static void intro_pic(int phase, float t, float m, float W, float H, float vs, f
 
 static void intro_draw(void)
 {
-	const float W = dw(), H = dh();
+	float W, H;
 	uint32_t vid_w, vid_h;
 	float vs, ls;
+
+	/* test 159: rot first, dw()/dh() read it (the portrait canvas in TATE) */
+	rot = tate;
+	W = dw();
+	H = dh();
 
 	/* track-specific video size; tate video is W / 720, landscape video uses the fit rule */
 	intro_get_vid_dims(&vid_w, &vid_h);
@@ -3511,7 +3516,6 @@ static void intro_draw(void)
 	/* test 158 TASK 3: logo content = 40% of the canvas width (wide), 60% (tate) */
 	ls = intro_logo_hx ? (tate ? 0.60f : 0.40f) * W / (2.0f * (float)intro_logo_hx) : W / 1280.0f;
 
-	rot = tate;
 	if (state == ST_INTRO_VID) {
 		if (intro_frame >= 0)
 			intro_draw_quad(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, vs, rgba(1, 1, 1, 1));
