@@ -1,3 +1,6 @@
+# ibara360 test 158 (test 157 + the boot intro before the launcher's title: the intro video with its sound, then the
+# logo, then the launcher as now; tools/launcher/mkintro.py -> gen/launcher/intro.bin, launcher/intro.S, launcher.c
+# ST_INTRO_VID / ST_INTRO_LOGO, lsound.c/.h a one-shot jingle; work/g158/TASK_1.md).
 # ibara360 test 105 (test 103 + the dashboard achievements, user 2026-11-01: source/achieve.c / .h (the rules, from game
 # RAM), main.c (the run's eligibility, XAM's writes and the profile's list), imports/ (XMsgStartIORequest,
 # XamUserCreateAchievementEnumerator, XamShowAchievementsUI: test 104's), tools/achieve/mkspa.py (the SPA, the same in
@@ -209,9 +212,11 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.c")
 	# Test 121: webdat.c (ibaraweb.dat, STORY's JPEGs through source/stb_image.h). The three games take it from
 	# TITLE_SOURCES (source/*.c); listing it in their targets too would link it twice, so only the launcher lists it.
 	add_executable(ibara360 ${LAUNCHER_SOURCES} source/launch.c source/netlog.c source/xam_loader.S source/xsdk_present.c
-		source/ps2data.c source/spa.c source/webdat.c launcher/gallery_mp3.S "${ROOT}/gen/launcher/launch_art.c" ${ZLIB_SOURCES})
+		source/ps2data.c source/spa.c source/webdat.c launcher/gallery_mp3.S launcher/intro.S "${ROOT}/gen/launcher/launch_art.c" ${ZLIB_SOURCES})
 	set_source_files_properties(launcher/gallery_mp3.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${ROOT}/gen/launcher"
 		OBJECT_DEPENDS "${ROOT}/gen/launcher/gallery_mp3.z")
+	set_source_files_properties(launcher/intro.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${ROOT}/gen/launcher"
+		OBJECT_DEPENDS "${ROOT}/gen/launcher/intro.bin")
 	set_target_properties(ibara360 PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 	target_include_directories(ibara360 PRIVATE launcher source zlib "${ROOT}/gen/launcher" "${SHADER_DIR}" "${ROOT}/gen/card" "${SPA_DIR}") # test 93: card_ticker.h
 	target_compile_options(ibara360 PRIVATE -O2 -g -Wall -fno-strict-aliasing -fwrapv -fsigned-char)

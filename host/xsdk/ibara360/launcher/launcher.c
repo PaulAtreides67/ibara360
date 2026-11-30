@@ -90,6 +90,7 @@
 #include "card.h"
 #include "card_ticker.h" /* test 93: gen/card's, the PS2 port's NOW LOADING ticker (test 97: ps2data.bin's) */
 #include "gallery_mp3.h" /* test 97: the gallery's music in this .xex */
+#include "intro.h"       /* test 158: the boot intro in this .xex */
 #include "launch.h"
 #include "launch_layout.h"
 #include "lsound.h"
@@ -108,7 +109,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.06" /* test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "157" /* test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "158" /* test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -2042,7 +2043,9 @@ enum {
 	 * between (FUN_001cef60's states 1, 3, 4, 5, 6), its fade out (2) */
 	ST_GAL_ENTER, ST_GAL_IN, ST_GAL_GRID, ST_GAL_LOAD, ST_GAL_VIEW, ST_GAL_HAND, ST_GAL_OUT,
 	/* test 121, STORY: the loading gate, its fade in, the viewer, its fade out (to MODE SELECT's STORY row) */
-	ST_STORY_ENTER, ST_STORY_IN, ST_STORY_VIEW, ST_STORY_OUT
+	ST_STORY_ENTER, ST_STORY_IN, ST_STORY_VIEW, ST_STORY_OUT,
+	/* test 158: the boot intro (video with its sound, then the logo), before the title */
+	ST_INTRO_VID, ST_INTRO_LOGO
 };
 /* test 77: ARRANGE MODE (ibaraarr.xex, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate. Test 121:
  * STORY above EXIT (only with ibaraweb.dat: it_on) */
@@ -2995,9 +2998,554 @@ static void launch(int g)
 	XamLoaderTerminateTitle();
 }
 
+/* ---- test 158: the boot intro (video + logo) -------------------------------------------------------------------- */
+
+extern const unsigned char intro_bin[];
+
+#define INTRO_MAGIC 0x494E5452u /* 'INTR' */
+#define INTRO_VER 2u
+#define INTRO_VID_W 1280u
+#define INTRO_VID_H 720u
+#define INTRO_TATE_VID_W 720u
+#define INTRO_TATE_VID_H 1280u
+#define INTRO_FRAME_BYTES 460800u /* 320 x 180 DXT1 blocks (landscape), 180 x 320 (tate) */
+/* test 158 TASK 3: logo sequence (frames at 60 Hz) */
+#define INTRO_XFADE_LEN 24 /* video -> logo crossfade, linear */
+#define INTRO_SKIP_LEN 12 /* crossfade length after a skip from the video */
+#define INTRO_HOLD_LEN 180 /* logo hold */
+#define INTRO_BLACK_LEN 24 /* fade to black, linear */
+#define INTRO_HOLD_AFTER_JINGLE 30u /* video hold continues this many frames after the jingle ends */
+#define INTRO_PH_XFADE 0
+#define INTRO_PH_HOLD 1
+#define INTRO_PH_BLACK 2
+
+struct intro_ent {
+	uint32_t off, zlen, bg;
+};
+
+static const unsigned char *intro_base;
+static uint32_t intro_nframes, intro_audio_frames, intro_vid_fade_start;
+static uint32_t intro_vid_hx, intro_vid_hy, intro_logo_hx, intro_logo_hy;
+static uint32_t intro_logo_bg;
+static uint32_t intro_tate_nframes, intro_tate_fade_start, intro_tate_table_off;
+static XsdkTexture intro_tex[2];
+static int intro_tex_ok[2], intro_tex_cur;
+static XsdkTexture intro_logo_tex;
+static int intro_logo_ok;
+static int16_t *intro_audio;
+static unsigned char *intro_scratch;
+static int intro_ready; /* 1 = ready to play */
+static int intro_frame; /* frame on screen, -1 = none */
+static uint64_t intro_t0;
+static unsigned intro_shown, intro_dropped;
+/* test 158 TASK 3: phase state. audio_end = header word 23 (first quiet video frame, >= fade_start) */
+static uint32_t intro_audio_end;
+static int intro_holding;       /* 1 = video done, holding frame fade_start-1 */
+static int intro_phase;         /* INTRO_PH_* in ST_INTRO_LOGO */
+static int intro_logo_t;        /* frames into the current phase */
+static int intro_xfade_len;     /* 24, or 12 after a skip */
+static int intro_frozen_phase;  /* picture drawn in INTRO_PH_BLACK */
+static float intro_frozen_t;    /* its progress */
+static int intro_free_tex_at; /* fix 3: frames until DXT1/logo textures can be freed (0 = no) */
+static int intro_free_audio;  /* fix 3: free audio buffer when jingle is no longer on */
+static int intro_armed;       /* fix: ignore button held from dashboard */
+
+static uint32_t intro_be32(const unsigned char *p)
+{
+	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+static int intro_inflate(const unsigned char *z, uint32_t zlen, void *out, uint32_t outlen)
+{
+	z_stream st;
+	uLongf got = outlen;
+
+	memset(&st, 0, sizeof(st));
+	st.next_in = (Bytef *)z;
+	st.avail_in = zlen;
+	if (inflateInit(&st) != Z_OK)
+		return -1;
+	st.next_out = (Bytef *)out;
+	st.avail_out = outlen;
+	if (inflate(&st, Z_FINISH) != Z_STREAM_END) {
+		inflateEnd(&st);
+		return -1;
+	}
+	got = outlen - st.avail_out;
+	inflateEnd(&st);
+	return got == outlen ? 0 : -1;
+}
+
+static int intro_init(void)
+{
+	const unsigned char *p = intro_bin;
+	uint32_t magic, ver, nframes, fps, vw, vh, logo_w, logo_h;
+	uint32_t audio_off, audio_zlen, logo_off, logo_zlen, table_off, vid_fade_start;
+	uint32_t tate_nframes, tate_fade_start, tate_table_off;
+	uint32_t need;
+	uint64_t t0;
+	int i;
+
+	intro_ready = 0;
+	t0 = tb_read();
+	if (!p)
+		return -1;
+	magic = intro_be32(p + 0);
+	ver = intro_be32(p + 4);
+	nframes = intro_be32(p + 8);
+	fps = intro_be32(p + 12);
+	vw = intro_be32(p + 16);
+	vh = intro_be32(p + 20);
+	intro_vid_hx = intro_be32(p + 24);
+	intro_vid_hy = intro_be32(p + 28);
+	logo_w = intro_be32(p + 32);
+	logo_h = intro_be32(p + 36);
+	intro_logo_hx = intro_be32(p + 40);
+	intro_logo_hy = intro_be32(p + 44);
+	intro_logo_bg = intro_be32(p + 48) & 0xFFFFFFu;
+	intro_audio_frames = intro_be32(p + 52);
+	audio_off = intro_be32(p + 56);
+	audio_zlen = intro_be32(p + 60);
+	logo_off = intro_be32(p + 64);
+	logo_zlen = intro_be32(p + 68);
+	table_off = intro_be32(p + 72);
+	vid_fade_start = intro_be32(p + 76);
+	tate_nframes = intro_be32(p + 80);
+	tate_table_off = intro_be32(p + 84);
+	tate_fade_start = intro_be32(p + 88);
+	intro_audio_end = intro_be32(p + 92); /* word 23: audio_end_frame */
+
+	if (magic != INTRO_MAGIC || ver != INTRO_VER || vw != INTRO_VID_W || vh != INTRO_VID_H ||
+	    logo_w != INTRO_VID_W || logo_h != 832u || fps != 60u) {
+		log_printf(C_RED, "INTRO: BAD HEADER (magic=%08X ver=%u %ux%u fps=%u)", magic, ver, vw, vh, fps);
+		return -1;
+	}
+	need = table_off + nframes * 12u;
+	if (need > INTRO_BIN_SIZE || audio_off + audio_zlen > INTRO_BIN_SIZE ||
+	    logo_off + logo_zlen > INTRO_BIN_SIZE) {
+		log_printf(C_RED, "INTRO: TABLE/BLOB OUTSIDE intro.bin");
+		return -1;
+	}
+	for (i = 0; i < (int)nframes; i++) {
+		const unsigned char *e = p + table_off + (uint32_t)i * 12u;
+		uint32_t off = intro_be32(e), zlen = intro_be32(e + 4);
+		if (off + zlen > INTRO_BIN_SIZE) {
+			log_printf(C_RED, "INTRO: FRAME %d OUTSIDE intro.bin", i);
+			return -1;
+		}
+	}
+
+	if (vid_fade_start == 0 || vid_fade_start > nframes)
+		vid_fade_start = nframes;
+	
+	/* Check tate table if present */
+	if (tate_nframes > 0) {
+		if (tate_table_off + tate_nframes * 12u > INTRO_BIN_SIZE) {
+			log_printf(C_RED, "INTRO: TATE TABLE OUTSIDE intro.bin");
+			return -1;
+		}
+		for (i = 0; i < (int)tate_nframes; i++) {
+			const unsigned char *e = p + tate_table_off + (uint32_t)i * 12u;
+			uint32_t off = intro_be32(e), zlen = intro_be32(e + 4);
+			if (off + zlen > INTRO_BIN_SIZE) {
+				log_printf(C_RED, "INTRO: TATE FRAME %d OUTSIDE intro.bin", i);
+				return -1;
+			}
+		}
+		if (tate_fade_start == 0 || tate_fade_start > tate_nframes)
+			tate_fade_start = tate_nframes;
+	}
+	
+	if (intro_audio_end == 0 || intro_audio_end < vid_fade_start)
+		intro_audio_end = vid_fade_start;
+	intro_base = p;
+	intro_nframes = nframes;
+	intro_vid_fade_start = vid_fade_start;
+	intro_tate_nframes = tate_nframes;
+	intro_tate_table_off = tate_table_off;
+	intro_tate_fade_start = tate_fade_start;
+
+	/* Two DXT1 textures: one size for both tracks cannot work (1280x720 vs 720x1280).
+	 * Create the textures for the track that will play: tate ? 720x1280 : 1280x720.
+	 * tate is known: intro_init runs after video_init, which applies the ini ROTATION. */
+	if (tate) {
+		for (i = 0; i < 2; i++) {
+			intro_tex_ok[i] = !NT_SUCCESS(xsdk_texture_create(&intro_tex[i], XSDK_FORMAT_DXT1, INTRO_TATE_VID_W, INTRO_TATE_VID_H, 1, false)) ? 0 : 1;
+			if (!intro_tex_ok[i]) {
+				log_printf(C_RED, "INTRO: NO DXT1 TEXTURE %d (TATE)", i);
+				return -1;
+			}
+		}
+	} else {
+		for (i = 0; i < 2; i++) {
+			intro_tex_ok[i] = !NT_SUCCESS(xsdk_texture_create(&intro_tex[i], XSDK_FORMAT_DXT1, INTRO_VID_W, INTRO_VID_H, 1, false)) ? 0 : 1;
+			if (!intro_tex_ok[i]) {
+				log_printf(C_RED, "INTRO: NO DXT1 TEXTURE %d", i);
+				return -1;
+			}
+		}
+	}
+
+	/* one 460800-byte scratch for frame inflation */
+	intro_scratch = (unsigned char *)malloc(INTRO_FRAME_BYTES);
+	if (!intro_scratch) {
+		log_printf(C_RED, "INTRO: NO SCRATCH");
+		return -1;
+	}
+
+	/* logo: inflate into A8R8G8B8 texture (make_tex/put_px pattern, then xsdk_gpu_invalidate) */
+	{
+		unsigned char *logo_raw = (unsigned char *)malloc((size_t)logo_w * logo_h * 4u);
+		if (!logo_raw) {
+			log_printf(C_RED, "INTRO: NO LOGO BUFFER");
+			return -1;
+		}
+		if (intro_inflate(p + logo_off, logo_zlen, logo_raw, logo_w * logo_h * 4u)) {
+			log_printf(C_RED, "INTRO: LOGO INFLATE FAILED");
+			free(logo_raw);
+			return -1;
+		}
+		intro_logo_ok = !make_tex(&intro_logo_tex, logo_raw, logo_w, logo_h) ? 1 : 0;
+		free(logo_raw);
+		if (!intro_logo_ok) {
+			log_printf(C_RED, "INTRO: LOGO TEXTURE FAILED");
+			return -1;
+		}
+		xsdk_gpu_invalidate(intro_logo_tex.address, intro_logo_tex.size_bytes);
+	}
+
+	/* audio: inflate into malloc'd int16 buffer and hand it to lsound */
+	{
+		uint32_t audio_bytes = intro_audio_frames * 4u;
+		int16_t *abuf = (int16_t *)malloc(audio_bytes);
+		unsigned char *zbuf;
+		if (!abuf) {
+			log_printf(C_RED, "INTRO: NO AUDIO BUFFER");
+			return -1;
+		}
+		zbuf = (unsigned char *)malloc(audio_bytes);
+		if (!zbuf) {
+			free(abuf);
+			log_printf(C_RED, "INTRO: NO AUDIO TEMP");
+			return -1;
+		}
+		if (intro_inflate(p + audio_off, audio_zlen, zbuf, audio_bytes)) {
+			log_printf(C_RED, "INTRO: AUDIO INFLATE FAILED");
+			free(zbuf);
+			free(abuf);
+			return -1;
+		}
+		/* s16 BE in file -> CPU order (big-endian on PPC/Xenon is native, but be explicit) */
+		for (i = 0; i < (int)(audio_bytes / 2u); i++)
+			abuf[i] = (int16_t)((uint16_t)zbuf[i * 2] << 8 | zbuf[i * 2 + 1]);
+		free(zbuf);
+		intro_audio = abuf;
+		lsound_jingle_set(intro_audio, intro_audio_frames);
+	}
+
+	intro_ready = 1;
+	intro_frame = -1;
+	intro_tex_cur = 0;
+	intro_shown = 0;
+	intro_dropped = 0;
+	intro_logo_t = 0;
+	intro_phase = INTRO_PH_XFADE;
+	intro_holding = 0;
+	intro_free_tex_at = 0;
+	intro_free_audio = 0;
+	log_printf(C_WHITE, "INTRO: READY, %u FRAMES (FADE %u), %u AUDIO FRAMES, LOGO %ux%u, IN %u US",
+	           nframes, vid_fade_start, intro_audio_frames, logo_w, logo_h, tb_us(t0, tb_read()));
+	return 0;
+}
+
+/* Get the table offset for the current track (tate or landscape) */
+static uint32_t intro_get_table_off(void)
+{
+	return tate ? intro_tate_table_off : intro_be32(intro_base + 72);
+}
+
+/* Get the number of frames for the current track */
+static uint32_t intro_get_nframes(void)
+{
+	return tate ? intro_tate_nframes : intro_nframes;
+}
+
+/* Get the fade start frame for the current track */
+static uint32_t intro_get_fade_start(void)
+{
+	return tate ? intro_tate_fade_start : intro_vid_fade_start;
+}
+
+/* Get the video dimensions for the current track */
+static void intro_get_vid_dims(uint32_t *w, uint32_t *h)
+{
+	if (tate) {
+		*w = INTRO_TATE_VID_W;
+		*h = INTRO_TATE_VID_H;
+	} else {
+		*w = INTRO_VID_W;
+		*h = INTRO_VID_H;
+	}
+}
+
+/* Get the row_bytes for texture upload for the current track */
+static uint32_t intro_get_row_bytes(void)
+{
+	return tate ? 1440u : 2560u; /* (width / 4) * 8 */
+}
+
+static void intro_show_frame(int n)
+{
+	uint32_t table_off = intro_get_table_off();
+	const unsigned char *e = intro_base + table_off + (uint32_t)n * 12u;
+	uint32_t off = intro_be32(e);
+	uint32_t zlen = intro_be32(e + 4);
+	int dst = intro_tex_cur ^ 1;
+
+	if (intro_inflate(intro_base + off, zlen, intro_scratch, INTRO_FRAME_BYTES)) {
+		log_printf(C_RED, "INTRO: FRAME %d INFLATE FAILED", n);
+		return;
+	}
+	uint32_t row_bytes = intro_get_row_bytes();
+	xsdk_texture_upload(&intro_tex[dst], 0, intro_scratch, row_bytes);
+	xsdk_gpu_invalidate(intro_tex[dst].address, intro_tex[dst].size_bytes);
+	intro_tex_cur = dst;
+	intro_frame = n;
+	intro_shown++;
+}
+
+static void intro_end_to_title(void)
+{
+	/* fix 3: GPU may still draw the last intro frame this frame, so free textures 2 frames later.
+	 * Audio buffer stays until the jingle is no longer on. */
+	if (intro_scratch) {
+		free(intro_scratch);
+		intro_scratch = NULL;
+	}
+	intro_free_tex_at = 2;
+	intro_free_audio = 1;
+	log_printf(C_WHITE, "INTRO: DONE");
+	go(ps2 ? ST_TITLE : ST_MODE);
+}
+
+/* test 158 TASK 3: logo sequence phases: CROSS (video -> logo crossfade) -> HOLD -> BLACK (fade to black) */
+static int intro_phase_len(int p)
+{
+	switch (p) {
+	case INTRO_PH_XFADE:
+		return intro_xfade_len;
+	case INTRO_PH_HOLD:
+		return INTRO_HOLD_LEN;
+	default:
+		return INTRO_BLACK_LEN;
+	}
+}
+
+/* progress 0..1 of phase p at intro_logo_t */
+static float intro_frac(int p)
+{
+	const int n = intro_phase_len(p);
+	float f;
+
+	if (n <= 0)
+		return 1.0f;
+	f = (float)intro_logo_t / (float)n;
+	if (f > 1.0f)
+		f = 1.0f;
+	return f;
+}
+
+static void intro_begin_logo(int xfade_len)
+{
+	intro_xfade_len = xfade_len;
+	intro_phase = INTRO_PH_XFADE;
+	intro_logo_t = 0;
+	go(ST_INTRO_LOGO);
+}
+
+/* freeze the picture `from` at progress t and fade it to black */
+static void intro_enter_black(int from, float t)
+{
+	intro_frozen_phase = from;
+	intro_frozen_t = t;
+	intro_phase = INTRO_PH_BLACK;
+	intro_logo_t = 0;
+}
+
+static void intro_advance(void)
+{
+	intro_logo_t++;
+	while (intro_logo_t >= intro_phase_len(intro_phase)) {
+		if (intro_phase == INTRO_PH_BLACK) {
+			intro_end_to_title();
+			return;
+		}
+		if (intro_phase == INTRO_PH_HOLD) {
+			intro_enter_black(INTRO_PH_HOLD, 1.0f);
+			return;
+		}
+		intro_phase++;
+		intro_logo_t = 0;
+	}
+}
+
+static void intro_start_vid(void)
+{
+	intro_frame = -1;
+	intro_tex_cur = 0;
+	intro_shown = 0;
+	intro_dropped = 0;
+	intro_phase = INTRO_PH_XFADE;
+	intro_logo_t = 0;
+	intro_holding = 0;
+	intro_armed = 0; /* fix: ignore button held from dashboard */
+	intro_t0 = tb_read();
+	lsound_jingle_play();
+	log_printf(C_WHITE, "INTRO: START");
+}
+
+static void intro_step(unsigned press)
+{
+	if (state == ST_INTRO_VID) {
+		/* Fix: ignore button held from dashboard on first frame */
+		if (!intro_armed) {
+			if (!(press & (K_A | K_B | K_START))) {
+				intro_armed = 1;
+				log_printf(C_WHITE, "INTRO: SKIP ARMED AT FRAME %d", intro_frame < 0 ? 0 : intro_frame);
+			}
+		}
+
+		if (intro_armed && (press & (K_A | K_B | K_START))) {
+			/* test 158 TASK 3: skip in V1/V2 -> crossfade with 12 frames */
+			lsound_jingle_stop();
+			log_printf(C_WHITE, "INTRO: VIDEO SKIPPED AT FRAME %d", intro_frame < 0 ? 0 : intro_frame);
+			intro_begin_logo(INTRO_SKIP_LEN);
+			return;
+		}
+		{
+			uint64_t now = tb_read();
+			uint32_t want = (uint32_t)((uint64_t)tb_us(intro_t0, now) * 60u / 1000000u);
+			uint32_t fade_start = intro_get_fade_start();
+			uint32_t nframes = intro_get_nframes();
+			uint32_t hold_to = intro_audio_end + INTRO_HOLD_AFTER_JINGLE;
+
+			if (want >= fade_start) {
+				/* test 158 TASK 3: V2 hold of frame fade_start-1 until INTRO_HOLD_AFTER_JINGLE frames after the jingle */
+				if (intro_frame != (int)fade_start - 1 && fade_start > 0)
+					intro_show_frame((int)fade_start - 1);
+				if (!intro_holding) {
+					intro_holding = 1;
+					log_printf(C_WHITE, "INTRO: VIDEO DONE, %u FRAMES SHOWN, %u DROPPED, HOLD TO FRAME %u", intro_shown,
+					           intro_shown ? (fade_start > intro_shown ? fade_start - intro_shown : 0) : 0, hold_to);
+				}
+				if (want < hold_to)
+					return;
+				intro_begin_logo(INTRO_XFADE_LEN);
+				return;
+			}
+			if ((int)want != intro_frame) {
+				if (intro_frame >= 0 && (int)want > intro_frame + 1)
+					intro_dropped += (unsigned)((int)want - intro_frame - 1);
+				if ((int)want < (int)nframes)
+					intro_show_frame((int)want);
+			}
+		}
+		return;
+	}
+	if (state == ST_INTRO_LOGO) {
+		if ((press & (K_A | K_B | K_START)) && intro_phase != INTRO_PH_BLACK) {
+			/* test 158 TASK 3: skip in CROSS/HOLD -> freeze what is on screen, fade it to black */
+			log_printf(C_WHITE, "INTRO: LOGO SKIPPED");
+			intro_enter_black(intro_phase, intro_frac(intro_phase));
+			return;
+		}
+		intro_advance();
+	}
+}
+
+/* test 158 FIX 2: the texture centred at scale s, drawn over the whole canvas: the CLAMP sampler's edge texels
+ * fill the rest (no bars, no boxes) */
+static void intro_draw_quad(const XsdkTexture *tex, float W, float H, float src_w, float src_h, float s, col_t c)
+{
+	const float qw = src_w * s, qh = src_h * s, qx = (W - qw) * 0.5f, qy = (H - qh) * 0.5f;
+
+	use(tex, 1);
+	quad(0, 0, W, H, -qx / qw, -qy / qh, (W - qx) / qw, (H - qy) / qh, c);
+}
+
+/* test 158 FIX 2: landscape rule: cover the canvas, but keep the content (half extents hx, hy) inside 92% of it */
+static float intro_fit(float W, float H, float src_w, float src_h, uint32_t hx, uint32_t hy)
+{
+	float s = W / src_w > H / src_h ? W / src_w : H / src_h;
+
+	if (hx && 0.92f * W / (2.0f * hx) < s) s = 0.92f * W / (2.0f * hx);
+	if (hy && 0.92f * H / (2.0f * hy) < s) s = 0.92f * H / (2.0f * hy);
+	return s;
+}
+
+/* test 158 TASK 3: one picture of the logo sequence; m multiplies every colour, t is the phase progress 0..1 */
+static void intro_pic(int phase, float t, float m, float W, float H, float vs, float ls)
+{
+	uint32_t vid_w, vid_h;
+
+	intro_get_vid_dims(&vid_w, &vid_h);
+	if (phase == INTRO_PH_XFADE) {
+		/* crossfade = video * (1 - t) + logo * t: video at full alpha, then the logo at alpha t */
+		if (intro_frame >= 0)
+			intro_draw_quad(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, vs, rgba(m, m, m, 1.0f));
+		intro_draw_quad(&intro_logo_tex, W, H, 1280.0f, 832.0f, ls, rgba(m, m, m, t));
+	} else { /* INTRO_PH_HOLD: the logo at full alpha */
+		intro_draw_quad(&intro_logo_tex, W, H, 1280.0f, 832.0f, ls, rgba(m, m, m, 1.0f));
+	}
+}
+
+static void intro_draw(void)
+{
+	const float W = dw(), H = dh();
+	uint32_t vid_w, vid_h;
+	float vs, ls;
+
+	/* track-specific video size; tate video is W / 720, landscape video uses the fit rule */
+	intro_get_vid_dims(&vid_w, &vid_h);
+	vs = tate ? W / 720.0f : intro_fit(W, H, (float)vid_w, (float)vid_h, intro_vid_hx, intro_vid_hy);
+	/* test 158 TASK 3: logo content = 40% of the canvas width (wide), 60% (tate) */
+	ls = intro_logo_hx ? (tate ? 0.60f : 0.40f) * W / (2.0f * (float)intro_logo_hx) : W / 1280.0f;
+
+	rot = tate;
+	if (state == ST_INTRO_VID) {
+		if (intro_frame >= 0)
+			intro_draw_quad(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, vs, rgba(1, 1, 1, 1));
+	} else if (intro_phase == INTRO_PH_BLACK) {
+		/* fade to black of the frozen picture (the normal path freezes the HOLD) */
+		intro_pic(intro_frozen_phase, intro_frozen_t, 1.0f - intro_frac(INTRO_PH_BLACK), W, H, vs, ls);
+	} else {
+		intro_pic(intro_phase, intro_frac(intro_phase), 1.0f, W, H, vs, ls);
+	}
+	rot = 0;
+}
+
 static void step(unsigned press)
 {
 	const unsigned rep = pads_repeat(press);
+	int i;
+
+	/* test 158 fix 3: deferred intro cleanup (GPU may still draw last frame) */
+	if (intro_free_tex_at > 0 && --intro_free_tex_at == 0) {
+		for (i = 0; i < 2; i++)
+			if (intro_tex_ok[i]) {
+				xsdk_texture_free(&intro_tex[i]);
+				intro_tex_ok[i] = 0;
+			}
+		if (intro_logo_ok) {
+			xsdk_texture_free(&intro_logo_tex);
+			intro_logo_ok = 0;
+		}
+	}
+	if (intro_free_audio && !lsound_jingle_on()) {
+		free(intro_audio);
+		intro_audio = NULL;
+		intro_free_audio = 0;
+	}
 
 	state_t++;
 	turn_t++;
@@ -3068,6 +3616,10 @@ static void step(unsigned press)
 	case ST_STORY_VIEW:
 	case ST_STORY_OUT:
 		story_step(press, rep);
+		break;
+	case ST_INTRO_VID: /* test 158 */
+	case ST_INTRO_LOGO:
+		intro_step(press);
 		break;
 	default:
 		gal_step(press, rep);
@@ -3203,6 +3755,10 @@ static void draw_states(void)
 	case ST_GAL_OUT:
 		draw_gallery(1.0f - (float)state_t / GAL_FADE);
 		break;
+	case ST_INTRO_VID: /* test 158 */
+	case ST_INTRO_LOGO:
+		intro_draw();
+		break;
 	default:
 		draw_gallery(1);
 		break;
@@ -3245,7 +3801,15 @@ static uint32_t main_task(void *u)
 		sel = (int)launch_in.game; /* back from that game: MODE SELECT at once, on it */
 		go(ST_MODE);
 	} else {
-		go(ps2 ? ST_TITLE : ST_MODE); /* test 97: the plain screen has no title screen */
+		/* test 158: fresh boot only: the intro, then the launcher as now (fix 2) */
+		if (intro_init())
+			log_printf(C_RED, "INTRO: NOT READY (BAD OR MISSING INTRO.BIN)");
+		if (intro_ready) {
+			intro_start_vid();
+			go(ST_INTRO_VID);
+		} else {
+			go(ps2 ? ST_TITLE : ST_MODE); /* test 97: the plain screen has no title screen */
+		}
 	}
 	for (;;) {
 		netlog_service();

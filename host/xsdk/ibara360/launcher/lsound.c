@@ -95,6 +95,18 @@ static float mus_gain, mus_target, mus_step;
 static float rs_coef[RS_PH][RS_TAPS];
 static mp3d_sample_t mus_pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
 
+/* test 158: a one-shot jingle (48 kHz stereo s16, CPU order), mixed at gain 1.0 (baked in), not looped */
+#define JINGLE_FADE_OUT (0.25f * OUT_HZ)
+enum { JINGLE_PLAY = 1, JINGLE_STOP = 2 };
+static const int16_t *volatile jingle_lr;
+static volatile unsigned jingle_frames;
+static volatile unsigned jingle_cmd_n, jingle_cmd;
+static unsigned jingle_cmd_seen;
+static const int16_t *jingle_cur;
+static unsigned jingle_n, jingle_pos;
+static float jingle_gain, jingle_target, jingle_step;
+static volatile int jingle_live;
+
 /* sin, as libm is not linked: x to -pi..pi, then its series to x^17 */
 static double s_sin(double x)
 {
@@ -293,6 +305,60 @@ static void mus_commands(void)
 	}
 }
 
+/* test 158: the latest jingle play / stop */
+static void jingle_commands(void)
+{
+	const unsigned n = jingle_cmd_n;
+
+	if (n == jingle_cmd_seen)
+		return;
+	__sync_synchronize();
+	jingle_cmd_seen = n;
+	if (jingle_cmd == JINGLE_PLAY && jingle_lr && jingle_frames) {
+		jingle_cur = jingle_lr;
+		jingle_n = jingle_frames;
+		jingle_pos = 0;
+		jingle_gain = 1.0f;
+		jingle_target = 1.0f;
+		jingle_step = 0;
+		jingle_live = 1;
+	} else if (jingle_cmd == JINGLE_STOP && jingle_live) {
+		jingle_target = 0;
+		jingle_step = jingle_gain / JINGLE_FADE_OUT;
+		if (jingle_step <= 0)
+			jingle_live = 0;
+	}
+}
+
+/* test 158: the jingle's n output samples added into l and r (48 kHz stereo s16, no resampling) */
+static void jingle_mix(float *l, float *r, int n)
+{
+	int i;
+
+	for (i = 0; i < n; i++) {
+		if (jingle_pos >= jingle_n) {
+			jingle_live = 0;
+			return;
+		}
+		l[i] += jingle_cur[2 * jingle_pos] * (1.0f / 32768.0f) * jingle_gain;
+		r[i] += jingle_cur[2 * jingle_pos + 1] * (1.0f / 32768.0f) * jingle_gain;
+		jingle_pos++;
+		if (jingle_gain < jingle_target) {
+			jingle_gain += jingle_step;
+			if (jingle_gain > jingle_target)
+				jingle_gain = jingle_target;
+		} else if (jingle_gain > jingle_target) {
+			jingle_gain -= jingle_step;
+			if (jingle_gain < jingle_target)
+				jingle_gain = jingle_target;
+		}
+		if (jingle_target <= 0 && jingle_gain <= 0) {
+			jingle_live = 0;
+			return;
+		}
+	}
+}
+
 static void drv_callback(const uint32_t *context)
 {
 	const uint32_t d = __atomic_load_n(&driver, __ATOMIC_ACQUIRE);
@@ -346,6 +412,8 @@ static void make_frame(uint32_t *dst)
 		ml[i] = mr[i] = mix[i] * (1.0f / 32768.0f);
 	if (mus_live)
 		mus_mix(ml, mr, AF_SAMPLES);
+	if (jingle_live)
+		jingle_mix(ml, mr, AF_SAMPLES);
 	for (i = 0; i < AF_SAMPLES; i++) {
 		dst[0 * AF_SAMPLES + i] = f_bits(ml[i]);
 		dst[1 * AF_SAMPLES + i] = f_bits(mr[i]);
@@ -375,6 +443,7 @@ static uint32_t mix_task(void *u)
 			busy = 1;
 		}
 		mus_commands();
+		jingle_commands();
 		while (af_w - __atomic_load_n(&af_r, __ATOMIC_ACQUIRE) < AF_TARGET) {
 			make_frame(af_mem + (af_w & (AF_RING - 1)) * AF_WORDS);
 			__atomic_store_n(&af_w, af_w + 1, __ATOMIC_RELEASE);
@@ -531,4 +600,31 @@ int lsound_music_on(void)
 unsigned lsound_music_loops(void)
 {
 	return mus_loops;
+}
+
+/* test 158: the boot intro's jingle (48 kHz stereo s16, CPU order), one-shot, gain 1.0 baked in */
+void lsound_jingle_set(const int16_t *lr, unsigned frames)
+{
+	jingle_frames = frames;
+	__sync_synchronize();
+	jingle_lr = lr;
+}
+
+void lsound_jingle_play(void)
+{
+	jingle_cmd = JINGLE_PLAY;
+	__sync_synchronize();
+	jingle_cmd_n = jingle_cmd_n + 1;
+}
+
+void lsound_jingle_stop(void)
+{
+	jingle_cmd = JINGLE_STOP;
+	__sync_synchronize();
+	jingle_cmd_n = jingle_cmd_n + 1;
+}
+
+int lsound_jingle_on(void)
+{
+	return jingle_live || jingle_cmd_n != jingle_cmd_seen;
 }

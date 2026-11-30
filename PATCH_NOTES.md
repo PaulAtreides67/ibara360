@@ -12,6 +12,8 @@
 - **FIXED RANK** in 1% steps from 0 to 100%, LB/RB for 10% steps.
 - **SCORE POPUPS** (GENERAL SCREEN): SOLID or SEE-THROUGH (half visible) rose score popups in Arrange and
   Black Label. In Black Label a change applies from the next run, and replays keep the setting they were recorded with.
+- **Boot intro**: the launcher opens with the XBOX LIVE "POWER TO THE 360" intro and the 360clusive logo (skippable
+  with A / B / START), in 16:9, 4:3 and TATE.
 
 ### Changes
 - MEDAL PENALTY is DEFAULT / 5 DOWN / 3 DOWN (LOWEST removed).

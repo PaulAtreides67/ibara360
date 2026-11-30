@@ -45,4 +45,10 @@ void lsound_music_choose(int pcm);
  * channel; 0 when it has none. Decodes it on the calling thread (not the mixer's). */
 double lsound_mp3_rms(const unsigned char *mp3, unsigned n, unsigned *frames);
 
+/* test 158: a one-shot jingle, 48 kHz stereo s16 (CPU order, L R interleaved); the caller keeps it for good */
+void lsound_jingle_set(const int16_t *lr, unsigned frames);
+void lsound_jingle_play(void);  /* from its start */
+void lsound_jingle_stop(void);  /* 0.25 s linear fade out */
+int lsound_jingle_on(void);
+
 #endif

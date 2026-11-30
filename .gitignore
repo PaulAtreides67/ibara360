@@ -147,6 +147,8 @@
 !/gen/ibarablk_drc/blk_recomp_table.c
 !/gen/launcher/gallery_mp3.h
 !/gen/launcher/gallery_mp3.z
+!/gen/launcher/intro.bin
+!/gen/launcher/intro.h
 !/gen/launcher/launch_art.c
 !/gen/launcher/launch_layout.h
 !/gen/launcher/tate_art.h
@@ -158,6 +160,7 @@
 !/host/xsdk/ibara360/imports/XamShowAchievementsUI.S
 !/host/xsdk/ibara360/imports/XamUserCreateAchievementEnumerator.S
 !/host/xsdk/ibara360/launcher/gallery_mp3.S
+!/host/xsdk/ibara360/launcher/intro.S
 !/host/xsdk/ibara360/launcher/launcher.c
 !/host/xsdk/ibara360/launcher/lsound.c
 !/host/xsdk/ibara360/launcher/lsound.h
