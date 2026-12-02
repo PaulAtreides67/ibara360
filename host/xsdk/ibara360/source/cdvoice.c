@@ -170,7 +170,8 @@ void cdvoice_slot_hook(int load, int slot, uint64_t time)
  * CD clips are level-matched to ymz_decode_phrase raw samples (= smpl), so:
  *   gain = (vol2/128) * (pan/128) * (cat_gain/32768) * (gk/256) * (vlma / 2^(7-bsl)), 0 when muted.
  * cat/att latched at key-on (spec); gk = ymz_phrase_k[keyed phrase p] read live so ymz_hush_keyed/attract hush
- * (factor 0) silences host voices like the chip. */
+ * (factor 0) silences host voices like the chip. board voices take the chip's ramped gain (test 164: faded out while
+ * the sound test chip plays, like the chip's own voices); the is_test branch stays on ymz_gain_test. */
 static float voice_gain(struct voice *v)
 {
 	u8 vol2 = v->vol2, pan = v->pan, cat_i, att_i, mute = 0, vlma = 0, bsl = 0;
@@ -185,7 +186,7 @@ static float voice_gain(struct voice *v)
 	if (v->is_test)
 		cg = ymz_gain_test[v->cat < YMZ_CATS ? v->cat : 0];
 	else
-		cg = (v->att == 1 ? ymz_gain_att : ymz_gain_main)[v->cat < YMZ_CATS ? v->cat : 0];
+		cg = ymz_board_gain(v->att == 1, v->cat < YMZ_CATS ? v->cat : 0);
 	gk = ymz_phrase_k[v->phrase]; /* keyed phrase p, live */
 	return (float)vol2 * (1.0f / 128.0f) * (float)pan * (1.0f / 128.0f) *
 	       (float)cg * (1.0f / 32768.0f) * (float)gk * (1.0f / 256.0f) *

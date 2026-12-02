@@ -704,9 +704,12 @@ void sound_test_music(int intro, int loop, int vol)
 		ymz_test_cmd(YMZT_LOOP(loop));
 }
 
-/* a voice once on channel 1 (a song on channel 0 goes on), at the game's usual voice volume (0x40) and pan (0x08) */
+/* a voice once on channel 1 (a song on channel 0 goes on), at the game's usual voice volume (0x40) and pan (0x08);
+ * the board chip's master settings first (test 164: the chip kept its power-on ones until a music test's reset, so a
+ * voice or effect alone was silent) */
 void sound_test_voice(int phrase)
 {
+	ymz_test_cmd(YMZT_MASTER);
 	ymz_test_cmd(0x4400u | (uint32_t)phrase);
 	ymz_test_cmd(0x4540u);
 	ymz_test_cmd(0x4608u);

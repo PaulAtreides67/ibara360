@@ -111,7 +111,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.06" /* test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "163" /* test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "164" /* test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -1771,6 +1771,7 @@ enum { CDT_IBARA, CDT_KAKATTE, CDT_KAKATTE_OLD, CDT_N };
 static const uint16_t cdt_phrase[CDT_N] = {193, 133, 162};
 static int16_t *cdt_pcm[CDT_N]; /* 48 kHz stereo s16, malloc'd */
 static unsigned cdt_n[CDT_N];
+static int cdt_match[CDT_N]; /* 1 when the cdvoice.bin MATCH variant was used for the phrase */
 static float cdt_gain = 0.39f;  /* default LS_GAIN; set by cdtitle_load() */
 static uint32_t cdt_rng = 1;
 
@@ -1860,7 +1861,7 @@ static void cdtitle_load(void)
 	uint64_t t0 = tb_read();
 	int ok_file = 0;
 
-	for (i = 0; i < CDT_N; i++) { cdt_pcm[i] = NULL; cdt_n[i] = 0; }
+	for (i = 0; i < CDT_N; i++) { cdt_pcm[i] = NULL; cdt_n[i] = 0; cdt_match[i] = 0; }
 	cdt_gain = (float)LS_GAIN;
 	cdt_rng = (uint32_t)tb_read() ^ (uint32_t)(tb_read() >> 32);
 	if (!cdt_rng) cdt_rng = 1;
@@ -1902,10 +1903,16 @@ static void cdtitle_load(void)
 		unsigned idx = (unsigned)cdt_phrase[i] - 128u;
 		const uint8_t *e = tbl + idx * 16u;
 		uint32_t off = cdt_le32(e + 0), frames = cdt_le32(e + 4);
+		uint32_t match_off = cdt_le32(e + 8), match_frames = cdt_le32(e + 12);
 		uint32_t bytes;
 		uint8_t *raw;
 		unsigned j, out_n = 0;
-		cdt_pcm[i] = NULL; cdt_n[i] = 0;
+		cdt_pcm[i] = NULL; cdt_n[i] = 0; cdt_match[i] = 0;
+		if (match_off && match_frames) { /* test 164: MATCH variant onset aligned to the arcade (no extra lead-in) */
+			off = match_off;
+			frames = match_frames;
+			cdt_match[i] = 1;
+		}
 		if (idx >= 66u || !off || !frames || frames > 441000u) {
 			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: PHRASE %u MISSING: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
 			continue;
@@ -1960,9 +1967,10 @@ static void cdtitle_load(void)
 					if (a > peak) peak = a;
 				}
 			}
-			log_printf(C_WHITE, "LAUNCHER: CD VOICES: 193%s 133%s 162%s FROM CDVOICE.BIN (%u/%u/%u FRAMES AT 48 KHZ), GAIN %.4f (PS2 RMS %.1f, CD RMS %.1f), PEAK AFTER GAIN %.4f, IN %u MS",
+			log_printf(C_WHITE, "LAUNCHER: CD VOICES: 193%s 133%s 162%s FROM CDVOICE.BIN (%u/%u/%u FRAMES AT 48 KHZ, VARIANT %s/%s/%s), GAIN %.4f (PS2 RMS %.1f, CD RMS %.1f), PEAK AFTER GAIN %.4f, IN %u MS",
 			           cdt_pcm[CDT_IBARA] ? "" : " (PS2)", cdt_pcm[CDT_KAKATTE] ? "" : " (PS2)", cdt_pcm[CDT_KAKATTE_OLD] ? "" : " (PS2)",
 			           cdt_n[CDT_IBARA], cdt_n[CDT_KAKATTE], cdt_n[CDT_KAKATTE_OLD],
+			           cdt_match[CDT_IBARA] ? "MATCH" : "CD", cdt_match[CDT_KAKATTE] ? "MATCH" : "CD", cdt_match[CDT_KAKATTE_OLD] ? "MATCH" : "CD",
 			           (float)g, (float)ps2_rms, (float)cd_rms, (float)peak,
 			           tb_us(t0, tb_read()) / 1000u);
 		}

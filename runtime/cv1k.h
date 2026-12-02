@@ -124,11 +124,13 @@ extern u64 ymz770_writes, ymz_queue_full, ymz_samples, ymz_blocks, ymz_rate_chan
  * chip's): each phrase's category and factor (Q8, 256 = as the game plays it), the categories' gains (Q15, 32768 = 1)
  * for the board's chip and for the sound test's chip, fed by ymz_test_cmd (reg << 8 | data, YMZT_LOOP(seq) = loop
  * that sequence once slot 0's has ended, YMZT_VOL0(v) = channel 0's volume v in place of what the sequences write, 0 =
- * theirs, YMZT_RESET = all of it stopped); ymz_test_busy while it plays */
+ * theirs, YMZT_RESET = all of it stopped, YMZT_MASTER = the board chip's master settings copied again, the channels
+ * left playing); ymz_test_busy while it plays */
 enum { YMZ_CAT_MUSIC, YMZ_CAT_SFX, YMZ_CAT_VOICE, YMZ_CATS };
 #define YMZT_LOOP(seq) (0x10000u | (u32)(seq))
 #define YMZT_VOL0(v) (0x30000u | (u32)(v))
 #define YMZT_RESET 0x20000u
+#define YMZT_MASTER 0x40000u
 extern u8 ymz_phrase_cat[256];
 extern u16 ymz_phrase_k[256];
 extern u8 ymz_phrase_force_main[256];
@@ -140,6 +142,7 @@ extern volatile s32 ymz_gain_att[YMZ_CATS]; /* test 100: phrases keyed while ymz
 extern volatile int ymz_attract;
 extern volatile int ymz_scaled, ymz_test_busy;
 extern s32 ymz_out;
+s32 ymz_board_gain(int att, int cat); /* test 164: board chip's ramped category gain, for CD voices */
 int ymz_test_cmd(u32 what);
 /* sndout.c: chip samples -> 48 kHz stereo s16, 800.8 frames per emulated frame */
 void snd_out_init(void);

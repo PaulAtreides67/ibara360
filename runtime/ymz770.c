@@ -732,6 +732,15 @@ static s32 ymz_sample(void)
 	return r;
 }
 
+/* test 164: the board chip's category gain as it is now (ramped; 0 while the sound test chip plays alone), for the
+ * host's CD voices (cdvoice.c) to follow the chip's own */
+s32 ymz_board_gain(int att, int cat)
+{
+	if (cat < 0 || cat >= YMZ_CATS)
+		cat = 0;
+	return att ? g_att[cat] : g_main[cat];
+}
+
 /* ======================================================================== */
 /* test 68: the sound test's chip (the host's commands, on the sound thread) */
 /* ======================================================================== */
@@ -752,6 +761,16 @@ int ymz_test_cmd(u32 what)
 	return 1;
 }
 
+static void test_master(void)
+{
+	zt.mute = zm.mute;   /* the game's master settings (its first writes: 00 00, 01 40, 02 30) */
+	zt.doen = zm.doen;
+	zt.vlma = zm.vlma;
+	zt.bsl = zm.bsl;
+	zt.cpl = zm.cpl;
+	zt.sclock = zm.sclock;
+}
+
 static void test_reset(void)
 {
 	if (ymz_keyoff_hook)
@@ -765,12 +784,7 @@ static void test_reset(void)
 		c->current = c->latch;
 		amm_clear(&c->dec);
 	}
-	zt.mute = zm.mute;   /* the game's master settings (its first writes: 00 00, 01 40, 02 30) */
-	zt.doen = zm.doen;
-	zt.vlma = zm.vlma;
-	zt.bsl = zm.bsl;
-	zt.cpl = zm.cpl;
-	zt.sclock = zm.sclock;
+	test_master();
 	t_loop = -1;
 	t_vol0 = 0;
 }
@@ -787,6 +801,8 @@ static void test_sample(void)
 		const u32 what = tq[t & (TQ_N - 1)];
 		if (what == YMZT_RESET)
 			test_reset();
+		else if (what == YMZT_MASTER)
+			test_master();
 		else if ((what & ~0xFFu) == YMZT_LOOP(0))
 			t_loop = (int)(what & 0xFF);
 		else if ((what & ~0xFFu) == YMZT_VOL0(0))
