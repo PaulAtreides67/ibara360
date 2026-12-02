@@ -8,8 +8,13 @@
   pitch and timing, or as they are on the CD. ALT TAKES: five unused alternate takes of voice lines. Needs
   `cdvoice.bin` beside the .xex files (in the release zip).
 - The launcher's title screen calls its title with the CD voices.
+- **Black Label NO NAME** (SOUNDTRACK PS2): the ship select plays the remixed "Weapon Select" as a PS2 stream.
 
 ### Fixes
+- BOOK pages decode again in every game (the CD voices took the memory the pages need): the CD voices now keep
+  only each clip's first half second in memory and read the rest from `cdvoice.bin` as it plays.
+- Black Label ship select: RESTART STAGE, FULL RESTART, SAVE STATE and LOAD STATE are greyed out in the pause.
+- FULL RESTART values stay put in the PS2 menu look; the Ibara screen menus no longer list SCORE POPUPS.
 - SOUND TEST voice and sound effect rows play without starting a music test first.
 - Logging (record, frame log, network log) is turned off once when 1.07 first starts.
 
