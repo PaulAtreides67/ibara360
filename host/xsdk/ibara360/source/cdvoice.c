@@ -35,7 +35,7 @@ extern uint64_t frame_count;
 #define CDV_VOICES 8            /* host voices at once (spec) */
 #define CDV_ALT_N 5
 #define CDV_LRQ 128             /* log records (power of two) */
-#define CDV_HEAD_FRAMES 11025u  /* 0.25 s at 44.1 kHz */
+#define CDV_HEAD_FRAMES 22050u  /* 0.5 s at 44.1 kHz (test 171: was 0.25 s; a tail read took 388 ms in test 170) */
 #define CDV_RQ 32               /* tail request ring (power of two) */
 
 struct cdv_ent {
@@ -791,7 +791,7 @@ static uint32_t reader_main(void *u)
 		ms1.size = sizeof(ms1);
 		MmQueryStatistics(&ms1);
 		log_printf(C_GREEN,
-		           "CD VOICES: CDVOICE.BIN OK: %u BYTES ON DISK, %u PHRASES, %u CLIPS, HEADS %u KB (0.25 S), TAILS %u x %u KB, %u MB FREE BEFORE, %u MB FREE AFTER, READ + SWAP IN %u MS",
+		           "CD VOICES: CDVOICE.BIN OK: %u BYTES ON DISK, %u PHRASES, %u CLIPS, HEADS %u KB (0.5 S), TAILS %u x %u KB, %u MB FREE BEFORE, %u MB FREE AFTER, READ + SWAP IN %u MS",
 		           (unsigned)m_file_bytes, (unsigned)CDV_COUNT, (unsigned)clips,
 		           (unsigned)(head_total / 1024), (unsigned)CDV_VOICES, (unsigned)(tail_max * 4 / 1024),
 		           (unsigned)(ms0.title.available_pages / 256), (unsigned)(ms1.title.available_pages / 256),
