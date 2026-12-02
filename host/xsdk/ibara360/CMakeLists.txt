@@ -190,6 +190,10 @@ function(ibara_game target game gen)
 endfunction()
 ibara_game(ibara 0 "${IB_GEN_SOURCES}")
 ibara_game(ibarablk 1 "${BLK_GEN_SOURCES}")
+# test 167: Black Label's NO NAME (seq 0) as an embedded PS2 stream (tools/noname/mknoname.py -> gen/ibarablk/noname.pcm)
+target_sources(ibarablk PRIVATE source/noname_pcm.S)
+set_source_files_properties(source/noname_pcm.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${ROOT}/gen/ibarablk"
+	OBJECT_DEPENDS "${ROOT}/gen/ibarablk/noname.pcm")
 # Test 79: ARRANGE's HUD art (gen/arrhud from tools/arrange/mkhud.py) for source/arrhud.c; test 81: its pictures from
 # the PS2 port (gen/arrgfx from tools/arrange/mkgfx.py: the ending's 944, the ranking's "Arrange Mode", BULLET DESIGN)
 # Test 97: arrgfx's pixels are ps2data.bin's (source/ps2data.c, tools/ps2extract), gen/arrgfx only its header

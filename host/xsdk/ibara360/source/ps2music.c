@@ -60,6 +60,35 @@ extern void (*ymz_slot_hook)(int load, int slot, u64 time);
 #define RS_TAPS 32
 #define RS_HALF 15
 #define STREAMS PS2BGM_STREAMS
+#define ST_NONAME STREAMS /* test 167: Kuro BL seq 0 "NO NAME" = the remix Weapon Select, embedded (ibarablk.xex only) */
+#define NONAME_N 2117014u
+#define NONAME_P 2117014u
+#define NONAME_PREROLL 256u
+#define NONAME_SAMPLES (NONAME_PREROLL + NONAME_N) /* 2117270: 256 pre-roll + the 48 s loop */
+#if defined(IB_GAME) && IB_GAME == 1
+extern const int16_t noname_pcm[]; /* big-endian s16, same as native on PPC; [0, NONAME_SAMPLES) */
+extern const uint8_t noname_pcm_end[];
+/* test 167: K_NONAME replaces s->vol/128 * TRIM for ST_NONAME (NO NAME).
+ * The board plays phrase 0 through runtime/ymz770.c chip_sample + final_stage: sample x volume2/128 x pan/128 x
+ * gk/256 x vlma / 2^(7-bsl), with MUSIC as the category gain (= q here). Kuro BL seq 0: volume2 = 0x3D (main.c
+ * snd_track_vol blk[0]), pan 0x08 << 3 = 64 (every sequence: PLAN.md "volume 0x40 pan 08"), gk 256, vlma 0x40,
+ * bsl 0 (registers 01 40 / 02 30). pl_level multiplies by vol0 / base = 0x3D / 0x46, so
+ * K = 0x46/128 x 64/128 x 0x40/128 x (14487 / 13308: the arcade phrase's RMS over the remix's) = 0.1488.
+ * cdvoice.c's voice_gain mixes into the same take buffer with the same chain (hardware-verified levels). */
+#define K_NONAME 0.1488f
+static int noname_bad, noname_bad_logged, noname_logged;
+
+static int noname_ok(void) /* reader thread: checks size */
+{
+	if (noname_bad)
+		return 0;
+	if ((uint32_t)(noname_pcm_end - (const uint8_t *)noname_pcm) != NONAME_SAMPLES * 2u) {
+		noname_bad = 1;
+		return 0;
+	}
+	return 1;
+}
+#endif
 
 /* ---- the soundtrack: IBARAR.PDM files 1113-1128 ----------------------------------------------------------------- */
 
@@ -69,7 +98,7 @@ static const struct strm {
 	uint32_t n, P;
 	uint8_t vol;
 	const char *name;
-} st_tab[STREAMS] = {
+} st_tab[STREAMS + 1] = {
 	{2381568, 1411252, 0x55, "ENDING"},          {4648588, 2309278, 0x5A, "RANKING"},
 	{673568, 0, 0x55, "GAME OVER"},              {6599180, 3112941, 0x64, "ROSE OF ZEAL"},
 	{7705936, 4109396, 0x55, "GUARDIAN ANGEL"},  {7516824, 5580648, 0x55, "UNLISTED (SEQ 11-12)"},
@@ -78,6 +107,8 @@ static const struct strm {
 	{7810376, 2481771, 0x58, "ROBOT NO28"},      {9463384, 2988423, 0x5C, "ROSE GARDEN"},
 	{7717528, 2351996, 0x46, "BONDS OF STEEL"},  {6624884, 2028035, 0x5F, "THE FAMILY'S WORK"},
 	{8740060, 5462720, 0x5C, "AIR POLLUTION"},   {5927488, 2963720, 0x6E, "MOTHER TERESA"},
+	/* test 167: Kuro BL seq 0 "NO NAME" (MUSIC TEST "NO NAME"), the remix Weapon Select embedded */
+	{NONAME_N, NONAME_P, 0, "NO NAME"},
 };
 
 /* slot 0's sequences (sequence n keys phrase n; the research's pairs, the same numbers in all three games; Kuro BL's 0,
@@ -109,12 +140,27 @@ static uint32_t be32(const uint8_t *p)
 	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
 
+static int m_set, m_arrange;
 static int seq_stream(int seq)
 {
+	/* test 167: Kuro BL seq 0 "NO NAME" -> the embedded remix Weapon Select (K_SELF); ibara's seq 0 is a different
+	 * 1.5 s phrase, never mapped */
+	if (seq == 0 && m_set == SET_IBARABLK) {
+#if defined(IB_GAME) && IB_GAME == 1
+		if (noname_bad)
+			return -1;
+		if ((uint32_t)(noname_pcm_end - (const uint8_t *)noname_pcm) != NONAME_SAMPLES * 2u) {
+			noname_bad = 1;
+			return -1;
+		}
+		return ST_NONAME;
+#else
+		return -1;
+#endif
+	}
 	return seq >= 0 && seq < 34 && seq_tab[seq].kind != K_NONE ? seq_tab[seq].s : -1;
 }
 
-static int m_set, m_arrange;
 static volatile int m_tracklist;             /* test 132: TRACKLIST ALTERNATIVE (Kuro BL: swap stream pairs) */
 /* test 132: Kuro BL's PS2 streams swap in ALTERNATIVE (its ROM has no Show Time/Sky High) */
 static int psm_swap_seq(int seq)
@@ -308,6 +354,19 @@ static void reader_seek(uint32_t v)
 		r_end = 1;
 		return;
 	}
+#if defined(IB_GAME) && IB_GAME == 1
+	if (r_k == ST_NONAME) { /* test 167: embedded PCM, no ADPCM, no warm-up */
+		if (!noname_ok()) {
+			prod_fail = 1;
+			r_end = 1;
+			return;
+		}
+		/* xfade when starting in the loop's crossfade window: dB reads pre-roll (negative p) */
+		if (s->P && p >= s->n - XFADE)
+			r_xf = 1;
+		return;
+	}
+#endif
 	if (dec_seek(&dA, r_k, p) || (s->P && p >= s->n - XFADE && (r_xf = 1, dec_seek(&dB, r_k, p - s->P)))) {
 		prod_fail = 1;
 		r_end = 1;
@@ -337,6 +396,43 @@ static int reader_fill(int max)
 {
 	const struct strm *s = &st_tab[r_k];
 	int made = 0;
+
+#if defined(IB_GAME) && IB_GAME == 1
+	if (r_k == ST_NONAME) { /* test 167: embedded PCM, no ADPCM; pre-roll at [0,256) for the loop's xfade */
+		while (made < max) {
+			const uint32_t pa = r_w % NONAME_N; /* n == P: v_to_p wraps at n */
+			int v;
+			if (pa >= NONAME_N - XFADE) { /* loop crossfade: A = pa, B = pa - n (pre-roll) */
+				const int i = (int)(pa - (NONAME_N - XFADE));
+				const uint32_t ia = NONAME_PREROLL + pa;
+				const uint32_t ib = NONAME_PREROLL + pa - NONAME_N; /* 256-XFADE .. 255 */
+				int va, vb;
+				if (ia >= NONAME_SAMPLES || ib >= NONAME_SAMPLES) {
+					prod_fail = 1;
+					r_end = 1;
+					break;
+				}
+				va = noname_pcm[ia];
+				vb = noname_pcm[ib];
+				v = (va * (XFADE - 1 - i) + vb * i) / (XFADE - 1);
+			} else {
+				const uint32_t ia = NONAME_PREROLL + pa;
+				if (ia >= NONAME_SAMPLES) {
+					prod_fail = 1;
+					r_end = 1;
+					break;
+				}
+				v = noname_pcm[ia];
+			}
+			ring[(r_w & (RING - 1)) * 2] = (int16_t)v;
+			ring[(r_w & (RING - 1)) * 2 + 1] = (int16_t)v; /* mono -> both L and R */
+			r_w++;
+			made++;
+		}
+		__atomic_store_n(&prod_w, r_w, __ATOMIC_RELEASE);
+		return made;
+	}
+#endif
 
 	while (made < max) {
 		int l, r;
@@ -568,7 +664,8 @@ static volatile unsigned rec_snaps[RT_SLOTS];
 
 /* the records for the log (the game thread formats them) */
 enum { LR_START, LR_CONT, LR_ARCADE, LR_STOP, LR_FADE, LR_FADED, LR_LOOP, LR_END, LR_DATA, LR_UNDER, LR_UNDEREND,
-       LR_SNAP, LR_LOAD, LR_TEST, LR_TESTEND, LR_OFF, LR_LOST, LR_STOPPED, LR_RESUME, LR_SWAP /* test 132 */ };
+       LR_SNAP, LR_LOAD, LR_TEST, LR_TESTEND, LR_OFF, LR_LOST, LR_STOPPED, LR_RESUME, LR_SWAP, /* test 132 */
+       LR_NONAME /* test 167 */ };
 static struct lrec {
 	uint8_t type, k, a, b;
 	uint32_t x, y, f;
@@ -767,6 +864,9 @@ static void board_resume(int why)
 	pl.vol0 = bd.vol0;
 	pl.g = 0.0f; /* in over ~5 ms (pl_one's smoothing) */
 	lr_push(LR_RESUME, bd.k, bd.seq, why, pl.v, 0, (uint32_t)frame_count);
+#if defined(IB_GAME) && IB_GAME == 1
+	if (bd.k == ST_NONAME && !noname_logged) { noname_logged = 1; lr_push(LR_NONAME, 0, 0, 0, 0, 0, (uint32_t)frame_count); }
+#endif
 }
 
 static float pl_level(void)
@@ -776,6 +876,10 @@ static float pl_level(void)
 
 	if (pl.stopping)
 		return 0.0f;
+#if defined(IB_GAME) && IB_GAME == 1
+	if (pl.k == ST_NONAME) /* test 167: NO NAME level (K_NONAME, not vol/128*TRIM) */
+		return K_NONAME * q * (pl.base ? (float)pl.vol0 / (float)pl.base : 1.0f);
+#endif
 	return (float)s->vol * (1.0f / 128.0f) * TRIM * q * (pl.base ? (float)pl.vol0 / (float)pl.base : 1.0f);
 }
 
@@ -785,7 +889,7 @@ static void ev_apply(const struct ev *e)
 	switch (e->type) {
 	case EV_START: {
 		const int seq = e->a, play = psm_play_seq(seq), k = seq_stream(play);
-		const int kind = k >= 0 ? seq_tab[play].kind : K_NONE; /* test 132: Kuro BL swaps stream, keeps level math on seq */
+		const int kind = k == ST_NONAME ? K_SELF : k >= 0 ? seq_tab[play].kind : K_NONE; /* test 132: Kuro BL swaps stream, keeps level math on seq; test 167: NO NAME */
 		if (psm_alt_blk() && play != seq && seq >= 0 && seq < 32 && !(psm_swap_logged & (1u << seq))) {
 			psm_swap_logged |= 1u << seq;
 			lr_push(LR_SWAP, 0, seq, play, 0, 0, e->f);
@@ -818,6 +922,9 @@ static void ev_apply(const struct ev *e)
 		pl.vol0 = pl.base; /* the driver's level comes with the start (0x41 after 0x81) */
 		pl.g = pl_level();
 		lr_push(LR_START, k, seq, kind, pl.v, 0, e->f);
+#if defined(IB_GAME) && IB_GAME == 1
+		if (k == ST_NONAME && !noname_logged) { noname_logged = 1; lr_push(LR_NONAME, 0, 0, 0, 0, 0, e->f); }
+#endif
 		break;
 	}
 	case EV_STOP:
@@ -876,7 +983,11 @@ static void ev_apply(const struct ev *e)
 	case EV_LOAD: {
 		const struct prec *r = &rec[e->a];
 		/* test 100: the board's model from the record, the MUSIC TEST left playing */
-		bd.on = r->magic == REC_MAGIC && r->k >= 0 && r->k < STREAMS && !(r->flags & 1);
+		bd.on = r->magic == REC_MAGIC && r->k >= 0 && (r->k < STREAMS
+#if defined(IB_GAME) && IB_GAME == 1
+			|| r->k == ST_NONAME
+#endif
+			) && !(r->flags & 1);
 		if (bd.on) {
 			bd.k = r->k;
 			bd.seq = r->seq;
@@ -886,7 +997,11 @@ static void ev_apply(const struct ev *e)
 		}
 		if (pl.test)
 			break;
-		if (r->magic == REC_MAGIC && en_now() && r->k >= 0 && r->k < STREAMS) {
+		if (r->magic == REC_MAGIC && en_now() && r->k >= 0 && (r->k < STREAMS
+#if defined(IB_GAME) && IB_GAME == 1
+			|| r->k == ST_NONAME
+#endif
+			)) {
 			pl_start(r->k, r->v, r->seq, r->base, 0);
 			pl.acc = r->acc;
 			pl.loops = r->loops;
@@ -894,6 +1009,9 @@ static void ev_apply(const struct ev *e)
 			pl.stopping = r->flags & 1;
 			pl.g = r->g;
 			lr_push(LR_LOAD, r->k, e->a, 1, r->v, 0, e->f);
+#if defined(IB_GAME) && IB_GAME == 1
+			if (r->k == ST_NONAME && !noname_logged) { noname_logged = 1; lr_push(LR_NONAME, 0, 0, 0, 0, 0, e->f); }
+#endif
 		} else {
 			pl_idle();
 			pl.vol0 = cs.vol0;
@@ -1036,6 +1154,9 @@ static void pl_commands(void)
 				pl.vol0 = (uint8_t)(t_req_vol > 0 ? t_req_vol : base_tab[seq]);
 				pl.g = pl_level();
 				lr_push(LR_TEST, k, seq, 0, 0, 0, (uint32_t)frame_count);
+#if defined(IB_GAME) && IB_GAME == 1
+				if (k == ST_NONAME && !noname_logged) { noname_logged = 1; lr_push(LR_NONAME, 0, 0, 0, 0, 0, (uint32_t)frame_count); }
+#endif
 			}
 		}
 	}
@@ -1345,7 +1466,7 @@ void ps2music_vblank(void)
 
 	while (lr_r != __atomic_load_n(&lr_w, __ATOMIC_ACQUIRE)) {
 		const struct lrec r = lrq[lr_r & (LRQ - 1)];
-		const char *nm = r.k < STREAMS ? st_tab[r.k].name : "";
+		const char *nm = r.k >= 0 && r.k < STREAMS + 1 ? st_tab[r.k].name : ""; /* test 167: ST_NONAME */
 		__atomic_store_n(&lr_r, lr_r + 1, __ATOMIC_RELEASE);
 		secs(a, sizeof(a), r.x);
 		switch (r.type) {
@@ -1395,12 +1516,12 @@ void ps2music_vblank(void)
 			log_printf(C_YELLOW, "PS2 MUSIC: STREAM %u %s BACK AT %s AFTER %u MS SILENT", r.k, nm, b, (unsigned)r.x);
 			break;
 		case LR_SNAP:
-			if (r.k < STREAMS) /* (a slot without one: no line) */
+			if (r.k >= 0 && r.k < STREAMS + 1) /* (a slot without one: no line); test 167: ST_NONAME */
 				log_printf(C_WHITE, "PS2 MUSIC: SLOT %s KEEPS STREAM %u %s AT %s (EMU %u)", slot_word(r.a), r.k, nm, a,
 				           (unsigned)r.f);
 			break;
 		case LR_LOAD:
-			if (r.k < STREAMS)
+			if (r.k >= 0 && r.k < STREAMS + 1) /* test 167: ST_NONAME */
 				log_printf(C_WHITE, "PS2 MUSIC: SLOT %s LOADED: STREAM %u %s FROM %s (EMU %u)", slot_word(r.a), r.k, nm,
 				           a, (unsigned)r.f);
 			else
@@ -1428,12 +1549,18 @@ void ps2music_vblank(void)
 		case LR_SWAP: /* test 132 */
 			log_printf(C_WHITE, "PS2 MUSIC: TRACKLIST ALTERNATIVE: SEQUENCE %u AS %u", r.a, r.b);
 			break;
+		case LR_NONAME: /* test 167 */
+			log_printf(C_GREEN, "PS2 MUSIC: NO NAME = WEAPON SELECT (IBARA REMIX TRACKS), EMBEDDED");
+			break;
 		}
 	}
 	if (lr_lost) {
 		log_printf(C_YELLOW, "PS2 MUSIC: %u EVENTS OR LOG RECORDS LOST (QUEUE FULL)", lr_lost);
 		lr_lost = 0;
 	}
+#if defined(IB_GAME) && IB_GAME == 1
+	if (noname_bad && !noname_bad_logged) { noname_bad_logged = 1; log_printf(C_RED, "PS2 MUSIC: NO NAME DATA BAD SIZE"); }
+#endif
 	/* the cost, once a minute while a stream played (test 99: "the decode+resample cost per vblank") */
 	if (!pending && ++vb >= 3600) {
 		vb = 0;
