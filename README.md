@@ -9,7 +9,7 @@
 Press Back during a run to pause the game.
 If the continue screen appears, press start to resume your run**
 
-**Version 1.06** (November 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
+**Version 1.07** (December 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
 
 **Video preview:**
 
@@ -132,6 +132,8 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 
 ### Sound
 - The arcade's YMZ770 soundtrack at 48 kHz, or the PS2 port's high quality soundtrack (16 streams). Mono and Stereo support.
+- CD voices: the character voices from the Ibara soundtrack CD in stereo (VOICES ARCADE / CD), at the arcade's pitch
+  and timing or the CD's own (VOICE MATCH), plus five unused alternate takes (ALT TAKES).
 - Individual volume slides for music, sound effects, voice and attract.
 - The attract volume controls title and demo sound; the start-of-run character call still follows the voice volume.
 
@@ -187,7 +189,7 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 1. On a Windows PC, drag `Ibara (Japan).iso` onto `ps2extract.exe`. It checks the disc's files, and writes `ps2data.bin` and `ps2music.bin`
    into a folder `ibara360 ps2data` beside the ISO.
 3. Put the four .xex files (`ibara360.xex`, `ibara.xex`, `ibarablk.xex`, `ibaraarr.xex`), `ps2data.bin` and
-   `ps2music.bin` (and `ibaraweb.dat` and `ibarabook.dat` from the release zip, for STORY, STAGE MAP and BOOK) in one folder on the Xbox 360's hard disk or a USB drive (for example `Hdd1:\apps\ibara360`).
+   `ps2music.bin` (and `ibaraweb.dat`, `ibarabook.dat` and `cdvoice.bin` from the release zip, for STORY, STAGE MAP, BOOK and the CD voices) in one folder on the Xbox 360's hard disk or a USB drive (for example `Hdd1:\apps\ibara360`).
 4. Put the arcade ROMs `ibara.zip` and `ibarablk.zip` in the same folder as the .xex files.
 5. Start `ibara360.xex` in Aurora. The first start of each game also writes its loading index, so later starts are a little
    faster.

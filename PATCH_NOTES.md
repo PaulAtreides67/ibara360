@@ -1,5 +1,18 @@
 # ibara360 patch notes
 
+## 1.07 (December 2026)
+
+### New
+- **CD VOICES** (SOUND page, all three games): VOICES ARCADE / CD plays the character voices from the Ibara
+  soundtrack CD in stereo instead of the arcade's sound chip. VOICE MATCH ARCADE / CD: the CD clips at the arcade's
+  pitch and timing, or as they are on the CD. ALT TAKES: five unused alternate takes of voice lines. Needs
+  `cdvoice.bin` beside the .xex files (in the release zip).
+- The launcher's title screen calls its title with the CD voices.
+
+### Fixes
+- SOUND TEST voice and sound effect rows play without starting a music test first.
+- Logging (record, frame log, network log) is turned off once when 1.07 first starts.
+
 ## 1.06 (November 2026)
 
 ### New
