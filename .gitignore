@@ -206,6 +206,8 @@
 !/host/xsdk/ibara360/source/ps2data.h
 !/host/xsdk/ibara360/source/ps2menu.c
 !/host/xsdk/ibara360/source/ps2menu.h
+!/host/xsdk/ibara360/source/cdvoice.c
+!/host/xsdk/ibara360/source/cdvoice.h
 !/host/xsdk/ibara360/source/ps2music.c
 !/host/xsdk/ibara360/source/ps2music.h
 !/host/xsdk/ibara360/source/rankinit.c

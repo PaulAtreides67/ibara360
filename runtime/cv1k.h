@@ -110,6 +110,13 @@ u64 ymz_chip_time(void);
 int ymz_decode_phrase(int phrase, s16 *out, int max, int *rate);
 extern int ymz_rate_mode;          /* 0 = MAME 0.289 (rate from each AMM block), 1 = fixed 16 kHz */
 extern void (*ymz_write_hook)(u64 sample, u8 reg, u8 data);
+/* Test 160 (CD VOICES): key-on/key-off hooks, sound thread inside ymz_run at the write's chip time (both the board's
+ * chip and the sound test's chip: is_test). host may hush that channel's output for this key-on (ymz_voice_hush:
+ * voice_hush[][] applied at block start, output only) and read its gain state to mirror the chip's formula. */
+extern void (*ymz_keyon_hook)(int is_test, int ch, u8 phrase);
+extern void (*ymz_keyoff_hook)(int is_test, int ch);
+void ymz_voice_hush(int is_test, int ch);
+int ymz_voice_info(int is_test, int ch, u8 *vol2, u8 *pan, u8 *cat, u8 *att, u8 *mute, u8 *vlma, u8 *bsl);
 extern const u8 *volatile ymz_seq_remap; /* test 132: SQSN data -> played (256), or NULL */
 extern const u8 *volatile ymz_seq_level; /* test 132: BGM level per sequence (256), or NULL */
 extern u64 ymz770_writes, ymz_queue_full, ymz_samples, ymz_blocks, ymz_rate_changes;

@@ -457,6 +457,11 @@ static s32 g_main[YMZ_CATS], g_test[YMZ_CATS], g_att[YMZ_CATS]; /* the gains now
 #define YMZ_HUSH_TEST 2
 volatile int ymz_music_hush;
 void (*ymz_slot_hook)(int load, int slot, u64 time);
+/* test 160: CD VOICES key-on/key-off hooks and per-key-on output hush (voice_hush: applied to the new phrase's gk at
+ * block start, like ymz_hush_keyed; output only, never chip state/status). */
+void (*ymz_keyon_hook)(int is_test, int ch, u8 phrase);
+void (*ymz_keyoff_hook)(int is_test, int ch);
+static u8 voice_hush[2][YMZ_CHANNELS];
 
 static u8 rom_byte(u32 offset) { return zm.rom[offset % zm.rom_bytes]; }
 static u32 get_phrase_offs(int phrase)
@@ -504,13 +509,20 @@ static void internal_reg_write(ymz_chip *z, u8 reg, u8 data)
 		case 3:
 			/* both KON bits set = "keep playing" */
 			if ((data & 6) == 2 || ((data & 6) == 6 && !c->is_playing)) {
+				const int ci = reg >> 2 & 0x07;
 				c->pending = 1;
 				c->is_playing = 1;
 				c->last_block = 0;
 				c->att = (u8)(ymz_attract != 0 && !ymz_phrase_force_main[c->phrase & 0xFF]);
+				voice_hush[z == &zt][ci] = 0; /* test 160: CD VOICES may hush this key-on's output */
+				if (ymz_keyon_hook)
+					ymz_keyon_hook(z == &zt, ci, (u8)c->phrase);
 			} else if ((data & 6) == 0) {
-				if (!is_ikuze_phrase(c->phrase))
+				if (!is_ikuze_phrase(c->phrase)) {
 					c->is_playing = 0;
+					if (ymz_keyoff_hook)
+						ymz_keyoff_hook(z == &zt, reg >> 2 & 0x07);
+				}
 			}
 			c->loop = (data & 1) ? 255 : 0;
 			break;
@@ -529,8 +541,11 @@ static void internal_reg_write(ymz_chip *z, u8 reg, u8 data)
 			} else if ((data & 6) == 0 && s->is_playing) {
 				s->is_playing = 0;
 				for (int i = 0; i < 8; i++)
-					if ((s->stopchan & (1 << i)) && !is_ikuze_phrase(z->ch[i].phrase))
+					if ((s->stopchan & (1 << i)) && !is_ikuze_phrase(z->ch[i].phrase)) {
 						z->ch[i].is_playing = 0;
+						if (ymz_keyoff_hook)
+							ymz_keyoff_hook(z == &zt, i);
+					}
 			}
 			s->loop = data & 1;
 			break;
@@ -563,8 +578,11 @@ static void sequencer(ymz_chip *z)
 			switch (reg) {
 			case 0x0f:
 				for (int ch = 0; ch < 8; ch++)
-					if ((s->stopchan & (1 << ch)) && !is_ikuze_phrase(z->ch[ch].phrase))
+					if ((s->stopchan & (1 << ch)) && !is_ikuze_phrase(z->ch[ch].phrase)) {
 						z->ch[ch].is_playing = 0;
+						if (ymz_keyoff_hook)
+							ymz_keyoff_hook(z == &zt, ch);
+					}
 				if (s->loop)
 					s->offset = get_seq_offs(s->sequence);
 				else
@@ -640,6 +658,10 @@ retry:
 					c->gk = ymz_phrase_k[phrase & 0xFF];
 					if (z == &zm)
 						ymz_phrase_starts[phrase & 0xFF]++;
+					if (voice_hush[z == &zt][k]) { /* test 160: CD VOICE replaces this key-on: output only */
+						c->gk = 0;
+						voice_hush[z == &zt][k] = 0;
+					}
 					if (!c->last_block && c->latch.volume2 != c->current.volume2)
 						amm_clear(&c->dec);
 					c->pending = 0;
@@ -732,6 +754,8 @@ int ymz_test_cmd(u32 what)
 
 static void test_reset(void)
 {
+	if (ymz_keyoff_hook)
+		ymz_keyoff_hook(1, -1); /* test 160: all test-chip host voices stop with the sound test */
 	memset(zt.ch, 0, sizeof zt.ch);
 	memset(zt.seq, 0, sizeof zt.seq);
 	for (int k = 0; k < YMZ_CHANNELS; k++) {
@@ -897,6 +921,38 @@ void ymz_hush_keyed(void)
 	}
 }
 
+/* test 160: CD VOICES. Hush one channel's output for its current key-on (output only: chip state and the sink's
+ * sample are untouched). Only voice_hush[][] is set; chip_sample applies it to the new phrase's gk at block start.
+ * Do not clear gk here: at the key-on hook the channel may still be playing the previous phrase's remaining output. */
+void ymz_voice_hush(int is_test, int ch)
+{
+	if (ch < 0 || ch >= YMZ_CHANNELS)
+		return;
+	voice_hush[is_test ? 1 : 0][ch] = 1;
+}
+
+/* test 160: the channel's gain state for mirroring ymz770.c's formula (chip_sample/final_stage): volume2 and pan from
+ * current, cat/att latched at key-on, chip mute/vlma/bsl. 1 on success. */
+int ymz_voice_info(int is_test, int ch, u8 *vol2, u8 *pan, u8 *cat, u8 *att, u8 *mute, u8 *vlma, u8 *bsl)
+{
+	const ymz_chip *z = is_test ? &zt : &zm;
+	const ymz_channel *c;
+
+	if (ch < 0 || ch >= YMZ_CHANNELS)
+		return 0;
+	c = &z->ch[ch];
+	if (vol2) *vol2 = c->current.volume2;
+	if (pan) *pan = c->current.pan;
+	if (cat) *cat = c->cat;
+	if (att) *att = c->att;
+	if (mute) *mute = z->mute;
+	if (vlma) *vlma = z->vlma;
+	if (bsl) *bsl = z->bsl;
+	return 1;
+}
+
+
+
 int ymz770_idle(void)
 {
 	return __atomic_load_n(&q_tail, __ATOMIC_ACQUIRE) == __atomic_load_n(&q_head, __ATOMIC_ACQUIRE);
@@ -945,6 +1001,7 @@ void ymz_init(const u8 *rom, u32 bytes)
 	test_reset();
 	tq_head = tq_tail = 0;
 	ymz_test_busy = 0;
+	memset(voice_hush, 0, sizeof voice_hush);
 }
 
 /* Replay queued writes and make chip samples up to the latest queued mark; each
@@ -1028,7 +1085,12 @@ u64 ymz_chip_time(void) { return chip_time; }
 int ymz_decode_phrase(int phrase, s16 *out, int max, int *rate)
 {
 	static amm_t m;
-	int pos = 8 * (int)get_phrase_offs(phrase), atbl = zm.rom[4 * phrase] >> 4 & 7, n = 0;
+	int pos, atbl, n = 0;
+
+	if (!zm.rom || phrase < 0 || phrase > 255 || !out || max <= 0)
+		return 0;
+	pos = 8 * (int)get_phrase_offs(phrase);
+	atbl = zm.rom[4 * phrase] >> 4 & 7;
 	amm_clear(&m);
 	while (n + 0x1000 <= max) {
 		int got = 0, sr = (int)zm.sclock, chans;

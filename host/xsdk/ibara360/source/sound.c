@@ -77,6 +77,7 @@
 #include "xsdk/kernel.h"
 #include "xsdk/thread.h"
 
+#include "cdvoice.h"
 #include "cv1k.h"
 #include "ps2music.h"
 #include "romload.h"
@@ -420,9 +421,12 @@ static void cut_queue(void)
 	__sync_synchronize(); /* the frames in memory before the callback takes them */
 	{
 		int n;
-		while ((n = snd_out_take(take, 1024)) > 0)
+		while ((n = snd_out_take(take, 1024)) > 0) {
 			ps2music_skip(n); /* test 99: the stream's place moves on with the dropped frames */
+			cdvoice_skip(n);  /* test 160 */
+		}
 	}
+	cdvoice_clear(); /* test 160: host voices stop on cut */
 	f_out = f_in;
 	fade_in = FADE_IN; /* test 101 */
 	cut_w = w;
@@ -528,6 +532,7 @@ static uint32_t thread_main(void *u)
 		while ((n = snd_out_take(take, 1024)) > 0) {
 			int i;
 			ps2music_mix(take, n); /* test 99: the PS2 stream, if one plays */
+			cdvoice_mix(take, n);  /* test 160: CD/alt voice replacements */
 			for (i = 0; i < n; i++) {
 				if (!sound_stats.heard) { /* test 47: nothing queued before the first sound */
 					if (!take[2 * i] && !take[2 * i + 1]) {
@@ -752,7 +757,11 @@ int sound_start(const uint8_t *rom, uint32_t bytes, int check, int set, unsigned
 	sound_categories(set);
 	snd_out_init();
 	/* test 99: the PS2 streams' events at sndout's output frames (its spacing, computed as snd_out_init does) */
-	ps2music_attach((uint64_t)llround((double)CPU_HZ / (SCREEN_HZ * snd_out_per_frame) * 65536.0));
+	{
+		const uint64_t out_step = (uint64_t)llround((double)CPU_HZ / (SCREEN_HZ * snd_out_per_frame) * 65536.0);
+		ps2music_attach(out_step);
+		cdvoice_attach(out_step); /* test 160 */
+	}
 	memset((void *)&sound_check, 0, sizeof(sound_check));
 	sound_check.state = check ? SCHK_RUNNING : SCHK_OFF;
 	drv_counts.reg_result = XAudioRegisterRenderDriverClient(&client, &registered);

@@ -40,7 +40,7 @@ struct settings cfg = {.card = 0, .picture = PIC_INTEGER, .save = 1, .record = 0
                        .pic_size = {[0 ... PIC_SHAPES - 1] = 1000}, .xtc_full = 0,
                        .pic_sx = {[0 ... PIC_SHAPES - 1] = 1000}, .pic_sy = {[0 ... PIC_SHAPES - 1] = 1000}, .smooth = FILTER_NEAREST,
                        .brightness = 100, .menu_style = MENU_PS2, .language = LANG_ENGLISH,
-                       .soundtrack = TRACK_ARCADE, .tracklist = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
+                       .soundtrack = TRACK_ARCADE, .tracklist = 0, .voices = 0, .voice_match = 0, .alt_takes = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
                        .mono = 0, .replay_save = 1, .attract_demo = 1, .stage_map = 0,
                        .low_lag = 1, .color = COLOR_STANDARD, .flip = 0, .deadzone = {50, 50}, .fps_counter = 0, .continues = 1,
                        .zones_show = 0, .zones_r = 64, .zones_g = 128, .zones_b = 255, .zones_alpha = 30,
@@ -218,6 +218,12 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"tracklist = %s\n"
 		"# audio: stereo or mono (both speakers the same mix) (the SOUND page's AUDIO)\n"
 		"audio = %s\n"
+		"# voices: arcade (the board's own voice phrases) or cd (cdvoice.bin beside the .xex files: high quality CD voices)\n"
+		"voices = %s\n"
+		"# voice_match: arcade (CD voices at the arcade's pitch and timing, MATCH variant) or cd (as recorded on the CD)\n"
+		"voice_match = %s\n"
+		"# alt_takes: on = five unused alternate arcade takes play instead of phrases 130, 133, 135, 138, 144; off = normal\n"
+		"alt_takes = %s\n"
 		"\n"
 		"# arrange_bullet_design: ARRANGE's (ibaraarr.xex, its DIP SWITCHES) enemy bullets: normal, color or\n"
 		"#                        colorless (the PS2 port's BULLET DESIGN)\n"
@@ -304,7 +310,9 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"#   ibara_p2_..., ibarablk_p2_..., ibaraarr_p2_... = the second pad's (P2 CONTROLS)\n",
 		autofire_label(cfg.autofire_hz[0]), autofire_label(cfg.autofire_hz[1]), gadget_lines(), cfg.vol_music, cfg.vol_sfx,
 		cfg.vol_voice, cfg.vol_attract, cfg.mute, cfg.soundtrack == TRACK_PS2 ? "ps2" : "arcade",
-		cfg.tracklist ? "alternative" : "original", cfg.mono ? "mono" : "stereo", arr_bullet_words[cfg.arr_bullets >= 0 && cfg.arr_bullets < 3 ? cfg.arr_bullets : 0],
+		cfg.tracklist ? "alternative" : "original", cfg.mono ? "mono" : "stereo",
+		cfg.voices ? "cd" : "arcade", cfg.voice_match ? "cd" : "arcade", cfg.alt_takes ? "on" : "off",
+		arr_bullet_words[cfg.arr_bullets >= 0 && cfg.arr_bullets < 3 ? cfg.arr_bullets : 0],
 		cfg.popups_half ? "see-through" : "solid",
 		pic_lines(), filter_words[cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : 0],
 		color_words[cfg.color >= 0 && cfg.color < 6 ? cfg.color : 0], cfg.low_lag, cfg.flip, cfg.brightness,
@@ -658,6 +666,39 @@ static void ini_line(char *line, unsigned n)
 		else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: TRACKLIST = %.20s? (ORIGINAL OR ALTERNATIVE)", n, v);
+		}
+		return;
+	}
+	if (!strcasecmp(k, "voices")) { /* test 160 */
+		if (!strcasecmp(v, "arcade"))
+			cfg.voices = 0;
+		else if (!strcasecmp(v, "cd"))
+			cfg.voices = 1;
+		else {
+			ini_bad++;
+			log_printf(C_YELLOW, "INI LINE %u: VOICES = %.20s? (ARCADE OR CD)", n, v);
+		}
+		return;
+	}
+	if (!strcasecmp(k, "voice_match")) { /* test 160 */
+		if (!strcasecmp(v, "arcade"))
+			cfg.voice_match = 0;
+		else if (!strcasecmp(v, "cd"))
+			cfg.voice_match = 1;
+		else {
+			ini_bad++;
+			log_printf(C_YELLOW, "INI LINE %u: VOICE_MATCH = %.20s? (ARCADE OR CD)", n, v);
+		}
+		return;
+	}
+	if (!strcasecmp(k, "alt_takes")) { /* test 160 */
+		if (!strcasecmp(v, "off"))
+			cfg.alt_takes = 0;
+		else if (!strcasecmp(v, "on"))
+			cfg.alt_takes = 1;
+		else {
+			ini_bad++;
+			log_printf(C_YELLOW, "INI LINE %u: ALT_TAKES = %.20s? (OFF OR ON)", n, v);
 		}
 		return;
 	}
@@ -1333,10 +1374,11 @@ void settings_log(const char *head)
 	}
 	log_printf(C_GREEN, "%s MENU STYLE %s, LANGUAGE %s", head, cfg.menu_style == MENU_PS2 ? "PS2" : "ARCADE",
 	           cfg.language == LANG_JAPANESE ? "JAPANESE" : "ENGLISH"); /* test 98 */
-	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s", head,
+	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s, VOICES %s, MATCH %s, ALT TAKES %s", head,
 	           cfg.vol_music, cfg.vol_sfx, cfg.vol_voice, cfg.vol_attract, cfg.mute ? ", MUTED" : "",
 	           cfg.soundtrack == TRACK_PS2 ? "PS2" : "ARCADE", cfg.tracklist ? "ALTERNATIVE" : "ORIGINAL",
-	           cfg.mono ? "MONO" : "STEREO"); /* test 132: TRACKLIST */ /* test 112: MONO */ /* test 68; test 99 */
+	           cfg.mono ? "MONO" : "STEREO", cfg.voices ? "CD" : "ARCADE", cfg.voice_match ? "CD" : "ARCADE",
+	           cfg.alt_takes ? "ON" : "OFF"); /* test 160 */
 	log_printf(C_GREEN, "%s ARRANGE: BULLET DESIGN %s", head, cfg.arr_bullets == 1 ? "COLOR" : cfg.arr_bullets == 2 ?
 	           "COLORLESS" : "NORMAL"); /* test 81 */
 }

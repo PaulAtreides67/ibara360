@@ -56,4 +56,11 @@ void ps2music_attach(uint64_t out_step);
 void ps2music_mix(int16_t *lr, int n);
 void ps2music_skip(int n);
 
+/* test 160: the 44.1 -> 48 kHz sinc resampler (160 phases, 32 taps), shared with cdvoice.c. */
+#define PS2M_RS_PH 160
+#define PS2M_RS_TAPS 32
+#define PS2M_RS_HALF 15
+extern float ps2m_rs_coef[PS2M_RS_PH][PS2M_RS_TAPS];
+void ps2m_rs_init(void);
+
 #endif

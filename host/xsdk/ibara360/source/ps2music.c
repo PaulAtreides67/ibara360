@@ -26,6 +26,7 @@
 #include "xsdk/thread.h"
 
 #include "card.h"
+#include "cdvoice.h"
 #include "cv1k.h"
 #include "launch.h"
 #include "ps2data.h"
@@ -639,6 +640,7 @@ static void slot_hook(int load, int slot, u64 t)
 {
 	struct prec *r;
 
+	cdvoice_slot_hook(load, slot, t); /* test 160: host voices cleared on load */
 	if (slot < 0 || slot >= RT_SLOTS)
 		return;
 	r = &rec[slot];
@@ -692,7 +694,7 @@ static struct {
 	uint32_t v0;
 	uint64_t m0;
 } bd = {.k = -1};
-static float rs_coef[RS_PH][RS_TAPS];
+float ps2m_rs_coef[RS_PH][RS_TAPS]; /* test 160: shared with cdvoice.c (44.1->48 kHz sinc) */
 static volatile int32_t lvl_game_q15 = 32768, lvl_test_q15 = 32768;
 static volatile int t_req_seq = -1, t_req_vol;
 static volatile unsigned t_req_n;
@@ -941,7 +943,7 @@ static void pl_one(float *l, float *r)
 			lr_push(LR_UNDER, pl.k, 0, 0, pl.v, 0, (uint32_t)frame_count);
 		}
 	} else {
-		const float *c = rs_coef[pl.acc / (48000 / RS_PH)];
+		const float *c = ps2m_rs_coef[pl.acc / (48000 / RS_PH)];
 		const int64_t b = (int64_t)pl.v - RS_HALF;
 		int i;
 		if (!pl.started) {
@@ -1150,7 +1152,7 @@ static double s_i0(double x)
 	return s;
 }
 
-static void rs_init(void)
+void ps2m_rs_init(void) /* test 160: shared with cdvoice.c */
 {
 	const double pi = 3.14159265358979323846, fc = 0.94, beta = 8.0, half = RS_TAPS / 2.0;
 	int p, k;
@@ -1164,7 +1166,7 @@ static void rs_init(void)
 			sum += h[k];
 		}
 		for (k = 0; k < RS_TAPS; k++)
-			rs_coef[p][k] = (float)(h[k] / sum);
+			ps2m_rs_coef[p][k] = (float)(h[k] / sum);
 	}
 }
 
@@ -1172,7 +1174,7 @@ void ps2music_attach(uint64_t step)
 {
 	out_step = step;
 	m_taken = 0;
-	rs_init();
+	ps2m_rs_init();
 	ymz_write_hook = wr_hook;
 	ymz_slot_hook = slot_hook;
 }
