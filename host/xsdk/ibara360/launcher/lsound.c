@@ -12,6 +12,7 @@
  * start), taken through the same resampler, fades and loop count as the MP3; lsound_music_choose picks the source of
  * the next lsound_music_play. lsound_mp3_rms measures an MP3 for the log (a decode of its own, not the mixer's). */
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "xsdk/kernel.h"
@@ -34,13 +35,7 @@
 #define AF_TARGET 8      /* frames kept ready: 43 ms */
 #define VOICES 6
 #define REQ_N 16         /* power of two */
-#define LS_GAIN 0.39f    /* the PS2's volumes kept apart as they are, KAKATTE (88) peaking at 0.41; test 76: half of
-                          * test 75's 1.4 (user: "reduce IBARA, KAKATTE and the other sound effects' volume by about
-                          * 50%"; the gallery's music, MUS_LEVEL, as it was); test 77: 0.9 x test 76's 0.7 (user:
-                          * "further reduce the launcher's volume of everything by 10%", MUS_LEVEL too). Test 89 (user's
-                          * todo list: "launcher and gallery: all sounds and music should match the volume of the
-                          * games", then "same loudness"): EBU R128 on the PC harness, the game's IBARA voice (VOICE
-                          * TEST, VOICE 100%) -25.3 LUFS, test 77's IBARA here -21.1: 0.63 x 10^(-4.2 / 20) */
+/* test 163: LS_GAIN moved to lsound.h */
 #define MIX_THREAD 1
 #define MIX_STACK (256 * 1024) /* minimp3 keeps its ~16 KB scratch on the stack */
 
@@ -63,6 +58,23 @@ static volatile uint32_t driver;
 static volatile int req[REQ_N];
 static volatile unsigned req_w, req_r;
 static volatile int busy;
+
+/* test 163: stereo 48 kHz s16 clips (cdvoice title voices) */
+#define LR_VOICES 2
+#define LR_REQ_N 8
+struct lr_voice {
+	const int16_t *pcm; /* interleaved L R at 48 kHz */
+	unsigned n, pos;    /* frames */
+	float gain;
+};
+static struct lr_voice lrv[LR_VOICES];
+struct lr_req {
+	const int16_t *pcm;
+	unsigned n;
+	float gain;
+};
+static struct lr_req lrq[LR_REQ_N];
+static volatile unsigned lrq_w, lrq_r;
 
 struct voice {
 	const short *pcm;
@@ -143,11 +155,14 @@ static double s_i0(double x)
 
 /* phase p = the output's place p / RS_PH past x[n]: tap k weighs x[n - RS_HALF + k] by FC sinc(FC t), t its distance
  * from the output's place, Kaiser windowed (beta 8) over the taps' span; each phase's taps sum to 1 */
+static int rs_done; /* test 163: safe to call before the mixer thread */
 static void rs_init(void)
 {
 	const double pi = 3.14159265358979323846, fc = 0.94, beta = 8.0, half = RS_TAPS / 2.0;
 	int p, k;
 
+	if (rs_done)
+		return;
 	for (p = 0; p < RS_PH; p++) {
 		double sum = 0, h[RS_TAPS];
 		for (k = 0; k < RS_TAPS; k++) {
@@ -159,6 +174,8 @@ static void rs_init(void)
 		for (k = 0; k < RS_TAPS; k++)
 			rs_coef[p][k] = (float)(h[k] / sum);
 	}
+	__sync_synchronize();
+	rs_done = 1;
 }
 
 /* the MP3 again from its first byte, the decoder's state cleared (a loop: the samples already decoded stay) */
@@ -407,9 +424,23 @@ static void make_frame(uint32_t *dst)
 		else
 			n++;
 	}
-	busy = n;
 	for (i = 0; i < AF_SAMPLES; i++)
 		ml[i] = mr[i] = mix[i] * (1.0f / 32768.0f);
+	/* test 163: stereo 48 kHz clips, after mono voices, before music/jingle */
+	for (k = 0; k < LR_VOICES; k++) {
+		struct lr_voice *v = &lrv[k];
+		if (!v->pcm)
+			continue;
+		for (i = 0; i < AF_SAMPLES && v->pos < v->n; i++, v->pos++) {
+			ml[i] += v->pcm[2 * v->pos] * (v->gain * (1.0f / 32768.0f));
+			mr[i] += v->pcm[2 * v->pos + 1] * (v->gain * (1.0f / 32768.0f));
+		}
+		if (v->pos >= v->n)
+			v->pcm = NULL;
+		else
+			n++;
+	}
+	busy = n;
 	if (mus_live)
 		mus_mix(ml, mr, AF_SAMPLES);
 	if (jingle_live)
@@ -440,6 +471,23 @@ static uint32_t mix_task(void *u)
 			vc[k].pos = 0;
 			vc[k].gain = (float)la_sounds[id].vol * (LS_GAIN / 128.0f);
 			vc[k].pcm = la_sounds[id].pcm;
+			busy = 1;
+		}
+		while (lrq_r != lrq_w) { /* test 163: stereo 48 kHz clip into a free slot, else the oldest */
+			struct lr_req r = lrq[lrq_r & (LR_REQ_N - 1)];
+			int k, oldest = 0;
+			lrq_r = lrq_r + 1;
+			if (!r.pcm || !r.n)
+				continue;
+			for (k = 0; k < LR_VOICES && lrv[k].pcm; k++)
+				if (lrv[k].pos > lrv[oldest].pos)
+					oldest = k;
+			if (k == LR_VOICES)
+				k = oldest;
+			lrv[k].pcm = r.pcm;
+			lrv[k].n = r.n;
+			lrv[k].pos = 0;
+			lrv[k].gain = r.gain;
 			busy = 1;
 		}
 		mus_commands();
@@ -473,6 +521,62 @@ int lsound_start(void)
 	return 0;
 }
 
+/* test 163: 44.1 kHz stereo s16 -> 48 kHz stereo s16 (147:160 sinc, rs_coef), malloc'd; *out_frames set */
+int16_t *lsound_resample44(const int16_t *lr, unsigned frames, unsigned *out_frames)
+{
+	unsigned out_n, acc = 0, at = 0, i;
+	int16_t *out;
+	int k;
+
+	*out_frames = 0;
+	if (!lr || !frames)
+		return NULL;
+	rs_init();
+	out_n = (unsigned)(((unsigned long long)frames * 160u + 146u) / 147u);
+	out = (int16_t *)malloc((size_t)out_n * 4u);
+	if (!out)
+		return NULL;
+	for (i = 0; i < out_n; i++) {
+		const float *c = rs_coef[acc / (OUT_HZ / RS_PH)];
+		float sl = 0, sr = 0;
+		for (k = 0; k < RS_TAPS; k++) {
+			int idx = (int)at - RS_HALF + k;
+			float l = 0, r = 0;
+			if (idx >= 0 && (unsigned)idx < frames) {
+				l = lr[2 * idx] * (1.0f / 32768.0f);
+				r = lr[2 * idx + 1] * (1.0f / 32768.0f);
+			}
+			sl += l * c[k];
+			sr += r * c[k];
+		}
+		if (sl > 1.0f) sl = 1.0f;
+		if (sl < -1.0f) sl = -1.0f;
+		if (sr > 1.0f) sr = 1.0f;
+		if (sr < -1.0f) sr = -1.0f;
+		out[2 * i] = (int16_t)(sl * 32767.0f);
+		out[2 * i + 1] = (int16_t)(sr * 32767.0f);
+		acc += 44100u;
+		while (acc >= OUT_HZ) {
+			acc -= OUT_HZ;
+			at++;
+		}
+	}
+	*out_frames = out_n;
+	return out;
+}
+
+void lsound_play_lr(const int16_t *lr48, unsigned frames, float gain)
+{
+	struct lr_req *r = &lrq[lrq_w & (LR_REQ_N - 1)];
+
+	r->pcm = lr48;
+	r->n = frames;
+	r->gain = gain;
+	__sync_synchronize();
+	lrq_w = lrq_w + 1;
+	busy = 1;
+}
+
 void lsound_play(int id)
 {
 	req[req_w & (REQ_N - 1)] = id;
@@ -491,7 +595,7 @@ void lsound_stop(void)
 
 int lsound_busy(void)
 {
-	return busy || req_r != req_w;
+	return busy || req_r != req_w || lrq_r != lrq_w;
 }
 
 int lsound_music_set(const unsigned char *mp3, unsigned n)

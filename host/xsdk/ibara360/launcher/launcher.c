@@ -5,7 +5,8 @@
  *
  * As the PS2 port's front end (its pictures and sounds from IBARAR.PDM, gen/launcher by tools/launcher/mklaunch.py):
  * - the title screen (a cold start only): the PS2 port's title picture, PRESS START BUTTON, its two title voices
- *   ("IBARA" at the first frame, "KAKATTE" 60 frames later, as SLPM_663.01 plays them); START or A = its coin sound;
+ *   (from cdvoice.bin when present: 193 IBARA at the first frame, then 133 KAKATTE or 162 KAKATTE (OLD) at random
+ *   60 frames later; else the PS2 port's, as SLPM_663.01 plays them); START or A = its coin sound;
  * - MODE SELECT: the PS2 mode select's painting and header plate; IBARA and IBARA KURO BLACK LABEL (each logo on the
  *   PS2's blank sign; Kuro BL's logo from its own graphics) and the PS2's EXIT plate; a rose at the chosen one; the
  *   leaf frame with what it is; UP / DOWN = the cursor sound, A / START = decide (EXIT: cancel, as the PS2's), B = cancel
@@ -31,7 +32,8 @@
  *
  * Test 76 (user's todo list 2026-10-26): no "A = EXIT" under EXIT; "©2005-2006-2026 CAVE Interactive CO.,LTD." on the
  * title screen (the user: lower left, then, as 1.5x met the logo there, "move it to the upper left corner"), in the PS2
- * font whose '@' cell is its ©; the sound effects ("IBARA", "KAKATTE" and the others) at half (lsound.c LS_GAIN).
+ * font whose '@' cell is its ©; the PS2 port's sound effects at half (lsound.c LS_GAIN); the title voices come from
+ * cdvoice.bin when present (test 163).
  *
  * Test 79 (user 2026-10-26): ARRANGE MODE's frame has its release date, "2006/02/23", under the PS2's description.
  *
@@ -109,7 +111,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.06" /* test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "159" /* test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "163" /* test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -1764,6 +1766,212 @@ static void ini_apply_tate(void)
 
 static uint32_t fb_w, fb_h;
 
+/* test 163: title voices from cdvoice.bin (193 IBARA, 133 KAKATTE, 162 KAKATTE (OLD)) */
+enum { CDT_IBARA, CDT_KAKATTE, CDT_KAKATTE_OLD, CDT_N };
+static const uint16_t cdt_phrase[CDT_N] = {193, 133, 162};
+static int16_t *cdt_pcm[CDT_N]; /* 48 kHz stereo s16, malloc'd */
+static unsigned cdt_n[CDT_N];
+static float cdt_gain = 0.39f;  /* default LS_GAIN; set by cdtitle_load() */
+static uint32_t cdt_rng = 1;
+
+static uint32_t cdt_xor32(void)
+{
+	uint32_t x = cdt_rng;
+	x ^= x << 13;
+	x ^= x >> 17;
+	x ^= x << 5;
+	cdt_rng = x ? x : 1;
+	return cdt_rng;
+}
+
+static double cdt_sqrt(double x)
+{
+	double r = x > 1.0 ? x : 1.0;
+	int i;
+	if (x <= 0.0)
+		return 0.0;
+	for (i = 0; i < 40; i++)
+		r = 0.5 * (r + x / r);
+	return r;
+}
+
+static double cdt_rms_mono(const int16_t *pcm, unsigned n)
+{
+	unsigned i, cnt = 0;
+	int peak = 0, thr;
+	double sum = 0.0;
+	if (!pcm || !n)
+		return 0.0;
+	for (i = 0; i < n; i++) {
+		int v = pcm[i] < 0 ? -pcm[i] : pcm[i];
+		if (v > peak) peak = v;
+	}
+	thr = peak / 100; /* 1% of peak */
+	for (i = 0; i < n; i++) {
+		int v = pcm[i] < 0 ? -pcm[i] : pcm[i];
+		if (v >= thr) {
+			sum += (double)pcm[i] * (double)pcm[i];
+			cnt++;
+		}
+	}
+	return cnt ? cdt_sqrt(sum / (double)cnt) : 0.0;
+}
+
+static double cdt_rms_stereo_lr(const int16_t *lr, unsigned n)
+{
+	unsigned i, cnt = 0;
+	double peak = 0.0, thr, sum = 0.0;
+	if (!lr || !n)
+		return 0.0;
+	for (i = 0; i < n; i++) {
+		double v = ((double)lr[2 * i] + (double)lr[2 * i + 1]) * 0.5;
+		double a = v < 0.0 ? -v : v;
+		if (a > peak) peak = a;
+	}
+	thr = peak * 0.01;
+	for (i = 0; i < n; i++) {
+		double v = ((double)lr[2 * i] + (double)lr[2 * i + 1]) * 0.5;
+		double a = v < 0.0 ? -v : v;
+		if (a >= thr) {
+			sum += v * v;
+			cnt++;
+		}
+	}
+	return cnt ? cdt_sqrt(sum / (double)cnt) : 0.0;
+}
+
+static uint16_t cdt_le16(const uint8_t *p)
+{
+	return (uint16_t)p[0] | (uint16_t)((uint16_t)p[1] << 8);
+}
+static uint32_t cdt_le32(const uint8_t *p)
+{
+	return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+
+static void cdtitle_load(void)
+{
+	static const char magic[4] = {'C', 'D', 'V', 'O'};
+	FILE *f;
+	uint8_t hdr[32];
+	uint8_t *tbl = NULL;
+	uint32_t data_off, file_bytes, i;
+	long sz;
+	uint64_t t0 = tb_read();
+	int ok_file = 0;
+
+	for (i = 0; i < CDT_N; i++) { cdt_pcm[i] = NULL; cdt_n[i] = 0; }
+	cdt_gain = (float)LS_GAIN;
+	cdt_rng = (uint32_t)tb_read() ^ (uint32_t)(tb_read() >> 32);
+	if (!cdt_rng) cdt_rng = 1;
+
+	f = story_file("cdvoice.bin");
+	if (!f) {
+		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: NO CDVOICE.BIN: THE PS2 PORT'S TITLE VOICES");
+		return;
+	}
+	if (fread(hdr, 1, 32, f) != 32 || memcmp(hdr, magic, 4) != 0) {
+		fclose(f);
+		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: BAD HEADER: THE PS2 PORT'S TITLE VOICES");
+		return;
+	}
+	{
+		uint32_t ver = cdt_le32(hdr + 4), rate = cdt_le32(hdr + 8), ch = cdt_le32(hdr + 12);
+		uint32_t first = cdt_le32(hdr + 16), count = cdt_le32(hdr + 20);
+		data_off = cdt_le32(hdr + 24);
+		file_bytes = cdt_le32(hdr + 28);
+		if (ver != 1 || rate != 44100 || ch != 2 || first != 128 || count != 66 ||
+		    (data_off & 1u) || data_off < 32u + 66u * 16u) {
+			fclose(f);
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: BAD HEADER: THE PS2 PORT'S TITLE VOICES");
+			return;
+		}
+	}
+	if (fseek(f, 0, SEEK_END) != 0) { fclose(f); log_printf(C_YELLOW, "LAUNCHER: CD VOICES: BAD FILE: THE PS2 PORT'S TITLE VOICES"); return; }
+	sz = ftell(f);
+	if (sz <= 0) { fclose(f); log_printf(C_YELLOW, "LAUNCHER: CD VOICES: BAD FILE: THE PS2 PORT'S TITLE VOICES"); return; }
+	if ((uint32_t)sz < file_bytes) file_bytes = (uint32_t)sz;
+	tbl = (uint8_t *)malloc(66u * 16u);
+	if (!tbl) { fclose(f); log_printf(C_YELLOW, "LAUNCHER: CD VOICES: NO MEMORY: THE PS2 PORT'S TITLE VOICES"); return; }
+	if (fseek(f, 32, SEEK_SET) != 0 || fread(tbl, 1, 66u * 16u, f) != 66u * 16u) {
+		free(tbl); fclose(f);
+		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: BAD TABLE: THE PS2 PORT'S TITLE VOICES");
+		return;
+	}
+	for (i = 0; i < CDT_N; i++) {
+		unsigned idx = (unsigned)cdt_phrase[i] - 128u;
+		const uint8_t *e = tbl + idx * 16u;
+		uint32_t off = cdt_le32(e + 0), frames = cdt_le32(e + 4);
+		uint32_t bytes;
+		uint8_t *raw;
+		unsigned j, out_n = 0;
+		cdt_pcm[i] = NULL; cdt_n[i] = 0;
+		if (idx >= 66u || !off || !frames || frames > 441000u) {
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: PHRASE %u MISSING: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
+			continue;
+		}
+		bytes = frames * 4u;
+		if ((uint64_t)off + bytes > (uint64_t)file_bytes) {
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: PHRASE %u OUT OF RANGE: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
+			continue;
+		}
+		raw = (uint8_t *)malloc(bytes);
+		if (!raw) {
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: NO MEMORY FOR PHRASE %u: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
+			continue;
+		}
+		if (fseek(f, (long)off, SEEK_SET) != 0 || fread(raw, 1, bytes, f) != bytes) {
+			free(raw);
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: PHRASE %u READ FAILED: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
+			continue;
+		}
+		for (j = 0; j < bytes / 2u; j++) { /* LE -> BE 16-bit words */
+			uint16_t w = cdt_le16(raw + j * 2u);
+			raw[j * 2u] = (uint8_t)(w >> 8);
+			raw[j * 2u + 1u] = (uint8_t)(w & 0xFF);
+		}
+		cdt_pcm[i] = lsound_resample44((const int16_t *)raw, frames, &out_n);
+		free(raw);
+		cdt_n[i] = cdt_pcm[i] ? out_n : 0;
+		if (!cdt_pcm[i])
+			log_printf(C_YELLOW, "LAUNCHER: CD VOICES: PHRASE %u RESAMPLE FAILED: PS2 FOR THAT SLOT", (unsigned)cdt_phrase[i]);
+	}
+	free(tbl);
+	fclose(f);
+
+	/* loudness: one gain for all three, matched to the PS2 IBARA as the launcher plays it now */
+	{
+		double ps2_rms = 0.0, cd_rms = 0.0, g = (double)LS_GAIN;
+		if (la_sounds[LSND_V_IBARA].pcm && la_sounds[LSND_V_IBARA].n)
+			ps2_rms = cdt_rms_mono(la_sounds[LSND_V_IBARA].pcm, la_sounds[LSND_V_IBARA].n);
+		if (cdt_pcm[CDT_IBARA] && cdt_n[CDT_IBARA])
+			cd_rms = cdt_rms_stereo_lr(cdt_pcm[CDT_IBARA], cdt_n[CDT_IBARA]);
+		if (ps2_rms > 0.0 && cd_rms > 0.0)
+			g = (double)LS_GAIN * ((double)la_sounds[LSND_V_IBARA].vol / 128.0) * ps2_rms / cd_rms;
+		cdt_gain = (float)g;
+		/* peak after gain for log */
+		{
+			double peak = 0.0;
+			for (i = 0; i < CDT_N; i++) {
+				unsigned j;
+				for (j = 0; cdt_pcm[i] && j < cdt_n[i] * 2u; j++) {
+					double v = (double)cdt_pcm[i][j] * g / 32768.0;
+					double a = v < 0.0 ? -v : v;
+					if (a > peak) peak = a;
+				}
+			}
+			log_printf(C_WHITE, "LAUNCHER: CD VOICES: 193%s 133%s 162%s FROM CDVOICE.BIN (%u/%u/%u FRAMES AT 48 KHZ), GAIN %.4f (PS2 RMS %.1f, CD RMS %.1f), PEAK AFTER GAIN %.4f, IN %u MS",
+			           cdt_pcm[CDT_IBARA] ? "" : " (PS2)", cdt_pcm[CDT_KAKATTE] ? "" : " (PS2)", cdt_pcm[CDT_KAKATTE_OLD] ? "" : " (PS2)",
+			           cdt_n[CDT_IBARA], cdt_n[CDT_KAKATTE], cdt_n[CDT_KAKATTE_OLD],
+			           (float)g, (float)ps2_rms, (float)cd_rms, (float)peak,
+			           tb_us(t0, tb_read()) / 1000u);
+		}
+		ok_file = 1;
+	}
+	if (!ok_file)
+		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: THE PS2 PORT'S TITLE VOICES");
+}
+
 static int video_init(void)
 {
 	static const XsdkSampler point = {.mag_filter = XSDK_FILTER_POINT, .min_filter = XSDK_FILTER_POINT,
@@ -1862,6 +2070,7 @@ static int video_init(void)
 		la_sounds[i].pcm = ps2 ? ps2data_load(name, &n) : NULL;
 		la_sounds[i].n = la_sounds[i].pcm ? n / 2 : 0;
 	}
+	cdtitle_load(); /* test 163: title voices from cdvoice.bin (same thread) */
 	if (ps2 && !ps2data_games_init() && NT_SUCCESS(xsdk_texture_create(&t_tick, XSDK_FORMAT_A8R8G8B8, TICKER_W,
 	                                                                     TICKER_BAND_H + TICKER_TEXT_H, 1, false))) {
 		for (y = 0; y < TICKER_BAND_H + TICKER_TEXT_H; y++) /* test 93 */
@@ -3555,10 +3764,28 @@ static void step(unsigned press)
 	turn_t++;
 	switch (state) {
 	case ST_TITLE:
-		if (state_t == 1)
-			lsound_play(LSND_V_IBARA); /* SLPM_663.01: the title's first frame, then 60 frames later */
-		if (state_t == 61)
-			lsound_play(LSND_V_KAKATTE);
+		if (state_t == 1) { /* test 163: CD phrase 193, else the PS2 port's IBARA */
+			if (cdt_pcm[CDT_IBARA]) {
+				lsound_play_lr(cdt_pcm[CDT_IBARA], cdt_n[CDT_IBARA], cdt_gain);
+				log_printf(C_WHITE, "LAUNCHER: TITLE VOICE 193 IBARA (CD)");
+			} else {
+				lsound_play(LSND_V_IBARA);
+				log_printf(C_WHITE, "LAUNCHER: TITLE VOICE 193 IBARA (PS2)");
+			}
+		}
+		if (state_t == 61) { /* test 163: randomly 133 KAKATTE or 162 KAKATTE (OLD), 50/50 */
+			int pick = (cdt_xor32() & 1u) ? CDT_KAKATTE_OLD : CDT_KAKATTE;
+			if (!cdt_pcm[pick])
+				pick = (pick == CDT_KAKATTE_OLD) ? CDT_KAKATTE : CDT_KAKATTE_OLD;
+			if (cdt_pcm[pick]) {
+				const char *nm = pick == CDT_KAKATTE_OLD ? "162 KAKATTE (OLD) (CD)" : "133 KAKATTE (CD)";
+				lsound_play_lr(cdt_pcm[pick], cdt_n[pick], cdt_gain);
+				log_printf(C_WHITE, "LAUNCHER: TITLE VOICE %s", nm);
+			} else {
+				lsound_play(LSND_V_KAKATTE);
+				log_printf(C_WHITE, "LAUNCHER: TITLE VOICE 133 KAKATTE (PS2)");
+			}
+		}
 		if (press & (K_START | K_A)) {
 			lsound_play(LSND_COIN);
 			log_printf(C_WHITE, "LAUNCHER: START ON THE TITLE");

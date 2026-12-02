@@ -129,7 +129,7 @@ struct settings {
 	int soundtrack;        /* test 99: the SOUND page's SOUNDTRACK: TRACK_ARCADE (the board's music) or TRACK_PS2 (the
 	                        * PS2 port's streams from ps2music.bin: source/ps2music.c) */
 	int tracklist;         /* test 132: SOUND page's TRACKLIST: 0 = ORIGINAL, 1 = ALTERNATIVE (swapped pairs) */
-	int voices;            /* test 160: CD VOICES: 0 = ARCADE, 1 = CD (cdvoice.bin) */
+	int voices;            /* test 160: CD VOICES: 0 = ARCADE, 1 = CD (cdvoice.bin) (default 1 = CD) */
 	int voice_match;       /* test 160: CD VOICES MATCH: 0 = ARCADE (MATCH variant), 1 = CD (CD variant) */
 	int alt_takes;         /* test 160: ALT TAKES: 0 = OFF, 1 = ON */
 	int achievements;      /* test 106 (user: "achievements on/off in the debug menu (off by default), so that one could

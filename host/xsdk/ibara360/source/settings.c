@@ -40,7 +40,7 @@ struct settings cfg = {.card = 0, .picture = PIC_INTEGER, .save = 1, .record = 0
                        .pic_size = {[0 ... PIC_SHAPES - 1] = 1000}, .xtc_full = 0,
                        .pic_sx = {[0 ... PIC_SHAPES - 1] = 1000}, .pic_sy = {[0 ... PIC_SHAPES - 1] = 1000}, .smooth = FILTER_NEAREST,
                        .brightness = 100, .menu_style = MENU_PS2, .language = LANG_ENGLISH,
-                       .soundtrack = TRACK_ARCADE, .tracklist = 0, .voices = 0, .voice_match = 0, .alt_takes = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
+                       .soundtrack = TRACK_ARCADE, .tracklist = 0, .voices = 1, .voice_match = 0, .alt_takes = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
                        .mono = 0, .replay_save = 1, .attract_demo = 1, .stage_map = 0,
                        .low_lag = 1, .color = COLOR_STANDARD, .flip = 0, .deadzone = {50, 50}, .fps_counter = 0, .continues = 1,
                        .zones_show = 0, .zones_r = 64, .zones_g = 128, .zones_b = 255, .zones_alpha = 30,
@@ -218,11 +218,11 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"tracklist = %s\n"
 		"# audio: stereo or mono (both speakers the same mix) (the SOUND page's AUDIO)\n"
 		"audio = %s\n"
-		"# voices: arcade (the board's own voice phrases) or cd (cdvoice.bin beside the .xex files: high quality CD voices)\n"
+		"# voices: arcade (the board's own voice phrases) or cd (cdvoice.bin beside the .xex files: high quality CD voices) (default cd)\n"
 		"voices = %s\n"
-		"# voice_match: arcade (CD voices at the arcade's pitch and timing, MATCH variant) or cd (as recorded on the CD)\n"
+		"# voice_match: arcade (CD voices at the arcade's pitch and timing, VOICE MATCH variant) or cd (as recorded on the CD) (default arcade)\n"
 		"voice_match = %s\n"
-		"# alt_takes: on = five unused alternate arcade takes play instead of phrases 130, 133, 135, 138, 144; off = normal\n"
+		"# alt_takes: on = five unused alternate arcade takes play instead of phrases 130, 133, 135, 138, 144; off = normal (default off)\n"
 		"alt_takes = %s\n"
 		"\n"
 		"# arrange_bullet_design: ARRANGE's (ibaraarr.xex, its DIP SWITCHES) enemy bullets: normal, color or\n"
@@ -1374,7 +1374,7 @@ void settings_log(const char *head)
 	}
 	log_printf(C_GREEN, "%s MENU STYLE %s, LANGUAGE %s", head, cfg.menu_style == MENU_PS2 ? "PS2" : "ARCADE",
 	           cfg.language == LANG_JAPANESE ? "JAPANESE" : "ENGLISH"); /* test 98 */
-	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s, VOICES %s, MATCH %s, ALT TAKES %s", head,
+	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s, VOICES %s, VOICE MATCH %s, ALT TAKES %s", head,
 	           cfg.vol_music, cfg.vol_sfx, cfg.vol_voice, cfg.vol_attract, cfg.mute ? ", MUTED" : "",
 	           cfg.soundtrack == TRACK_PS2 ? "PS2" : "ARCADE", cfg.tracklist ? "ALTERNATIVE" : "ORIGINAL",
 	           cfg.mono ? "MONO" : "STEREO", cfg.voices ? "CD" : "ARCADE", cfg.voice_match ? "CD" : "ARCADE",
