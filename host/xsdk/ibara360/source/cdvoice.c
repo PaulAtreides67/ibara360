@@ -35,6 +35,8 @@ extern uint64_t frame_count;
 #define CDV_VOICES 8            /* host voices at once (spec) */
 #define CDV_ALT_N 5
 #define CDV_LRQ 128             /* log records (power of two) */
+#define CDV_HEAD_FRAMES 11025u  /* 0.25 s at 44.1 kHz */
+#define CDV_RQ 32               /* tail request ring (power of two) */
 
 struct cdv_ent {
 	uint32_t cd_off, cd_frames, match_off, match_frames;
@@ -57,10 +59,31 @@ static volatile int m_match_cd;     /* 1 = MATCH CD (else MATCH ARCADE) */
 static volatile int m_alt;          /* 1 = ALT TAKES ON */
 static volatile int m_rom_ready;
 
-static uint8_t *m_file;             /* whole cdvoice.bin */
 static uint32_t m_file_bytes;
 static struct cdv_ent m_ent[CDV_COUNT];
+static struct cdv_head {
+	const int16_t *cd, *match;
+	uint32_t cd_n, match_n; /* head frames */
+} m_head[CDV_COUNT];
 static struct cdv_alt m_alt_take[CDV_ALT_N];
+static HANDLE m_fh;
+static int16_t *m_tail[CDV_VOICES];
+
+struct tail_rq {
+	uint32_t gen;
+	uint8_t slot;
+	uint32_t off;    /* file byte offset */
+	uint32_t frames; /* tail frames */
+};
+static struct tail_rq rq[CDV_RQ];
+static volatile unsigned rq_w, rq_r;
+static volatile uint32_t slot_want[CDV_VOICES];
+static volatile uint32_t slot_ready[CDV_VOICES];
+static uint32_t m_gen; /* sound thread only */
+
+static volatile uint32_t st_tails, st_max_us, st_late, st_rd_fail, st_rq_lost, st_keep;
+static volatile uint32_t st_slow_us, st_slow_kb;
+static volatile unsigned st_slow_w, st_slow_seen;
 
 /* ---- the sound thread: host voices ------------------------------------------------------------------------------- */
 
@@ -71,8 +94,10 @@ struct voice {
 	uint8_t vol2, pan;             /* current (followed live) */
 	uint8_t src16;                 /* 1 = 16 kHz arcade take (1:3 polyphase), 0 = 44.1 kHz CD clip (sinc) */
 	uint8_t g_init;                /* 0 until the first mixed output sample snaps v->g to the gain (no attack ramp) */
-	const int16_t *pcm;            /* interleaved stereo for CD, mono for arcade */
-	uint32_t frames;               /* source frames */
+	const int16_t *pcm;            /* interleaved stereo for CD, mono for arcade (head for streamed CD) */
+	uint32_t frames;               /* source frames (full clip) */
+	uint32_t head_n;               /* head frames in pcm (== frames for alt / short CD) */
+	uint32_t gen;                  /* tail generation, 0 when no tail needed */
 	uint32_t v;                    /* source frame position (integer) */
 	uint32_t acc;                  /* 44.1k: accumulator mod 48000; 16k: 0,1,2 subphase */
 	uint64_t start_m;              /* output frame to start at */
@@ -91,7 +116,7 @@ static unsigned cut_seen;
 static float k16[3][ALT_TAPS];
 
 /* log records (sound thread -> game thread) */
-enum { LR_BOOT, LR_START };
+enum { LR_BOOT, LR_START, LR_LATE };
 static struct lrec {
 	uint8_t type, phrase, q, variant, is_test, ch, alt;
 	uint32_t f;
@@ -214,11 +239,14 @@ static struct voice *voice_alloc(int is_test, int ch)
 	return &vv[free_i];
 }
 
-static void start_voice(int is_test, int ch, int phrase, int q, int variant, const int16_t *pcm, uint32_t frames, int src16)
+static void start_voice(int is_test, int ch, int phrase, int q, int variant, const int16_t *pcm, uint32_t frames,
+                        uint32_t head_n, uint32_t tail_off, int src16)
 {
 	struct voice *v;
 	u8 vol2 = 0, pan = 64, cat = 0, att = 0, mute = 0, vlma = 0, bsl = 0;
 	uint64_t t;
+	uint32_t gen = 0;
+	unsigned slot;
 
 	if (!pcm || !frames)
 		return;
@@ -227,6 +255,24 @@ static void start_voice(int is_test, int ch, int phrase, int q, int variant, con
 	ymz_voice_hush(is_test, ch); /* output only: voice_hush, applied at block start; chip state untouched */
 	ymz_voice_info(is_test, ch, &vol2, &pan, &cat, &att, &mute, &vlma, &bsl);
 	v = voice_alloc(is_test, ch);
+	slot = (unsigned)(v - vv);
+	if (!src16 && frames > head_n) {
+		gen = ++m_gen;
+		if (!gen)
+			gen = m_gen = 1; /* never 0 */
+		__atomic_store_n(&slot_want[slot], gen, __ATOMIC_RELEASE);
+		{
+			const unsigned w = rq_w;
+			if (w - __atomic_load_n(&rq_r, __ATOMIC_ACQUIRE) >= CDV_RQ) {
+				__atomic_fetch_add(&st_rq_lost, 1, __ATOMIC_RELAXED);
+			} else {
+				rq[w & (CDV_RQ - 1)] = (struct tail_rq){gen, (uint8_t)slot, tail_off, frames - head_n};
+				__atomic_store_n(&rq_w, w + 1, __ATOMIC_RELEASE);
+			}
+		}
+	} else {
+		__atomic_store_n(&slot_want[slot], 0, __ATOMIC_RELEASE);
+	}
 	v->on = 1;
 	v->is_test = (uint8_t)is_test;
 	v->ch = (uint8_t)ch;
@@ -238,6 +284,8 @@ static void start_voice(int is_test, int ch, int phrase, int q, int variant, con
 	v->src16 = (uint8_t)src16;
 	v->pcm = pcm;
 	v->frames = frames;
+	v->head_n = head_n;
+	v->gen = gen;
 	v->v = 0;
 	v->acc = 0;
 	v->start_m = (t * 65536 + out_step - 1) / out_step; /* exact output sample, like ps2music ev_push */
@@ -252,6 +300,7 @@ static void keyon_hook(int is_test, int ch, u8 phrase)
 	const int p = phrase;
 	int q = p;
 	const struct cdv_ent *e;
+	const struct cdv_head *h;
 	const struct cdv_alt *a;
 
 	if (p < (int)CDV_FIRST || p >= (int)(CDV_FIRST + CDV_COUNT))
@@ -264,22 +313,27 @@ static void keyon_hook(int is_test, int ch, u8 phrase)
 	/* source selection per spec */
 	if (m_voices_cd && m_state == CDV_OK) {
 		const int use_cd = m_match_cd;
-		e = &m_ent[q - CDV_FIRST];
+		const unsigned idx = (unsigned)(q - CDV_FIRST);
+		e = &m_ent[idx];
+		h = &m_head[idx];
 		if (use_cd) {
-			if (e->cd_off && e->cd_frames)
-				start_voice(is_test, ch, p, q, 1, (const int16_t *)(m_file + e->cd_off), e->cd_frames, 0);
+			if (e->cd_off && e->cd_frames && h->cd)
+				start_voice(is_test, ch, p, q, 1, h->cd, e->cd_frames, h->cd_n, e->cd_off + h->cd_n * 4, 0);
 		} else {
-			const uint32_t off = e->match_off ? e->match_off : e->cd_off;
-			const uint32_t fr = e->match_off ? e->match_frames : e->cd_frames;
-			if (off && fr)
-				start_voice(is_test, ch, p, q, 0, (const int16_t *)(m_file + off), fr, 0);
+			if (e->match_off) {
+				if (e->match_frames && h->match)
+					start_voice(is_test, ch, p, q, 0, h->match, e->match_frames, h->match_n,
+					            e->match_off + h->match_n * 4, 0);
+			} else if (e->cd_off && e->cd_frames && h->cd) {
+				start_voice(is_test, ch, p, q, 0, h->cd, e->cd_frames, h->cd_n, e->cd_off + h->cd_n * 4, 0);
+			}
 		}
 		return;
 	}
 	if (q != p) {
 		a = alt_take(q);
 		if (a && a->pcm && a->frames)
-			start_voice(is_test, ch, p, q, 2, a->pcm, a->frames, 1);
+			start_voice(is_test, ch, p, q, 2, a->pcm, a->frames, a->frames, 0, 1);
 	}
 }
 
@@ -299,12 +353,13 @@ static void keyoff_hook(int is_test, int ch)
 static void mix_voice_441(struct voice *v, int16_t *lr, int n, int start_i)
 {
 	int i;
+	const unsigned slot = (unsigned)(v - vv);
 
 	for (i = start_i; i < n; i++) {
 		float sl = 0.0f, sr = 0.0f, g;
 		const float *c;
 		int k;
-		int64_t b;
+		int64_t b, b_end;
 
 		if (!v->on)
 			return;
@@ -316,12 +371,55 @@ static void mix_voice_441(struct voice *v, int16_t *lr, int n, int start_i)
 		}
 		c = ps2m_rs_coef[v->acc / (48000 / PS2M_RS_PH)];
 		b = (int64_t)v->v - PS2M_RS_HALF;
-		for (k = 0; k < PS2M_RS_TAPS; k++) {
-			const int64_t j = b + k;
-			if (j >= 0 && j < (int64_t)v->frames) {
-				const int16_t *x = v->pcm + (size_t)j * 2;
-				sl += (float)x[0] * c[k];
-				sr += (float)x[1] * c[k];
+		b_end = b + PS2M_RS_TAPS - 1;
+		if (v->gen == 0 || b_end < (int64_t)v->head_n) {
+			/* fully in head (or no tail): plain loop, sample-identical to before */
+			for (k = 0; k < PS2M_RS_TAPS; k++) {
+				const int64_t j = b + k;
+				if (j >= 0 && j < (int64_t)v->frames) {
+					const int16_t *x = v->pcm + (size_t)j * 2;
+					sl += (float)x[0] * c[k];
+					sr += (float)x[1] * c[k];
+				}
+			}
+		} else if (b >= (int64_t)v->head_n) {
+			/* fully in tail region */
+			if (__atomic_load_n(&slot_ready[slot], __ATOMIC_ACQUIRE) != v->gen) {
+				__atomic_fetch_add(&st_late, 1, __ATOMIC_RELAXED);
+				lr_push(LR_LATE, v->phrase, 0, 0, 0, 0, 0, (uint32_t)frame_count);
+				voice_stop(v);
+				return;
+			}
+			{
+				const int16_t *tail = m_tail[slot] - (size_t)v->head_n * 2;
+				for (k = 0; k < PS2M_RS_TAPS; k++) {
+					const int64_t j = b + k;
+					if (j >= 0 && j < (int64_t)v->frames) {
+						const int16_t *x = tail + (size_t)j * 2;
+						sl += (float)x[0] * c[k];
+						sr += (float)x[1] * c[k];
+					}
+				}
+			}
+		} else {
+			/* boundary window: needs tail if any tap is in [head_n, frames) */
+			if (b_end >= (int64_t)v->head_n && b < (int64_t)v->frames &&
+			    __atomic_load_n(&slot_ready[slot], __ATOMIC_ACQUIRE) != v->gen) {
+				__atomic_fetch_add(&st_late, 1, __ATOMIC_RELAXED);
+				lr_push(LR_LATE, v->phrase, 0, 0, 0, 0, 0, (uint32_t)frame_count);
+				voice_stop(v);
+				return;
+			}
+			{
+				const int16_t *tail = m_tail[slot] - (size_t)v->head_n * 2;
+				for (k = 0; k < PS2M_RS_TAPS; k++) {
+					const int64_t j = b + k;
+					if (j >= 0 && j < (int64_t)v->frames) {
+						const int16_t *x = (j < (int64_t)v->head_n) ? (v->pcm + (size_t)j * 2) : (tail + (size_t)j * 2);
+						sl += (float)x[0] * c[k];
+						sr += (float)x[1] * c[k];
+					}
+				}
 			}
 		}
 		g = voice_gain(v);
@@ -578,60 +676,130 @@ static uint32_t reader_main(void *u)
 		}
 		m_file_bytes = fb;
 	}
-	m_file = (uint8_t *)malloc(m_file_bytes);
-	if (!m_file) {
-		NtClose(fh);
-		snprintf(m_why, sizeof(m_why), "NO MEMORY FOR CDVOICE.BIN");
-		m_state = CDV_BAD;
-		log_printf(C_RED, "CD VOICES: NO MEMORY FOR %u BYTES", (unsigned)m_file_bytes);
-		goto done_alt;
-	}
-	if (file_read_all(fh, m_file, m_file_bytes, 0)) {
-		NtClose(fh);
-		free(m_file);
-		m_file = NULL;
-		snprintf(m_why, sizeof(m_why), "CDVOICE.BIN NOT READABLE");
-		m_state = CDV_BAD;
-		log_printf(C_RED, "CD VOICES: READ FAILED");
-		goto done_alt;
-	}
-	NtClose(fh);
-	for (i = 0; i < CDV_COUNT; i++) {
-		const uint8_t *e = m_file + CDV_HDR + i * CDV_ENT;
-		struct cdv_ent *d = &m_ent[i];
-		d->cd_off = le32(e + 0);
-		d->cd_frames = le32(e + 4);
-		d->match_off = le32(e + 8);
-		d->match_frames = le32(e + 12);
-		if ((d->cd_off && (uint64_t)d->cd_off + (uint64_t)d->cd_frames * 4 > m_file_bytes) ||
-		    (d->match_off && (uint64_t)d->match_off + (uint64_t)d->match_frames * 4 > m_file_bytes)) {
-			free(m_file);
-			m_file = NULL;
-			snprintf(m_why, sizeof(m_why), "CDVOICE.BIN IS NOT RIGHT");
+	{
+		uint8_t tab[CDV_COUNT * CDV_ENT];
+		uint32_t head_total = 0, tail_max = 0, clips = 0;
+		uint8_t *heads = NULL;
+		int16_t *tails = NULL;
+
+		if (file_read_all(fh, tab, sizeof(tab), CDV_HDR)) {
+			NtClose(fh);
+			snprintf(m_why, sizeof(m_why), "CDVOICE.BIN NOT READABLE");
 			m_state = CDV_BAD;
-			log_printf(C_RED, "CD VOICES: ENTRY %u OUT OF RANGE", (unsigned)i);
+			log_printf(C_RED, "CD VOICES: TABLE READ FAILED");
 			goto done_alt;
 		}
+		for (i = 0; i < CDV_COUNT; i++) {
+			const uint8_t *e = tab + i * CDV_ENT;
+			struct cdv_ent *d = &m_ent[i];
+			d->cd_off = le32(e + 0);
+			d->cd_frames = le32(e + 4);
+			d->match_off = le32(e + 8);
+			d->match_frames = le32(e + 12);
+			if ((d->cd_off && ((d->cd_off & 3) || (uint64_t)d->cd_off + (uint64_t)d->cd_frames * 4 > m_file_bytes)) ||
+			    (d->match_off && ((d->match_off & 3) || (uint64_t)d->match_off + (uint64_t)d->match_frames * 4 > m_file_bytes))) {
+				NtClose(fh);
+				snprintf(m_why, sizeof(m_why), "CDVOICE.BIN IS NOT RIGHT");
+				m_state = CDV_BAD;
+				log_printf(C_RED, "CD VOICES: ENTRY %u OUT OF RANGE", (unsigned)i);
+				goto done_alt;
+			}
+			m_head[i].cd = m_head[i].match = NULL;
+			m_head[i].cd_n = m_head[i].match_n = 0;
+			if (d->cd_off && d->cd_frames) {
+				uint32_t hn = d->cd_frames < CDV_HEAD_FRAMES ? d->cd_frames : CDV_HEAD_FRAMES;
+				m_head[i].cd_n = hn;
+				head_total += hn * 4;
+				if (d->cd_frames - hn > tail_max)
+					tail_max = d->cd_frames - hn;
+				clips++;
+			}
+			if (d->match_off && d->match_frames) {
+				uint32_t hn = d->match_frames < CDV_HEAD_FRAMES ? d->match_frames : CDV_HEAD_FRAMES;
+				m_head[i].match_n = hn;
+				head_total += hn * 4;
+				if (d->match_frames - hn > tail_max)
+					tail_max = d->match_frames - hn;
+				clips++;
+			}
+		}
+		if (head_total)
+			heads = (uint8_t *)malloc(head_total);
+		if (tail_max)
+			tails = (int16_t *)malloc((size_t)CDV_VOICES * tail_max * 4);
+		if ((head_total && !heads) || (tail_max && !tails)) {
+			free(heads);
+			free(tails);
+			NtClose(fh);
+			snprintf(m_why, sizeof(m_why), "NO MEMORY FOR CDVOICE.BIN");
+			m_state = CDV_BAD;
+			log_printf(C_RED, "CD VOICES: NO MEMORY FOR CDVOICE.BIN");
+			goto done_alt;
+		}
+		t0 = tb_read();
+		{
+			uint32_t pos = 0;
+			for (i = 0; i < CDV_COUNT; i++) {
+				struct cdv_ent *d = &m_ent[i];
+				uint32_t j, n16;
+				if (d->cd_off && d->cd_frames) {
+					uint32_t bytes = m_head[i].cd_n * 4;
+					uint16_t *w;
+					if (file_read_all(fh, heads + pos, bytes, d->cd_off)) {
+						free(heads);
+						free(tails);
+						NtClose(fh);
+						snprintf(m_why, sizeof(m_why), "CDVOICE.BIN NOT READABLE");
+						m_state = CDV_BAD;
+						log_printf(C_RED, "CD VOICES: HEAD READ FAILED");
+						goto done_alt;
+					}
+					w = (uint16_t *)(heads + pos);
+					n16 = bytes / 2;
+					for (j = 0; j < n16; j++)
+						w[j] = (uint16_t)((w[j] >> 8) | (w[j] << 8));
+					m_head[i].cd = (const int16_t *)w;
+					pos += bytes;
+				}
+				if (d->match_off && d->match_frames) {
+					uint32_t bytes = m_head[i].match_n * 4;
+					uint16_t *w;
+					if (file_read_all(fh, heads + pos, bytes, d->match_off)) {
+						free(heads);
+						free(tails);
+						NtClose(fh);
+						snprintf(m_why, sizeof(m_why), "CDVOICE.BIN NOT READABLE");
+						m_state = CDV_BAD;
+						log_printf(C_RED, "CD VOICES: HEAD READ FAILED");
+						goto done_alt;
+					}
+					w = (uint16_t *)(heads + pos);
+					n16 = bytes / 2;
+					for (j = 0; j < n16; j++)
+						w[j] = (uint16_t)((w[j] >> 8) | (w[j] << 8));
+					m_head[i].match = (const int16_t *)w;
+					pos += bytes;
+				}
+			}
+		}
+		t1 = tb_read();
+		swap_ms = tb_us(t0, t1) / 1000;
+		for (i = 0; i < CDV_VOICES; i++)
+			m_tail[i] = tails ? tails + (size_t)i * tail_max * 2 : NULL;
+		m_fh = fh; /* keep open for tail reads */
+		memset(&ms1, 0, sizeof(ms1));
+		ms1.size = sizeof(ms1);
+		MmQueryStatistics(&ms1);
+		log_printf(C_GREEN,
+		           "CD VOICES: CDVOICE.BIN OK: %u BYTES ON DISK, %u PHRASES, %u CLIPS, HEADS %u KB (0.25 S), TAILS %u x %u KB, %u MB FREE BEFORE, %u MB FREE AFTER, READ + SWAP IN %u MS",
+		           (unsigned)m_file_bytes, (unsigned)CDV_COUNT, (unsigned)clips,
+		           (unsigned)(head_total / 1024), (unsigned)CDV_VOICES, (unsigned)(tail_max * 4 / 1024),
+		           (unsigned)(ms0.title.available_pages / 256), (unsigned)(ms1.title.available_pages / 256),
+		           swap_ms);
+		m_why[0] = 0;
+		__sync_synchronize();
+		m_state = CDV_OK;
 	}
-	t0 = tb_read();
-	{
-		uint16_t *w = (uint16_t *)(m_file + data_off);
-		uint32_t n = (m_file_bytes - data_off) / 2, j;
-		for (j = 0; j < n; j++)
-			w[j] = (uint16_t)((w[j] >> 8) | (w[j] << 8));
-	}
-	t1 = tb_read();
-	swap_ms = tb_us(t0, t1) / 1000;
-	memset(&ms1, 0, sizeof(ms1));
-	ms1.size = sizeof(ms1);
-	MmQueryStatistics(&ms1);
-	log_printf(C_GREEN, "CD VOICES: CDVOICE.BIN OK: %u BYTES, %u PHRASES, %u MB FREE BEFORE, %u MB FREE AFTER, PCM SWAPPED TO BIG-ENDIAN IN %u MS",
-	           (unsigned)m_file_bytes, (unsigned)CDV_COUNT,
-	           (unsigned)(ms0.title.available_pages / 256), (unsigned)(ms1.title.available_pages / 256),
-	           swap_ms);
-	m_why[0] = 0;
-	__sync_synchronize();
-	m_state = CDV_OK;
 
 done_alt:
 	/* decode arcade alternate takes 160-164 once (16 kHz mono) with ymz_decode_phrase, like host/pc/main.c -phrases */
@@ -665,6 +833,61 @@ done_alt:
 		}
 		log_printf(C_WHITE, "CD VOICES: ALT TAKES DECODED: %u BYTES FOR %d PHRASES", (unsigned)alt_bytes, CDV_ALT_N);
 	}
+	if (m_state == CDV_OK) {
+		uint64_t last_read = tb_read();
+		uint32_t keep_at = 0;
+		static uint8_t keep_buf[4096];
+		for (;;) {
+			const unsigned r = __atomic_load_n(&rq_r, __ATOMIC_ACQUIRE);
+			const unsigned w = __atomic_load_n(&rq_w, __ATOMIC_ACQUIRE);
+			if (r != w) {
+				const struct tail_rq req = rq[r & (CDV_RQ - 1)];
+				__atomic_store_n(&rq_r, r + 1, __ATOMIC_RELEASE);
+				if (__atomic_load_n(&slot_want[req.slot], __ATOMIC_ACQUIRE) == req.gen) {
+					const uint64_t t0r = tb_read();
+					unsigned us;
+					uint32_t bytes = req.frames * 4;
+					__atomic_store_n(&slot_ready[req.slot], 0, __ATOMIC_RELEASE);
+					__sync_synchronize();
+					if (file_read_all(m_fh, m_tail[req.slot], bytes, req.off)) {
+						__atomic_fetch_add(&st_rd_fail, 1, __ATOMIC_RELAXED);
+					} else {
+						uint16_t *sw = (uint16_t *)m_tail[req.slot];
+						uint32_t n16 = bytes / 2, j;
+						for (j = 0; j < n16; j++)
+							sw[j] = (uint16_t)((sw[j] >> 8) | (sw[j] << 8));
+						__sync_synchronize();
+						if (__atomic_load_n(&slot_want[req.slot], __ATOMIC_ACQUIRE) == req.gen)
+							__atomic_store_n(&slot_ready[req.slot], req.gen, __ATOMIC_RELEASE);
+					}
+					us = tb_us(t0r, tb_read());
+					last_read = tb_read();
+					__atomic_fetch_add(&st_tails, 1, __ATOMIC_RELAXED);
+					{
+						uint32_t prev;
+						do {
+							prev = __atomic_load_n(&st_max_us, __ATOMIC_RELAXED);
+							if (us <= prev)
+								break;
+						} while (!__atomic_compare_exchange_n(&st_max_us, &prev, us, 0, __ATOMIC_RELAXED, __ATOMIC_RELAXED));
+					}
+					if (us > 150000u) {
+						__atomic_store_n(&st_slow_kb, bytes / 1024, __ATOMIC_RELAXED);
+						__atomic_store_n(&st_slow_us, us, __ATOMIC_RELEASE);
+						__atomic_fetch_add(&st_slow_w, 1, __ATOMIC_RELEASE);
+					}
+				}
+				continue;
+			}
+			if (tb_us(last_read, tb_read()) >= 3000000u && m_file_bytes > 4096) {
+				keep_at = (keep_at + (1u << 20) + 4096) % (m_file_bytes - 4096);
+				if (file_read_all(m_fh, keep_buf, sizeof(keep_buf), keep_at & ~4095u) == 0)
+					__atomic_fetch_add(&st_keep, 1, __ATOMIC_RELAXED);
+				last_read = tb_read();
+			}
+			xsdk_thread_sleep(1);
+		}
+	}
 	return 0;
 }
 
@@ -694,20 +917,50 @@ int cdvoice_active(void) { return m_voices_cd && m_state == CDV_OK; }
 
 void cdvoice_vblank(void)
 {
+	static unsigned calls, last_tails;
 	const int log_on = cfg.netlog || cfg.framelog; /* spec: only while the network/frame log is on */
 
 	while (lr_r != __atomic_load_n(&lr_w, __ATOMIC_ACQUIRE)) {
 		const struct lrec r = lrq[lr_r & (CDV_LRQ - 1)];
 		__atomic_store_n(&lr_r, lr_r + 1, __ATOMIC_RELEASE);
-		if (log_on && r.type == LR_START)
-			log_printf(C_WHITE, "CD VOICE: PHRASE %u -> %u%s VAR %s CHIP %s CH %u (EMU %u)",
-			           (unsigned)r.phrase, (unsigned)r.q, r.alt ? " ALT" : "",
-			           r.variant == 1 ? "CD" : r.variant == 0 ? "MATCH" : "ARCADE",
-			           r.is_test ? "ZT" : "ZM", (unsigned)r.ch, (unsigned)r.f);
+		if (r.type == LR_START) {
+			if (log_on)
+				log_printf(C_WHITE, "CD VOICE: PHRASE %u -> %u%s VAR %s CHIP %s CH %u (EMU %u)",
+				           (unsigned)r.phrase, (unsigned)r.q, r.alt ? " ALT" : "",
+				           r.variant == 1 ? "CD" : r.variant == 0 ? "MATCH" : "ARCADE",
+				           r.is_test ? "ZT" : "ZM", (unsigned)r.ch, (unsigned)r.f);
+		} else if (r.type == LR_LATE) {
+			log_printf(C_YELLOW, "CD VOICES: PHRASE %u CUT: ITS TAIL WAS NOT READ IN TIME (EMU %u)",
+			           (unsigned)r.phrase, (unsigned)r.f);
+		}
 	}
 	if (lr_lost) {
 		if (log_on)
 			log_printf(C_YELLOW, "CD VOICES: %u LOG RECORDS LOST", lr_lost);
 		lr_lost = 0;
+	}
+	{
+		const unsigned sw = __atomic_load_n(&st_slow_w, __ATOMIC_ACQUIRE);
+		if (sw != st_slow_seen) {
+			const uint32_t us = __atomic_load_n(&st_slow_us, __ATOMIC_RELAXED);
+			const uint32_t kb = __atomic_load_n(&st_slow_kb, __ATOMIC_RELAXED);
+			st_slow_seen = sw;
+			log_printf(C_YELLOW, "CD VOICES: A TAIL READ TOOK %u MS (PHRASE CLIP %u KB)",
+			           (unsigned)(us / 1000), (unsigned)kb);
+		}
+	}
+	if (++calls >= 3600) {
+		const unsigned tails = __atomic_load_n(&st_tails, __ATOMIC_RELAXED);
+		calls = 0;
+		if (tails != last_tails) {
+			last_tails = tails;
+			log_printf(C_WHITE, "CD VOICES: %u TAILS READ, LONGEST %u MS, %u CUT, %u FAILED, %u LOST, %u KEEP-AWAKE",
+			           (unsigned)tails,
+			           (unsigned)(__atomic_load_n(&st_max_us, __ATOMIC_RELAXED) / 1000),
+			           (unsigned)__atomic_load_n(&st_late, __ATOMIC_RELAXED),
+			           (unsigned)__atomic_load_n(&st_rd_fail, __ATOMIC_RELAXED),
+			           (unsigned)__atomic_load_n(&st_rq_lost, __ATOMIC_RELAXED),
+			           (unsigned)__atomic_load_n(&st_keep, __ATOMIC_RELAXED));
+		}
 	}
 }
