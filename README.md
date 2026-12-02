@@ -224,6 +224,8 @@ The .xex files land in `host/xsdk/ibara360/out`.
 - YMZ770 decoder: after MAME's (BSD-3-Clause; Olivier Galibert, R. Belmont, MetalliC)
 - Buffi's CV1000 reseach for blitter and slowdown
 - STORY slides and STAGE MAP art: Cave's official Ibara website
+- BOOK: INH (Insanity Naked Hunter)'s superplay DVD "The Lunatic - Ibara" and its booklet
+- CD voices: SuperSweep's "IBARA Original Sound Track"
 - [xsdk](https://github.com/xenosworks/xsdk) (MIT), zlib, minimp3 (CC0), stb_image (public domain)
 
 ## Sources
