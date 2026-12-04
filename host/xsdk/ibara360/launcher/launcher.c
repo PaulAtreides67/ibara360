@@ -100,6 +100,7 @@
 #include "ps2data.h"
 #include "tate_art.h" /* backlog 2e: the TATE MODE SELECT's painting (gen/launcher, tools/launcher/mktate.py) */
 #include "webdat.h"   /* test 121: ibaraweb.dat, the site's slides (STORY) */
+#include "book.h"     /* test 172: BOOK (ibarabook.dat), MODE SELECT's BOOK row */
 #include "xplat.h"
 
 /* backlog 2e: ps2data.bin's TATE title (ps2extract 2; ps2data.h has no name for it yet) */
@@ -111,7 +112,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.07" /* test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "166" /* test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "172" /* test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -405,6 +406,49 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 	}
 	nq++;
 	bt[nb - 1].n++;
+}
+
+/* test 172: BOOK's quad: x0, y0 .. x1, y1 with the four corners' uv (TL, TR, BL, BR), white, no rotation, no clip (the
+ * book turns its own pages; book_quad_cb sets rot and the clip aside) */
+static void quad4(float x0, float y0, float x1, float y1, const float uv[4][2], col_t c)
+{
+	static const int order[6] = {0, 1, 2, 2, 1, 3};
+	const float k[4][4] = {{x0, y0, uv[0][0], uv[0][1]}, {x1, y0, uv[1][0], uv[1][1]},
+	                       {x0, y1, uv[2][0], uv[2][1]}, {x1, y1, uv[3][0], uv[3][1]}};
+	int i;
+
+	if (nq >= LQ_MAX || !nb || c.a <= 0)
+		return;
+	for (i = 0; i < 6; i++) {
+		float *v = qv[nq][i];
+		const float *p = k[order[i]];
+		v[0] = p[0] / (canvas_w / 2) - 1;
+		v[1] = 1 - p[1] / 360;
+		v[2] = c.r;
+		v[3] = c.g;
+		v[4] = c.b;
+		v[5] = c.a;
+		v[6] = p[2];
+		v[7] = p[3];
+	}
+	nq++;
+	bt[nb - 1].n++;
+}
+
+/* test 172: book_draw's quad (book.h): textured, white, drawn as the launcher's other quads but unrotated and unclipped */
+static void book_quad_cb(const XsdkTexture *t, float x0, float y0, float x1, float y1, const float uv[4][2])
+{
+	const int save_rot = rot;
+	const float save_c0 = clip_x0, save_c1 = clip_x1;
+
+	rot = 0;
+	clip_x0 = -1e9f;
+	clip_x1 = 1e9f;
+	use(t, 1);
+	quad4(x0, y0, x1, y1, uv, WHITE);
+	rot = save_rot;
+	clip_x0 = save_c0;
+	clip_x1 = save_c1;
 }
 
 /* sprite id at x, y scaled by k (its uv a quarter texel in, so linear sampling stays inside it) */
@@ -766,6 +810,8 @@ static void spl_draw(float x, float y, float K, col_t c)
 #define SPL2_WH 25
 static XsdkTexture t_splate2;
 static int splate2_ok;     /* test 123: STORY's plate is in (else the sign with spl's word) */
+static XsdkTexture t_bplate; /* test 172: the blank plate of splate2_make (BOOK's plate), 112 x 48 */
+static int bplate_ok;        /* test 172: t_bplate is in */
 static const int spl2_from[SPL2_N] = {LS_A_PLATE, LS_G_PLATE, LS_EXIT};
 static unsigned char spl2_m[SPL2_N][SPL2_H][SPL2_W]; /* each plate's letter area, 1 = in it */
 static float spl2_base[SPL2_H][SPL2_W][4];          /* R G B A: the average of the plates, then the holes filled */
@@ -915,6 +961,18 @@ static int splate2_make(void)
 					spl2_base[y][xx][j] = v;
 				}
 		}
+	}
+	/* test 172: the blank plate (before STORY's word) as its own texture, for BOOK's plate (same size and shape) */
+	if (!make_tex(&t_bplate, NULL, SPL2_W, SPL2_H)) {
+		for (y = 0; y < SPL2_H; y++)
+			for (x = 0; x < SPL2_W; x++) {
+				const float *f = spl2_base[y][x];
+
+				t_bplate.texels[(size_t)y * t_bplate.pitch + x] = (uint32_t)spl2_c(f[3]) << 24 |
+				    (uint32_t)spl2_c(f[0]) << 16 | (uint32_t)spl2_c(f[1]) << 8 | (uint32_t)spl2_c(f[2]);
+			}
+		xsdk_gpu_invalidate(t_bplate.address, t_bplate.size_bytes);
+		bplate_ok = 1;
 	}
 	for (y = 0; y < SPL2_H; y++)
 		for (x = 0; x < SPL2_W; x++) {
@@ -1572,6 +1630,50 @@ static void story_music_start(const unsigned char *gal, unsigned gal_n)
 	}
 }
 
+/* test 172: BOOK's 5x7 font (copied from source/main.c's font table; bit 0x10 = the leftmost column) */
+static const unsigned char book_font5[64][7] = {
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00}, {0x04,0x04,0x04,0x04,0x04,0x00,0x04}, /*   ! */
+	{0x0A,0x0A,0x00,0x00,0x00,0x00,0x00}, {0x0A,0x1F,0x0A,0x0A,0x0A,0x1F,0x0A}, /* " # */
+	{0x04,0x0F,0x14,0x0E,0x05,0x1E,0x04}, {0x19,0x19,0x02,0x04,0x08,0x13,0x13}, /* $ % */
+	{0x0C,0x12,0x14,0x08,0x15,0x12,0x0D}, {0x04,0x04,0x00,0x00,0x00,0x00,0x00}, /* & ' */
+	{0x02,0x04,0x08,0x08,0x08,0x04,0x02}, {0x08,0x04,0x02,0x02,0x02,0x04,0x08}, /* ( ) */
+	{0x00,0x04,0x15,0x0E,0x15,0x04,0x00}, {0x00,0x04,0x04,0x1F,0x04,0x04,0x00}, /* * + */
+	{0x00,0x00,0x00,0x00,0x0C,0x04,0x08}, {0x00,0x00,0x00,0x1F,0x00,0x00,0x00}, /* , - */
+	{0x00,0x00,0x00,0x00,0x00,0x0C,0x0C}, {0x01,0x01,0x02,0x04,0x08,0x10,0x10}, /* . / */
+	{0x0E,0x11,0x13,0x15,0x19,0x11,0x0E}, {0x04,0x0C,0x04,0x04,0x04,0x04,0x0E}, /* 0 1 */
+	{0x0E,0x11,0x01,0x02,0x04,0x08,0x1F}, {0x1F,0x02,0x04,0x02,0x01,0x11,0x0E}, /* 2 3 */
+	{0x02,0x06,0x0A,0x12,0x1F,0x02,0x02}, {0x1F,0x10,0x1E,0x01,0x01,0x11,0x0E}, /* 4 5 */
+	{0x06,0x08,0x10,0x1E,0x11,0x11,0x0E}, {0x1F,0x01,0x02,0x04,0x08,0x08,0x08}, /* 6 7 */
+	{0x0E,0x11,0x11,0x0E,0x11,0x11,0x0E}, {0x0E,0x11,0x11,0x0F,0x01,0x02,0x0C}, /* 8 9 */
+	{0x00,0x0C,0x0C,0x00,0x0C,0x0C,0x00}, {0x00,0x0C,0x0C,0x00,0x0C,0x04,0x08}, /* : ; */
+	{0x02,0x04,0x08,0x10,0x08,0x04,0x02}, {0x00,0x00,0x1F,0x00,0x1F,0x00,0x00}, /* < = */
+	{0x08,0x04,0x02,0x01,0x02,0x04,0x08}, {0x0E,0x11,0x01,0x02,0x04,0x00,0x04}, /* > ? */
+	{0x0E,0x11,0x17,0x15,0x17,0x10,0x0E}, {0x0E,0x11,0x11,0x11,0x1F,0x11,0x11}, /* @ A */
+	{0x1E,0x11,0x11,0x1E,0x11,0x11,0x1E}, {0x0E,0x11,0x10,0x10,0x10,0x11,0x0E}, /* B C */
+	{0x1C,0x12,0x11,0x11,0x11,0x12,0x1C}, {0x1F,0x10,0x10,0x1E,0x10,0x10,0x1F}, /* D E */
+	{0x1F,0x10,0x10,0x1E,0x10,0x10,0x10}, {0x0E,0x11,0x10,0x17,0x11,0x11,0x0F}, /* F G */
+	{0x11,0x11,0x11,0x1F,0x11,0x11,0x11}, {0x0E,0x04,0x04,0x04,0x04,0x04,0x0E}, /* H I */
+	{0x07,0x02,0x02,0x02,0x02,0x12,0x0C}, {0x11,0x12,0x14,0x18,0x14,0x12,0x11}, /* J K */
+	{0x10,0x10,0x10,0x10,0x10,0x10,0x1F}, {0x11,0x1B,0x15,0x15,0x11,0x11,0x11}, /* L M */
+	{0x11,0x11,0x19,0x15,0x13,0x11,0x11}, {0x0E,0x11,0x11,0x11,0x11,0x11,0x0E}, /* N O */
+	{0x1E,0x11,0x11,0x1E,0x10,0x10,0x10}, {0x0E,0x11,0x11,0x11,0x15,0x12,0x0D}, /* P Q */
+	{0x1E,0x11,0x11,0x1E,0x14,0x12,0x11}, {0x0F,0x10,0x10,0x0E,0x01,0x01,0x1E}, /* R S */
+	{0x1F,0x04,0x04,0x04,0x04,0x04,0x04}, {0x11,0x11,0x11,0x11,0x11,0x11,0x0E}, /* T U */
+	{0x11,0x11,0x11,0x11,0x11,0x0A,0x04}, {0x11,0x11,0x11,0x15,0x15,0x15,0x0A}, /* V W */
+	{0x11,0x11,0x0A,0x04,0x0A,0x11,0x11}, {0x11,0x11,0x11,0x0A,0x04,0x04,0x04}, /* X Y */
+	{0x1F,0x01,0x02,0x04,0x08,0x10,0x1F}, {0x0E,0x08,0x08,0x08,0x08,0x08,0x0E}, /* Z [ */
+	{0x10,0x10,0x08,0x04,0x02,0x01,0x01}, {0x0E,0x02,0x02,0x02,0x02,0x02,0x0E}, /* \ ] */
+	{0x04,0x0A,0x11,0x00,0x00,0x00,0x00}, {0x00,0x00,0x00,0x00,0x00,0x00,0x1F}, /* ^ _ */
+};
+
+static const unsigned char *book_glyph5(char c)
+{
+	if (c >= 'a' && c <= 'z')
+		c -= 32;
+	if (c < 32 || c > 95)
+		c = '?';
+	return book_font5[c - 32];
+}
 /* the gallery's file (its sheets unpacked), then the music's; then the pictures asked for, one at a time, each into the
  * picture texture not on screen once its last frame has been shown (SLOTS frames of vertices, two of presenting) */
 static uint32_t load_task(void *u)
@@ -1584,6 +1686,7 @@ static uint32_t load_task(void *u)
 	while (!gal_textures)
 		xsdk_thread_sleep(5);
 	story_table(); /* test 121: ibaraweb.dat's index (the STORY row) */
+	book_init(book_glyph5); /* test 172: ibarabook.dat's table (the BOOK row, it_on); logs its own reason */
 	gal_dat = gal_read(&gal_bytes);
 	if (!gal_dat || gal_parse()) {
 		log_printf(C_RED, "GALLERY: %s %s (NO GALLERY)", GAL_FILE, gal_dat ? "IS NOT THE GALLERY'S" : "IS NOT THERE");
@@ -2178,16 +2281,22 @@ enum {
 static unsigned pad_prev[NPADS];
 static int pad_on[NPADS];
 static unsigned pad_held; /* test 75: any pad's buttons now */
+/* test 172: BOOK's input: the d-pad alone (BOOK_BTN_ bits, pressed this frame / held) and the left stick, raw (the pad
+ * with the most stick travel; up positive) */
+static unsigned pad_dp_press, pad_dp_held;
+static unsigned pad_dprev[NPADS];
+static int pad_sx, pad_sy;
 
 /* the presses on any pad since the last frame */
 static unsigned pads_press(void)
 {
-	unsigned press = 0, held = 0;
+	unsigned press = 0, held = 0, dpress = 0, dheld = 0;
 	int p;
 
+	pad_sx = pad_sy = 0; /* test 172 */
 	for (p = 0; p < NPADS; p++) {
 		INPUT_STATE s;
-		unsigned w = 0;
+		unsigned w = 0, dpw = 0; /* test 172: dpw = the d-pad as BOOK_BTN_ bits */
 		memset(&s, 0, sizeof(s));
 		if (XamInputGetState((uint32_t)p, 0, &s) == ERROR_SUCCESS) {
 			const unsigned b = s.gamepad.buttons;
@@ -2218,6 +2327,19 @@ static unsigned pads_press(void)
 				w |= K_START;
 			if (b & INPUT_GAMEPAD_BACK)
 				w |= K_BACK;
+			/* test 172: BOOK's d-pad and stick (the bits above are unchanged) */
+			if (b & INPUT_GAMEPAD_DPAD_UP)
+				dpw |= BOOK_BTN_UP;
+			if (b & INPUT_GAMEPAD_DPAD_DOWN)
+				dpw |= BOOK_BTN_DOWN;
+			if (b & INPUT_GAMEPAD_DPAD_LEFT)
+				dpw |= BOOK_BTN_LEFT;
+			if (b & INPUT_GAMEPAD_DPAD_RIGHT)
+				dpw |= BOOK_BTN_RIGHT;
+			if (abs((int)s.gamepad.thumb_lx) + abs((int)s.gamepad.thumb_ly) > abs(pad_sx) + abs(pad_sy)) {
+				pad_sx = s.gamepad.thumb_lx;
+				pad_sy = s.gamepad.thumb_ly;
+			}
 		} else if (pad_on[p]) {
 			pad_on[p] = 0;
 			log_printf(C_YELLOW, "PAD %d DISCONNECTED", p);
@@ -2225,8 +2347,13 @@ static unsigned pads_press(void)
 		press |= w & ~pad_prev[p];
 		held |= w;
 		pad_prev[p] = w;
+		dpress |= dpw & ~pad_dprev[p]; /* test 172 */
+		dheld |= dpw;
+		pad_dprev[p] = dpw;
 	}
 	pad_held = held;
+	pad_dp_press = dpress;
+	pad_dp_held = dheld;
 	return press;
 }
 
@@ -2262,18 +2389,20 @@ enum {
 	/* test 121, STORY: the loading gate, its fade in, the viewer, its fade out (to MODE SELECT's STORY row) */
 	ST_STORY_ENTER, ST_STORY_IN, ST_STORY_VIEW, ST_STORY_OUT,
 	/* test 158: the boot intro (video with its sound, then the logo), before the title */
-	ST_INTRO_VID, ST_INTRO_LOGO
+	ST_INTRO_VID, ST_INTRO_LOGO,
+	ST_BOOK /* test 172: the BOOK (book.h), from MODE SELECT's BOOK row; the whole screen */
 };
 /* test 77: ARRANGE MODE (ibaraarr.xex, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate. Test 121:
  * STORY above EXIT (only with ibaraweb.dat: it_on) */
-enum { IT_IBARA, IT_BLK, IT_ARR, IT_GALLERY, IT_STORY, IT_EXIT, IT_N };
-static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "ARRANGE MODE", "GALLERY", "STORY", "EXIT"};
+/* test 172: BOOK (IT_BOOK, ibarabook.dat only: it_on) between STORY and EXIT */
+enum { IT_IBARA, IT_BLK, IT_ARR, IT_GALLERY, IT_STORY, IT_BOOK, IT_EXIT, IT_N };
+static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "ARRANGE MODE", "GALLERY", "STORY", "BOOK", "EXIT"};
 
 /* test 121: the STORY row is in MODE SELECT once ibaraweb.dat is in; the rows are the items there (it_row), the moves
  * (it_move) skip the others */
 static int it_on(int i)
 {
-	return i != IT_STORY || story_ready > 0;
+	return (i != IT_STORY || story_ready > 0) && (i != IT_BOOK || book_avail()); /* test 172: BOOK with ibarabook.dat */
 }
 
 static int it_row(int i)
@@ -2325,6 +2454,7 @@ static float item_y(int i)
 {
 	/* test 121: six rows (STORY in) step 88 (the plates 96 high at x2: the last ends at 686, above the button line) */
 	return rot ? 152.0f + 81.0f * (float)it_row(i) /* backlog 2e: TATE's, 75-high plates */
+	           : it_rows() > 6 ? 142.0f + 78.0f * (float)it_row(i) /* test 172: seven rows (BOOK in), the last ends above the line */
 	           : 150.0f + (it_rows() > 5 ? 88.0f : 106.0f) * (float)it_row(i);
 }
 
@@ -2333,7 +2463,7 @@ static float item_y(int i)
 static float kp(void)
 {
 	/* test 121: six rows (STORY in) at x1.8: the sign 90 high, 88 apart (x2 would overlap by 12) */
-	return rot ? 1.5f : it_rows() > 5 ? 1.8f : K_PLATE;
+	return rot ? 1.5f : it_rows() > 6 ? 1.5f /* test 172: seven rows */ : it_rows() > 5 ? 1.8f : K_PLATE;
 }
 
 /* backlog 2e: the TATE title: the flyer art (640 x 896) across the 720 width (x 1.125, 1008 tall); 16:9 (1280 tall):
@@ -2420,6 +2550,24 @@ static void draw_item(int i, int chosen)
 
 		text(x + 3, yt + 3, "STORY", K, rgba(0, 0, 0, 0.6f));
 		text(x, yt, "STORY", K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+	} else if (i == IT_BOOK && bplate_ok) { /* test 172: STORY's plate size and shape (splate2_make's blank), BOOK's word
+		                                * in the PS2 font over the word box (29, 13: 54 x 25 plate pixels) */
+		const float px = x + (sg->w - SPL2_W) * K / 2, py = y + 2;
+		const float fk = 25 * K / LA_FONT_CH, wd = text_w("BOOK", fk);
+		const float cx = px + (29 + SPL2_WW / 2.0f) * K, cy = py + (13 + SPL2_WH / 2.0f) * K;
+		const col_t lc = rgba(0.62f * c.r * dim, 0.72f * c.g * dim, 1.0f * c.b * dim, 1);
+
+		use(&t_bplate, 1);
+		quad(px, py, px + SPL2_W * K, py + SPL2_H * K, 0, 0, 1, 1, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		text(cx - wd / 2 + 3, cy - fk * LA_FONT_CH / 2 + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f));
+		text(cx - wd / 2, cy - fk * LA_FONT_CH / 2, "BOOK", fk, lc);
+	} else if (i == IT_BOOK) { /* test 172: the blank sign with BOOK's word in the PS2 font (no blank plate: the fallback) */
+		const float fk = 2 * K, fx = x + 26 * K + (152 * K - text_w("BOOK", fk)) / 2,
+		            fy = y + 4 * K + (42 * K - LA_FONT_CH * fk) / 2;
+
+		spr(LS_SIGN, x, y, K, c);
+		text(fx + 3, fy + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f));
+		text(fx, fy, "BOOK", fk, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
 	} else if (i == IT_EXIT || i == IT_GALLERY || i == IT_ARR) {
 		const int id = i == IT_EXIT ? LS_EXIT : i == IT_GALLERY ? LS_G_PLATE : LS_A_PLATE;
 		spr(id, x + (sg->w - la_sprites[id].w) * K / 2, y + 2, K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
@@ -2476,6 +2624,12 @@ static void draw_about(void)
 		                                        "X: English / Japanese"};
 		for (i = 0; i < 3; i++)
 			jtext(tx, ty + 34 * (float)i, st_lines[i], 1, WHITE);
+	} else if (sel == IT_BOOK) { /* test 172: the book's words (its page count from ibarabook.dat) */
+		snprintf(t, sizeof(t), "BOOKLET, %d PAGES", book_pages());
+		jtext(tx, ty, "BOOK", 1, YELLOW);
+		jtext(tx, ty + 34, "THE INSANITY DVD", 1, WHITE);
+		jtext(tx, ty + 68, t, 1, WHITE);
+		jtext(tx, ty + 102, "LB/RB PAGE A ZOOM B BACK", 1, WHITE);
 	} else {
 		text(tx, ty, "EXIT", 2, YELLOW);
 		text(tx, ty + 68, "BACK TO THE DASHBOARD", 2, WHITE);
@@ -3745,6 +3899,48 @@ static void intro_draw(void)
 	rot = 0;
 }
 
+/* test 172: the BOOK's state: the A that opened it is not the book's (bk_first: that frame's presses are dropped) */
+static int bk_first;
+
+/* test 172: ST_BOOK, once a frame: the pads to book_input (book.h's BOOK_BTN_ bits, the raw left stick); B / BACK
+ * (book_input returns 1) closes it, back to MODE SELECT on the BOOK row */
+static void book_step(unsigned press)
+{
+	unsigned bp = 0, bh = 0;
+
+	if (bk_first) {
+		press = 0;
+		pad_dp_press = 0;
+		bk_first = 0;
+	}
+	if (press & K_A)
+		bp |= BOOK_BTN_A;
+	if (press & (K_B | K_BACK))
+		bp |= BOOK_BTN_B;
+	if (press & K_LB)
+		bp |= BOOK_BTN_LB;
+	if (press & K_RB)
+		bp |= BOOK_BTN_RB;
+	bp |= pad_dp_press;
+	bh = bp;
+	if (pad_held & K_A)
+		bh |= BOOK_BTN_A;
+	if (pad_held & (K_B | K_BACK))
+		bh |= BOOK_BTN_B;
+	if (pad_held & K_LB)
+		bh |= BOOK_BTN_LB;
+	if (pad_held & K_RB)
+		bh |= BOOK_BTN_RB;
+	bh |= pad_dp_held;
+	if (book_input(bp, bh, pad_sx, pad_sy)) {
+		book_close();
+		lsound_play(LSND_CANCEL);
+		log_printf(C_WHITE, "LAUNCHER: BOOK CLOSED");
+		sel = IT_BOOK;
+		go(ST_MODE);
+	}
+}
+
 static void step(unsigned press)
 {
 	const unsigned rep = pads_repeat(press);
@@ -3819,6 +4015,16 @@ static void step(unsigned press)
 			} else if (!item_ok(sel)) {
 				lsound_play(LSND_CANCEL);
 				log_printf(C_RED, "LAUNCHER: %s IS NOT THERE", sel == IT_GALLERY ? GAL_FILE : launch_xex[sel]);
+			} else if (sel == IT_BOOK) { /* test 172: the Insanity DVD booklet (ibarabook.dat), as GALLERY's DECIDE */
+				lsound_play(LSND_DECIDE);
+				log_printf(C_WHITE, "LAUNCHER: BOOK");
+				book_open();
+				if (book_is_open()) {
+					bk_first = 1;
+					go(ST_BOOK);
+				} else {
+					log_printf(C_YELLOW, "LAUNCHER: BOOK DID NOT OPEN (%s)", book_why());
+				}
 			} else if (sel == IT_STORY) { /* test 121 */
 				lsound_play(LSND_DECIDE);
 				log_printf(C_WHITE, "LAUNCHER: STORY (%s)", story_lang ? "JA" : "EN");
@@ -3859,6 +4065,9 @@ static void step(unsigned press)
 	case ST_INTRO_VID: /* test 158 */
 	case ST_INTRO_LOGO:
 		intro_step(press);
+		break;
+	case ST_BOOK: /* test 172 */
+		book_step(press);
 		break;
 	default:
 		gal_step(press, rep);
@@ -3998,10 +4207,33 @@ static void draw_states(void)
 	case ST_INTRO_LOGO:
 		intro_draw();
 		break;
+	case ST_BOOK: /* test 172: black, then the book (its own turn: TATE as the games' ROTATION) */
+		box(0, 0, canvas_w, 720, rgba(0, 0, 0, 1));
+		book_set_spread(tate == TT_OFF);
+		book_set_rotation(tate);
+		book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+		break;
 	default:
 		draw_gallery(1);
 		break;
 	}
+}
+
+/* test 172: the BOOK's page decoder on its own hardware thread: 0 = main, 1 = sound, 2 = load, 3 = log, so 4 (core 2's
+ * first) is free. It only decodes while the book is open (book_file_job, one page a call); else it sleeps */
+#define BOOK_THREAD 4
+static uint32_t book_task(void *u)
+{
+	(void)u;
+	for (;;) {
+		if (book_is_open()) {
+			if (!book_file_job())
+				xsdk_thread_sleep(2);
+		} else {
+			xsdk_thread_sleep(16);
+		}
+	}
+	return 0;
 }
 
 static uint32_t main_task(void *u)
@@ -4023,6 +4255,11 @@ static uint32_t main_task(void *u)
 	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, load_task, NULL, LOAD_THREAD))) {
 		log_printf(C_RED, "GALLERY: NO LOAD THREAD (NO GALLERY)");
 		gal_ready = music_ready = story_ready = -1; /* test 121: no STORY either */
+	} else {
+		NtClose(h);
+	}
+	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, book_task, NULL, BOOK_THREAD))) { /* test 172 */
+		log_printf(C_RED, "BOOK: NO DECODER THREAD (NO BOOK)");
 	} else {
 		NtClose(h);
 	}

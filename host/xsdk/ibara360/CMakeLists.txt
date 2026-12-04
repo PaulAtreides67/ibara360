@@ -215,8 +215,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.c")
 	# (launcher/gallery_mp3.S: .incbin gen/launcher/gallery_mp3.z, tools/launcher/mkmp3.py)
 	# Test 121: webdat.c (ibaraweb.dat, STORY's JPEGs through source/stb_image.h). The three games take it from
 	# TITLE_SOURCES (source/*.c); listing it in their targets too would link it twice, so only the launcher lists it.
+	# test 172: source/book.c (the BOOK, ibarabook.dat) is in the launcher now (the games' OPTIONS row is gone)
 	add_executable(ibara360 ${LAUNCHER_SOURCES} source/launch.c source/netlog.c source/xam_loader.S source/xsdk_present.c
-		source/ps2data.c source/spa.c source/webdat.c launcher/gallery_mp3.S launcher/intro.S "${ROOT}/gen/launcher/launch_art.c" ${ZLIB_SOURCES})
+		source/ps2data.c source/spa.c source/webdat.c source/book.c launcher/gallery_mp3.S launcher/intro.S "${ROOT}/gen/launcher/launch_art.c" ${ZLIB_SOURCES})
 	set_source_files_properties(launcher/gallery_mp3.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${ROOT}/gen/launcher"
 		OBJECT_DEPENDS "${ROOT}/gen/launcher/gallery_mp3.z")
 	set_source_files_properties(launcher/intro.S PROPERTIES COMPILE_OPTIONS "-Wa,-I${ROOT}/gen/launcher"
