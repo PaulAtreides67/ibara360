@@ -90,6 +90,7 @@ static unsigned cut_seen;
 #define ALT_TAPS 32
 #define ALT_HALF 15
 static float k16[3][ALT_TAPS];
+static int16_t k16_q14[3][ALT_TAPS]; /* test 173: the same taps x 16384 rounded (integer sums in mix_voice_16) */
 
 /* log records (sound thread -> game thread) */
 enum { LR_BOOT, LR_START };
@@ -303,7 +304,8 @@ static void mix_voice_441(struct voice *v, int16_t *lr, int n, int start_i)
 
 	for (i = start_i; i < n; i++) {
 		float sl = 0.0f, sr = 0.0f, g;
-		const float *c;
+		int32_t al = 0, ar = 0; /* test 173: integer taps (Q14), one float conversion at the end */
+		const int16_t *cq;
 		int k;
 		int64_t b;
 
@@ -315,16 +317,18 @@ static void mix_voice_441(struct voice *v, int16_t *lr, int n, int start_i)
 			voice_stop(v);
 			return;
 		}
-		c = ps2m_rs_coef[v->acc / (48000 / PS2M_RS_PH)];
+		cq = ps2m_rs_q14[v->acc / (48000 / PS2M_RS_PH)];
 		b = (int64_t)v->v - PS2M_RS_HALF;
 		for (k = 0; k < PS2M_RS_TAPS; k++) {
 			const int64_t j = b + k;
 			if (j >= 0 && j < (int64_t)v->frames) {
 				const int16_t *x = v->pcm + (size_t)j * 2;
-				sl += (float)x[0] * c[k];
-				sr += (float)x[1] * c[k];
+				al += (int32_t)x[0] * cq[k];
+				ar += (int32_t)x[1] * cq[k];
 			}
 		}
+		sl = (float)al * (1.0f / 16384.0f);
+		sr = (float)ar * (1.0f / 16384.0f);
 		g = voice_gain(v);
 		if (!v->g_init) { v->g = g; v->g_init = 1; }
 		else v->g += (g - v->g) * (1.0f / 256.0f);
@@ -345,7 +349,8 @@ static void mix_voice_16(struct voice *v, int16_t *lr, int n, int start_i)
 
 	for (i = start_i; i < n; i++) {
 		float s = 0.0f, g;
-		const float *c;
+		int32_t a = 0; /* test 173: integer taps (Q14) */
+		const int16_t *cq;
 		int k;
 		int64_t b;
 
@@ -357,13 +362,14 @@ static void mix_voice_16(struct voice *v, int16_t *lr, int n, int start_i)
 			voice_stop(v);
 			return;
 		}
-		c = k16[v->acc];
+		cq = k16_q14[v->acc];
 		b = (int64_t)v->v - ALT_HALF;
 		for (k = 0; k < ALT_TAPS; k++) {
 			const int64_t j = b + k;
 			if (j >= 0 && j < (int64_t)v->frames)
-				s += (float)v->pcm[j] * c[k];
+				a += (int32_t)v->pcm[j] * cq[k];
 		}
+		s = (float)a * (1.0f / 16384.0f);
 		g = voice_gain(v);
 		if (!v->g_init) { v->g = g; v->g_init = 1; }
 		else v->g += (g - v->g) * (1.0f / 256.0f);
@@ -459,8 +465,11 @@ static void alt_rs_init(void)
 			w[k] = s * win;
 			sum += w[k];
 		}
-		for (k = 0; k < ALT_TAPS; k++)
+		for (k = 0; k < ALT_TAPS; k++) {
+			const double x = w[k] / sum * 16384.0; /* test 173: round half away from zero */
 			k16[ph][k] = (float)(w[k] / sum);
+			k16_q14[ph][k] = (int16_t)(x >= 0 ? (int)(x + 0.5) : -(int)(-x + 0.5));
+		}
 	}
 	done = 1;
 }

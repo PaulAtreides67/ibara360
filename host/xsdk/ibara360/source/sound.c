@@ -439,6 +439,8 @@ void sound_cut(void)
 	cut_req = cut_req + 1;
 }
 
+static uint64_t mix_ticks, mix_max; /* test 173: the mix calls' time over the last second, and its longest pass */
+
 static uint32_t thread_main(void *u)
 {
 	const uint64_t poll = PPC_TIMEBASE_FREQ * POLL_US / 1000000;
@@ -456,6 +458,7 @@ static uint32_t thread_main(void *u)
 		uint32_t f = (uint32_t)frame_count, gap_us = 0, late_us = 0;
 		unsigned level, ready, cush;
 		uint16_t c16;
+		uint64_t mix_pass = 0, tm0, tm1; /* test 173: this pass's mix calls */
 		int n;
 
 		/* test 46: the cushion before this pass's samples (0 while not playing) */
@@ -531,8 +534,11 @@ static uint32_t thread_main(void *u)
 		}
 		while ((n = snd_out_take(take, 1024)) > 0) {
 			int i;
+			tm0 = tb_now();
 			ps2music_mix(take, n); /* test 99: the PS2 stream, if one plays */
 			cdvoice_mix(take, n);  /* test 160: CD/alt voice replacements */
+			tm1 = tb_now();
+			mix_pass += tm1 - tm0; /* test 173 */
 			for (i = 0; i < n; i++) {
 				if (!sound_stats.heard) { /* test 47: nothing queued before the first sound */
 					if (!take[2 * i] && !take[2 * i + 1]) {
@@ -552,6 +558,10 @@ static uint32_t thread_main(void *u)
 				f_in++;
 			}
 		}
+
+		mix_ticks += mix_pass; /* test 173 */
+		if (mix_pass > mix_max)
+			mix_max = mix_pass;
 
 		/* test 98: the menu sounds asked for; while the callback gives no game frames, their own frames */
 		se_take();
@@ -592,6 +602,8 @@ static uint32_t thread_main(void *u)
 			const unsigned played = drv_counts.played + drv_counts.silent + drv_counts.paused;
 			sound_stats.run_us = ticks_us(run_ticks);
 			sound_stats.run_max_us = ticks_us(run_max);
+			sound_stats.mix_us = ticks_us(mix_ticks); /* test 173 */
+			sound_stats.mix_max_us = ticks_us(mix_max);
 			sound_stats.ready_low = ready_low == ~0u ? 0 : ready_low;
 			sound_stats.cushion_low = cush_low == ~0u ? 0 : cush_low;
 			/* test 46: the next second's correction from this one's lowest cushion */
@@ -607,6 +619,7 @@ static uint32_t thread_main(void *u)
 			drv_rate_t0 = t0;
 			drv_rate_n0 = played;
 			run_ticks = run_max = 0;
+			mix_ticks = mix_max = 0; /* test 173 */
 			cush_low = ready_low = ~0u;
 			sec_start = t0;
 		}

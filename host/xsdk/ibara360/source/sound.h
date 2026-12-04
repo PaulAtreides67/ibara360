@@ -13,6 +13,8 @@ struct sound_stats {
 	unsigned loops;
 	unsigned run_us;        /* time in ymz_run over the last second */
 	unsigned run_max_us;    /* longest single ymz_run call in the last second */
+	unsigned mix_us;        /* test 173: time in the ps2music_mix + cdvoice_mix calls over the last second */
+	unsigned mix_max_us;    /* test 173: longest single pass's mix time in the last second */
 	unsigned fifo;          /* 48 kHz frames made but not yet turned into driver frames */
 	unsigned ready;         /* driver frames (256 samples) made and not yet handed to the driver */
 	unsigned ready_low;     /* the fewest ready over the last second */

@@ -792,6 +792,7 @@ static struct {
 	uint64_t m0;
 } bd = {.k = -1};
 float ps2m_rs_coef[RS_PH][RS_TAPS]; /* test 160: shared with cdvoice.c (44.1->48 kHz sinc) */
+int16_t ps2m_rs_q14[RS_PH][RS_TAPS]; /* test 173: the same, x 16384 rounded (integer taps in pl_one) */
 static volatile int32_t lvl_game_q15 = 32768, lvl_test_q15 = 32768;
 static volatile int t_req_seq = -1, t_req_vol;
 static volatile unsigned t_req_n;
@@ -1041,6 +1042,7 @@ static void pl_one(float *l, float *r)
 {
 	const struct strm *s;
 	float sl = 0, sr = 0, t;
+	int32_t al = 0, ar = 0; /* test 173: integer taps (Q14), one float conversion at the end */
 	int ok;
 
 	*l = *r = 0;
@@ -1061,7 +1063,7 @@ static void pl_one(float *l, float *r)
 			lr_push(LR_UNDER, pl.k, 0, 0, pl.v, 0, (uint32_t)frame_count);
 		}
 	} else {
-		const float *c = ps2m_rs_coef[pl.acc / (48000 / RS_PH)];
+		const int16_t *cq = ps2m_rs_q14[pl.acc / (48000 / RS_PH)];
 		const int64_t b = (int64_t)pl.v - RS_HALF;
 		int i;
 		if (!pl.started) {
@@ -1075,9 +1077,11 @@ static void pl_one(float *l, float *r)
 		if (b >= (int64_t)pv0_now && pl.v + RS_HALF + 1 < pend_now) {
 			for (i = 0; i < RS_TAPS; i++) {
 				const int16_t *x = &ring[((uint32_t)(b + i) & (RING - 1)) * 2];
-				sl += (float)x[0] * c[i];
-				sr += (float)x[1] * c[i];
+				al += (int32_t)x[0] * cq[i];
+				ar += (int32_t)x[1] * cq[i];
 			}
+			sl = (float)al * (1.0f / 16384.0f);
+			sr = (float)ar * (1.0f / 16384.0f);
 		} else {
 			for (i = 0; i < RS_TAPS; i++) {
 				const int64_t j = b + i;
@@ -1085,9 +1089,11 @@ static void pl_one(float *l, float *r)
 				if (j < (int64_t)pv0_now || j >= (int64_t)pend_now)
 					continue;
 				x = &ring[((uint32_t)j & (RING - 1)) * 2];
-				sl += (float)x[0] * c[i];
-				sr += (float)x[1] * c[i];
+				al += (int32_t)x[0] * cq[i];
+				ar += (int32_t)x[1] * cq[i];
 			}
+			sl = (float)al * (1.0f / 16384.0f);
+			sr = (float)ar * (1.0f / 16384.0f);
 		}
 		if (pend_now != ~0u && pl.v >= pend_now + RS_HALF) { /* GAME OVER's end */
 			lr_push(LR_END, pl.k, pl.test, 0, pl.v, 0, (uint32_t)frame_count);
@@ -1286,8 +1292,11 @@ void ps2m_rs_init(void) /* test 160: shared with cdvoice.c */
 			h[k] = (t == 0 ? fc : s_sin(pi * fc * t) / (pi * t)) * w;
 			sum += h[k];
 		}
-		for (k = 0; k < RS_TAPS; k++)
+		for (k = 0; k < RS_TAPS; k++) {
+			const double x = h[k] / sum * 16384.0; /* test 173: round half away from zero */
 			ps2m_rs_coef[p][k] = (float)(h[k] / sum);
+			ps2m_rs_q14[p][k] = (int16_t)(x >= 0 ? (int)(x + 0.5) : -(int)(-x + 0.5));
+		}
 	}
 }
 

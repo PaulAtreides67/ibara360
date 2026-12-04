@@ -61,6 +61,7 @@ void ps2music_skip(int n);
 #define PS2M_RS_TAPS 32
 #define PS2M_RS_HALF 15
 extern float ps2m_rs_coef[PS2M_RS_PH][PS2M_RS_TAPS];
+extern int16_t ps2m_rs_q14[PS2M_RS_PH][PS2M_RS_TAPS]; /* test 173: the same, x 16384 rounded */
 void ps2m_rs_init(void);
 
 #endif
