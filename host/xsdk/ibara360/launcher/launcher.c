@@ -112,7 +112,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.07" /* test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "173" /* test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "174" /* test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -286,7 +286,7 @@ static void log_out(int handoff)
 
 /* ---- the picture: textured quads on the GADGETS shaders (card.vert / card.frag) ---------------------------------- */
 
-#define LQ_MAX 1024    /* quads a frame */
+#define LQ_MAX 3072    /* quads a frame (test 174: 3072, the BOOK's English panel draws ~1300 glyph quads; was 1024) */
 #define LV_F 8         /* a vertex: x y, r g b a, u v */
 #define SLOTS 4        /* vertex blocks: a block is written again 4 frames later, when its frame has been shown */
 #define BATCHES 24
@@ -595,6 +595,625 @@ static void lattice(float x0, float y0, float x1, float y1, float k, col_t c)
 			quad(x, y, x + cw, y + ch, (float)r->x / LA_ATLAS_W, (float)r->y / LA_ATLAS_H,
 			     (r->x + cw / k) / LA_ATLAS_W, (r->y + ch / k) / LA_ATLAS_H, c);
 		}
+}
+
+/* test 174: BOOK's English view: ibarabook_en.txt (beside ibarabook.dat) read whole at start-up (en_init), its pages'
+ * blocks indexed. X in the BOOK shows the page (book_set_view_rect) and its English text in a panel (LS_FRAME) beside it,
+ * or over the page in TATE. The format: tools/book/ibarabook_en.txt. */
+#define EN_FILE "ibarabook_en.txt"
+#define EN_MAX_BYTES (1024 * 1024) /* a larger file counts as missing */
+#define EN_PAGES 1000              /* page numbers 1 .. 999 (book.c's BK_MAXP) */
+#define EN_K 0.75f                 /* the body's scale: the 26 px font at 0.75 */
+#define EN_PITCH (34 * EN_K)       /* the body's line pitch */
+#define EN_ITEM 160                /* bytes of one drawn line (a wrapped line, a table cell) */
+#define EN_LINE 1024               /* bytes of one source line read */
+#define EN_PARA 4096               /* bytes of one paragraph being joined and wrapped (the longest page is about 3000) */
+#define EN_LINES 1024              /* drawn lines, and rows, of one page */
+#define EN_TROWS 32                /* table rows of one table (more: the next rows start a new table) */
+#define EN_TCOL 8                  /* cells of one table row (the last one keeps the rest of the row) */
+#define EN_STICK 8000              /* the left stick's dead zone (book's) */
+#define EN_REPEAT 18               /* frames held before the scroll repeats (then every 4) */
+
+struct en_item {
+	char s[EN_ITEM];
+	float x, y, k;
+	int gold, row;
+};
+
+static char *en_txt;                            /* the file, NUL-terminated, kept for the run (NULL = no English view) */
+static int en_ok;                               /* 1 = the English text is there */
+static int en_off[EN_PAGES], en_blen[EN_PAGES]; /* page n's block: start and length in en_txt (length 0 = none) */
+static struct en_item en_it[EN_LINES];
+static float en_ry[EN_LINES], en_rk[EN_LINES];  /* per row: y (from the body's top) and scale */
+static int en_nit, en_nrow;                     /* the laid-out page's items and rows */
+static int en_laid;                             /* the page laid out (0 = none) */
+static float en_bw, en_y;                       /* the body width the layout was made for; the layout's cursor */
+static int en_gap;                              /* a paragraph gap was just added */
+static char en_para[EN_PARA];                   /* the paragraph being joined */
+static int en_plen, en_pgold;
+static char en_trow[EN_TROWS][EN_ITEM];         /* the table being collected (its rows, cut into cells in place) */
+static char *en_tcell[EN_TROWS][EN_TCOL];
+static int en_tn[EN_TROWS], en_ntrow;
+static int en_view, en_scroll, en_dir, en_cnt;  /* the English view, its scroll (in rows), the D-pad's repeat */
+
+/* test 174: the English view's rectangles (x0, y0, x1, y1): page_rect = the page's FIT rectangle (book_set_view_rect),
+ * panel_rect = the panel. 16:9: the page at x 40 (fitted to 680 high), the panel beside it. 4:3 (user's choice B): the
+ * page fitted to 480 high at x 16, the panel beside it. TATE: the page over the portrait canvas, the panel over the page
+ * (user, 2026-12-04). The footer (en_draw) is at y 694 (16:9, 4:3) or canvas_w - 34 (TATE). */
+static void en_layout(float *page_rect, float *panel_rect)
+{
+	if (tate != TT_OFF) {
+		page_rect[0] = 0;
+		page_rect[1] = 0;
+		page_rect[2] = 720;
+		page_rect[3] = canvas_w - 40;
+		panel_rect[0] = 24;
+		panel_rect[1] = 24;
+		panel_rect[2] = 696;
+		panel_rect[3] = canvas_w - 48;
+	} else if (canvas_w < 1000) {
+		const float w = 480.0f * 1280.0f / 1914.0f;
+
+		page_rect[0] = 16;
+		page_rect[1] = 10;
+		page_rect[2] = 16 + w;
+		page_rect[3] = 490;
+		panel_rect[0] = 353;
+		panel_rect[1] = 10;
+		panel_rect[2] = 944;
+		panel_rect[3] = 690;
+	} else {
+		const float w = 680.0f * 1280.0f / 1914.0f;
+
+		page_rect[0] = 40;
+		page_rect[1] = 10;
+		page_rect[2] = 40 + w;
+		page_rect[3] = 690;
+		panel_rect[0] = 40 + w + 24;
+		panel_rect[1] = 10;
+		panel_rect[2] = canvas_w - 24;
+		panel_rect[3] = 690;
+	}
+}
+
+/* test 174: the panel's 9-slice (LS_FRAME, 8 px corners at 2x = 16 px on screen; the edges tiled from the 8 px bands, the
+ * middle tiled from the 224 x 72 fill, no stretching). Atlas rect from la_sprites; the pieces are sub()'s (quarter-texel in) */
+static void frame9(float x0, float y0, float x1, float y1)
+{
+	const struct la_rect *r = &la_sprites[LS_FRAME];
+	const float c = 8 * 2;
+	const float fw = (float)r->w - 16, fh = (float)r->h - 16; /* the fill's size in source px */
+	const float iw = x1 - x0 - 2 * c, ih = y1 - y0 - 2 * c;
+	float x, y;
+
+	sub(LS_FRAME, 0, 0, 8, 8, x0, y0, c, c, WHITE);
+	sub(LS_FRAME, (float)r->w - 8, 0, 8, 8, x1 - c, y0, c, c, WHITE);
+	sub(LS_FRAME, 0, (float)r->h - 8, 8, 8, x0, y1 - c, c, c, WHITE);
+	sub(LS_FRAME, (float)r->w - 8, (float)r->h - 8, 8, 8, x1 - c, y1 - c, c, c, WHITE);
+	for (x = 0; x < iw; x += fw * 2) {
+		const float w = iw - x < fw * 2 ? iw - x : fw * 2;
+
+		sub(LS_FRAME, 8, 0, w / 2, 8, x0 + c + x, y0, w, c, WHITE);
+		sub(LS_FRAME, 8, (float)r->h - 8, w / 2, 8, x0 + c + x, y1 - c, w, c, WHITE);
+		for (y = 0; y < ih; y += fh * 2) {
+			const float h = ih - y < fh * 2 ? ih - y : fh * 2;
+
+			sub(LS_FRAME, 8, 8, w / 2, h / 2, x0 + c + x, y0 + c + y, w, h, WHITE);
+		}
+	}
+	for (y = 0; y < ih; y += fh * 2) {
+		const float h = ih - y < fh * 2 ? ih - y : fh * 2;
+
+		sub(LS_FRAME, 0, 8, 8, h / 2, x0, y0 + c + y, c, h, WHITE);
+		sub(LS_FRAME, (float)r->w - 8, 8, 8, h / 2, x1 - c, y0 + c + y, c, h, WHITE);
+	}
+}
+
+/* test 174: 1 when block n (from its start) holds a non-blank character */
+static int en_has_text(int n)
+{
+	const char *p = en_txt + en_off[n], *end = p + en_blen[n];
+
+	for (; p < end; p++)
+		if (*p != ' ' && *p != '\r' && *p != '\n')
+			return 1;
+	return 0;
+}
+
+/* test 174: ibarabook_en.txt read once (after book_init): the index of its pages; logs its result */
+static void en_init(void)
+{
+	char p[260], *c;
+	FILE *f;
+	long len = 0;
+	int nb, ls, le, cur = 0, v, q, pos, pages, n = 0;
+	size_t got;
+
+	if (launch_path(p, sizeof(p), EN_FILE)) {
+		log_printf(C_YELLOW, "BOOK: NO IBARABOOK_EN.TXT (NO ENGLISH VIEW)");
+		return;
+	}
+	for (c = p; *c; c++) /* newlib's fopen: '/' (as book.c) */
+		if (*c == '\\')
+			*c = '/';
+	f = fopen(p, "rb");
+	if (!f) {
+		log_printf(C_YELLOW, "BOOK: NO IBARABOOK_EN.TXT (NO ENGLISH VIEW)");
+		return;
+	}
+	if (fseek(f, 0, SEEK_END) || (len = ftell(f)) < 0 || fseek(f, 0, SEEK_SET)) {
+		fclose(f);
+		log_printf(C_RED, "BOOK: IBARABOOK_EN.TXT NOT READ (THE FILE)");
+		return;
+	}
+	if (len > EN_MAX_BYTES) {
+		fclose(f);
+		log_printf(C_YELLOW, "BOOK: NO IBARABOOK_EN.TXT (NO ENGLISH VIEW)");
+		return;
+	}
+	en_txt = malloc((size_t)len + 1);
+	got = en_txt ? fread(en_txt, 1, (size_t)len, f) : 0;
+	fclose(f);
+	if (!en_txt || got != (size_t)len) {
+		log_printf(C_RED, "BOOK: IBARABOOK_EN.TXT NOT READ (%s)", en_txt ? "THE FILE" : "NO MEMORY");
+		free(en_txt);
+		en_txt = NULL;
+		return;
+	}
+	en_txt[len] = 0;
+	nb = (int)len;
+	for (pos = 0; pos < nb; pos++) { /* the font is ASCII: bytes >= 0x80 are '?', tabs and NULs spaces */
+		const unsigned char ch = (unsigned char)en_txt[pos];
+
+		if (ch >= 0x80)
+			en_txt[pos] = '?';
+		else if (ch == '\t' || ch == 0)
+			en_txt[pos] = ' ';
+	}
+	pages = book_pages();
+	for (ls = 0; ls < nb; ls = le + 1) {
+		for (le = ls; le < nb && en_txt[le] != '\n'; le++)
+			;
+		if (en_txt[ls] == '@' && ls + 2 < le && en_txt[ls + 1] == ' ' && en_txt[ls + 2] >= '0' && en_txt[ls + 2] <= '9') {
+			v = 0;
+			for (q = ls + 2; q < le && en_txt[q] >= '0' && en_txt[q] <= '9'; q++)
+				if (v < 100000)
+					v = v * 10 + (en_txt[q] - '0');
+			if (cur)
+				en_blen[cur] = ls - en_off[cur]; /* the previous block ends at this header */
+			cur = v >= 1 && v <= pages && v < EN_PAGES ? v : 0;
+			if (cur)
+				en_off[cur] = le < nb ? le + 1 : nb; /* the block starts after the header line */
+		}
+	}
+	if (cur)
+		en_blen[cur] = nb - en_off[cur];
+	for (v = 1; v <= pages && v < EN_PAGES; v++)
+		if (en_has_text(v))
+			n++;
+	en_ok = 1;
+	book_set_en_hint(1);
+	log_printf(C_GREEN, "BOOK: IBARABOOK_EN.TXT READ, %d PAGES WITH TEXT, %u KB", n, (unsigned)(len / 1024));
+}
+
+/* test 174: 1 when s (a line, left-trimmed) is a table row: a run of 2+ spaces after its text */
+static int en_is_row(const char *s)
+{
+	for (; *s; s++)
+		if (s[0] == ' ' && s[1] == ' ') {
+			while (*s == ' ')
+				s++;
+			return *s != 0;
+		}
+	return 0;
+}
+
+/* test 174: cuts the row s in place at its runs of 2+ spaces into at most EN_TCOL cells (cell[]); returns the count */
+static int en_split(char *s, char **cell)
+{
+	int n = 0;
+	char *q;
+
+	while (*s == ' ')
+		s++;
+	while (*s && n < EN_TCOL) {
+		cell[n++] = s;
+		for (q = s; *q && !(q[0] == ' ' && q[1] == ' '); q++)
+			;
+		if (!*q || n == EN_TCOL) /* the last cell keeps the rest of the row */
+			break;
+		*q = 0;
+		s = q + 1;
+		while (*s == ' ')
+			s++;
+	}
+	return n;
+}
+
+/* test 174: 1 when the cell s is a number ([0-9]+ or "-"): right-aligned in its column */
+static int en_numeric(const char *s)
+{
+	const char *p = s;
+
+	if (!*p)
+		return 0;
+	if (!strcmp(s, "-"))
+		return 1;
+	for (; *p; p++)
+		if (*p < '0' || *p > '9')
+			return 0;
+	return 1;
+}
+
+/* test 174: a row for the layout (its y and scale from the body's top); the row index, the last one when full */
+static int en_newrow(float y, float k)
+{
+	if (en_nrow >= EN_LINES)
+		return EN_LINES - 1;
+	en_ry[en_nrow] = y;
+	en_rk[en_nrow] = k;
+	return en_nrow++;
+}
+
+/* test 174: one drawn item (dropped when the page is full) */
+static void en_text(const char *s, int gold, float x, float y, float k, int row)
+{
+	struct en_item *it;
+
+	if (en_nit >= EN_LINES)
+		return;
+	it = &en_it[en_nit++];
+	snprintf(it->s, sizeof(it->s), "%s", s);
+	it->x = x;
+	it->y = y;
+	it->k = k;
+	it->gold = gold;
+	it->row = row;
+}
+
+/* test 174: one wrapped line of text at y (its own row); returns the next line's y */
+static float en_emit(const char *s, int gold, float y)
+{
+	en_text(s, gold, 0, y, EN_K, en_newrow(y, EN_K));
+	en_gap = 0;
+	return y + EN_PITCH;
+}
+
+/* test 174: EN_K text s in the body width bw, word-wrapped from y; a word wider than bw (or EN_ITEM) is cut by characters.
+ * Returns the next y. */
+static float en_wrap(const char *t, int gold, float bw, float y)
+{
+	char cur[EN_ITEM];
+	int cl = 0;
+
+	cur[0] = 0;
+	while (*t) {
+		const char *e;
+		int wl;
+
+		while (*t == ' ')
+			t++;
+		if (!*t)
+			break;
+		for (e = t; *e && *e != ' '; e++)
+			;
+		wl = (int)(e - t);
+		if (cl) { /* the word after the line's text, when it still fits */
+			char cand[EN_ITEM];
+			const int n = snprintf(cand, sizeof(cand), "%s %.*s", cur, wl, t);
+
+			if (n < EN_ITEM && jtext_w(cand, EN_K) <= bw) {
+				memcpy(cur, cand, (size_t)n + 1);
+				cl = n;
+				t += wl;
+				continue;
+			}
+			y = en_emit(cur, gold, y);
+			cl = 0;
+		}
+		if (wl < EN_ITEM) { /* the word alone */
+			char wd[EN_ITEM];
+
+			memcpy(wd, t, (size_t)wl);
+			wd[wl] = 0;
+			if (jtext_w(wd, EN_K) <= bw) {
+				memcpy(cur, wd, (size_t)wl + 1);
+				cl = wl;
+				t += wl;
+				continue;
+			}
+		}
+		{ /* a word wider than the body: the longest piece that fits (at least one character) */
+			char pc[EN_ITEM];
+			int m = 1;
+
+			for (;;) {
+				char b[EN_ITEM];
+
+				if (m + 1 >= EN_ITEM || m + 1 > wl)
+					break;
+				memcpy(b, t, (size_t)m + 1);
+				b[m + 1] = 0;
+				if (jtext_w(b, EN_K) > bw)
+					break;
+				m++;
+			}
+			memcpy(pc, t, (size_t)m);
+			pc[m] = 0;
+			y = en_emit(pc, gold, y);
+			t += m;
+		}
+	}
+	if (cl)
+		y = en_emit(cur, gold, y);
+	return y;
+}
+
+/* test 174: the paragraph being built gets the text s (a space before it when the paragraph already has text; with one
+ * source line = one paragraph (en_lay) the paragraph holds a single line) */
+static void en_append(const char *s)
+{
+	if (en_plen && en_plen < EN_PARA - 1)
+		en_para[en_plen++] = ' ';
+	while (*s && en_plen < EN_PARA - 1)
+		en_para[en_plen++] = *s++;
+	en_para[en_plen] = 0;
+}
+
+/* test 174: the paragraph (or heading, gold) wrapped into the layout; a half line of space is not added here */
+static void en_flush_para(void)
+{
+	if (en_plen)
+		en_y = en_wrap(en_para, en_pgold, en_bw, en_y);
+	en_plen = 0;
+	en_para[0] = 0;
+	en_pgold = 0;
+}
+
+/* test 174: a paragraph break: half a line, once (and not before the first line) */
+static void en_gapit(void)
+{
+	if (en_nit && !en_gap) {
+		en_y += EN_PITCH / 2;
+		en_gap = 1;
+	}
+}
+
+/* test 174: the table collected in en_trow: cells in columns (the widest cell + 18 px gap), numbers right-aligned, the first
+ * row gold; the whole table is scaled down to the body width when it is wider; rows are not wrapped */
+static void en_flush_table(void)
+{
+	float colw[EN_TCOL] = {0}, xs[EN_TCOL], gap, total = 0, ratio, sc;
+	int r, c, ncol = 0, numc[EN_TCOL];
+
+	if (!en_ntrow)
+		return;
+	for (r = 0; r < en_ntrow; r++) {
+		en_tn[r] = en_split(en_trow[r], en_tcell[r]);
+		if (en_tn[r] > ncol)
+			ncol = en_tn[r];
+	}
+	for (r = 0; r < en_ntrow; r++)
+		for (c = 0; c < en_tn[r]; c++) {
+			const float w = jtext_w(en_tcell[r][c], EN_K);
+
+			if (w > colw[c])
+				colw[c] = w;
+		}
+	/* test 174: a column is numeric when its cells from row 1 on are all numbers (and there is one): then the whole column,
+	 * its header included, is right-aligned */
+	for (c = 0; c < ncol; c++) {
+		int any = 0;
+
+		numc[c] = 1;
+		for (r = 1; r < en_ntrow; r++)
+			if (c < en_tn[r]) {
+				any = 1;
+				if (!en_numeric(en_tcell[r][c]))
+					numc[c] = 0;
+			}
+		numc[c] = numc[c] && any;
+	}
+	gap = 18.0f;
+	for (c = 0; c < ncol; c++)
+		total += colw[c] + (c ? gap : 0);
+	ratio = total > en_bw ? en_bw / total : 1.0f;
+	sc = EN_K * ratio;
+	gap *= ratio;
+	xs[0] = 0;
+	for (c = 1; c < ncol; c++)
+		xs[c] = xs[c - 1] + colw[c - 1] * ratio + gap;
+	for (r = 0; r < en_ntrow; r++) {
+		const int row = en_newrow(en_y, sc);
+
+		for (c = 0; c < en_tn[r]; c++) {
+			const char *s = en_tcell[r][c];
+			float x = xs[c];
+
+			if (numc[c])
+				x = xs[c] + colw[c] * ratio - jtext_w(s, sc);
+			en_text(s, r == 0, x, en_y, sc, row);
+		}
+		en_y += EN_PITCH * ratio;
+		en_gap = 0;
+	}
+	en_ntrow = 0;
+	en_gapit();
+}
+
+/* test 174: page n's text laid out for the body width bw (en_it, en_ry, en_rk; y from the body's top). Lines: "## " = a
+ * heading (gold), blank = a paragraph break, a run of 2+ spaces after text = a table row, any other line = its own
+ * paragraph (one source line = one paragraph, no joining). */
+static void en_lay(int n, float bw)
+{
+	const char *p = en_txt + en_off[n], *end = p + en_blen[n];
+
+	en_nit = en_nrow = en_ntrow = en_plen = en_pgold = en_gap = 0;
+	en_para[0] = 0;
+	en_y = 0;
+	en_bw = bw;
+	en_laid = n;
+	if (!en_has_text(n)) {
+		en_emit("No text on this page.", 0, 0);
+		return;
+	}
+	while (p < end) {
+		const char *e = p, *s;
+		char lb[EN_LINE];
+		size_t ln;
+
+		while (e < end && *e != '\n')
+			e++;
+		ln = (size_t)(e - p);
+		if (ln > EN_LINE - 1)
+			ln = EN_LINE - 1;
+		memcpy(lb, p, ln);
+		lb[ln] = 0;
+		while (ln && (lb[ln - 1] == ' ' || lb[ln - 1] == '\r'))
+			lb[--ln] = 0;
+		for (s = lb; *s == ' '; s++)
+			;
+		if (!*s) { /* blank */
+			en_flush_table();
+			en_flush_para();
+			en_gapit();
+		} else if (en_is_row(s)) {
+			en_flush_para();
+			if (en_ntrow == EN_TROWS)
+				en_flush_table();
+			snprintf(en_trow[en_ntrow++], EN_ITEM, "%s", s);
+		} else if (!strncmp(s, "## ", 3)) { /* heading: its own paragraph */
+			en_flush_table();
+			en_flush_para();
+			en_gapit();
+			en_pgold = 1;
+			en_append(s + 3);
+			en_flush_para();
+		} else { /* test 174: one source line = one paragraph (no joining with the next line) */
+			en_flush_table();
+			en_append(s);
+			en_flush_para();
+		}
+		p = e < end ? e + 1 : end;
+	}
+	en_flush_table();
+	en_flush_para();
+}
+
+/* test 174: the body: x, y, width and height inside the panel pn (the page label above it, 26 px sides, 52 px top, 24 bottom) */
+static void en_body(const float *pn, float *bx, float *by, float *bw, float *bh)
+{
+	*bx = pn[0] + 26;
+	*by = pn[1] + 52;
+	*bw = pn[2] - pn[0] - 52;
+	*bh = pn[3] - 24 - *by;
+}
+
+/* test 174: rows from `from` whose bottoms fit in lim (the body's height) */
+static int en_fit(int from, float lim)
+{
+	int r, c = 0;
+
+	if (from < 0 || from >= en_nrow)
+		return 0;
+	for (r = from; r < en_nrow; r++) {
+		if (en_ry[r] - en_ry[from] + LA_G_H * en_rk[r] > lim)
+			break;
+		c++;
+	}
+	return c;
+}
+
+/* test 174: the largest scroll (rows): the last rows fill the body, MORE takes a line at the bottom */
+static int en_max_scroll(float bh)
+{
+	int m;
+
+	if (en_fit(0, bh) >= en_nrow)
+		return 0;
+	m = en_fit(0, bh - EN_PITCH);
+	if (m < 1)
+		m = 1;
+	return en_nrow - m;
+}
+
+/* test 174: the page's layout kept for the page (made again on a page turn), the scroll kept inside the body */
+static void en_ensure(void)
+{
+	float pr[4], pn[4], bx, by, bw, bh;
+	const int page = book_page();
+
+	if (!en_ok)
+		return;
+	en_layout(pr, pn);
+	en_body(pn, &bx, &by, &bw, &bh);
+	if (page != en_laid || bw != en_bw)
+		en_lay(page, bw);
+	if (en_scroll > en_max_scroll(bh))
+		en_scroll = en_max_scroll(bh);
+	if (en_scroll < 0)
+		en_scroll = 0;
+}
+
+/* test 174: the body's rows from the scroll: the text in jtext (gold headings, table headers), MORE at the bottom right
+ * when more rows follow, "^" at the top right when scrolled down */
+static void en_draw_body(float bx, float by, float bw, float bh)
+{
+	const int from = en_scroll;
+	const char *more_s = "MORE v";
+	int vis, i, more = 0;
+
+	if (en_nrow < 1)
+		return;
+	vis = en_fit(from, bh);
+	if (from + vis < en_nrow) {
+		more = 1;
+		vis = en_fit(from, bh - EN_PITCH);
+	}
+	for (i = 0; i < en_nit; i++) {
+		const struct en_item *it = &en_it[i];
+
+		if (it->row < from || it->row >= from + vis)
+			continue;
+		jtext(bx + it->x, by + it->y - en_ry[from], it->s, it->k, it->gold ? YELLOW : WHITE);
+	}
+	if (more)
+		jtext(bx + bw - jtext_w(more_s, EN_K), by + bh - LA_G_H * EN_K, more_s, EN_K, YELLOW);
+	if (from > 0)
+		jtext(bx + bw - jtext_w("^", EN_K), by, "^", EN_K, YELLOW);
+}
+
+/* test 174: the English panel over the page: the frame, "PAGE n / 94", the body, the footer */
+static void en_draw(const float *pn)
+{
+	const float fy = tate != TT_OFF ? canvas_w - 34 : 694;
+	char s[32];
+	float bx, by, bw, bh;
+
+	en_ensure();
+	if (tate != TT_OFF)
+		box(0, canvas_w - 40, 720, 40, rgba(0, 0, 0, 1));
+	frame9(pn[0], pn[1], pn[2], pn[3]);
+	snprintf(s, sizeof(s), "PAGE %d / %d", book_page(), book_pages());
+	text(pn[0] + 26, pn[1] + 20, s, 1.5f, GREY);
+	en_body(pn, &bx, &by, &bw, &bh);
+	en_draw_body(bx, by, bw, bh);
+	text(16, fy, "X JAPANESE  UP/DOWN SCROLL  LB/RB PAGE  B BACK", 1.5f, GREY);
+}
+
+/* test 174: X on / off: the view's rectangle set (or cleared: the book goes back to its spread), the layout, the scroll */
+static void en_set_view(int on)
+{
+	float pr[4], pn[4];
+
+	en_view = on ? 1 : 0;
+	en_scroll = en_dir = en_cnt = 0;
+	if (en_view) {
+		en_layout(pr, pn);
+		book_set_view_rect(1, pr[0], pr[1], pr[2], pr[3]);
+		en_ensure();
+	} else
+		book_set_view_rect(0, 0, 0, 0, 0);
 }
 
 /* test 75: the PS2's window (FUN_001ce830): the leaf frame cut in nine, its 8-pixel corners, its edges and middle in
@@ -1687,6 +2306,7 @@ static uint32_t load_task(void *u)
 		xsdk_thread_sleep(5);
 	story_table(); /* test 121: ibaraweb.dat's index (the STORY row) */
 	book_init(book_glyph5); /* test 172: ibarabook.dat's table (the BOOK row, it_on); logs its own reason */
+	en_init();              /* test 174: ibarabook_en.txt beside it (the BOOK's X English view) */
 	gal_dat = gal_read(&gal_bytes);
 	if (!gal_dat || gal_parse()) {
 		log_printf(C_RED, "GALLERY: %s %s (NO GALLERY)", GAL_FILE, gal_dat ? "IS NOT THE GALLERY'S" : "IS NOT THERE");
@@ -3899,6 +4519,36 @@ static void intro_draw(void)
 	rot = 0;
 }
 
+/* test 174: the English view's pads (book_step): LB / RB turn the page, the D-pad and the stick scroll one row a press,
+ * then every 4 frames after EN_REPEAT frames held */
+static void en_step(unsigned press)
+{
+	int dir = 0;
+
+	if (press & K_LB)
+		book_step_page(-1);
+	if (press & K_RB)
+		book_step_page(1);
+	if (press & (K_LB | K_RB))
+		en_scroll = 0;
+	en_ensure();
+	if ((pad_dp_held & BOOK_BTN_UP) || pad_sy > EN_STICK)
+		dir = -1;
+	else if ((pad_dp_held & BOOK_BTN_DOWN) || pad_sy < -EN_STICK)
+		dir = 1;
+	if (dir != en_dir) {
+		en_dir = dir;
+		en_cnt = 0;
+		if (dir)
+			en_scroll += dir;
+	} else if (dir) {
+		en_cnt++;
+		if (en_cnt == EN_REPEAT || (en_cnt > EN_REPEAT && (en_cnt - EN_REPEAT) % 4 == 0))
+			en_scroll += dir;
+	}
+	en_ensure();
+}
+
 /* test 172: the BOOK's state: the A that opened it is not the book's (bk_first: that frame's presses are dropped) */
 static int bk_first;
 
@@ -3913,6 +4563,16 @@ static void book_step(unsigned press)
 		pad_dp_press = 0;
 		bk_first = 0;
 	}
+	if ((press & K_X) && en_ok) { /* test 174: X toggles the English view */
+		en_set_view(!en_view);
+		if (en_view)
+			log_printf(C_WHITE, "BOOK: ENGLISH VIEW ON (PAGE %d, LINES %d)", book_page(), en_nrow);
+		else
+			log_printf(C_WHITE, "BOOK: ENGLISH VIEW OFF (PAGE %d)", book_page());
+		lsound_play(LSND_CURSOR);
+	}
+	if (en_view)
+		en_step(press);
 	if (press & K_A)
 		bp |= BOOK_BTN_A;
 	if (press & (K_B | K_BACK))
@@ -3932,8 +4592,13 @@ static void book_step(unsigned press)
 	if (pad_held & K_RB)
 		bh |= BOOK_BTN_RB;
 	bh |= pad_dp_held;
+	if (en_view) { /* test 174: the English view takes only B (book_input closes the book) */
+		bp &= BOOK_BTN_B;
+		bh &= BOOK_BTN_B;
+	}
 	if (book_input(bp, bh, pad_sx, pad_sy)) {
 		book_close();
+		en_view = 0;
 		lsound_play(LSND_CANCEL);
 		log_printf(C_WHITE, "LAUNCHER: BOOK CLOSED");
 		sel = IT_BOOK;
@@ -4211,7 +4876,15 @@ static void draw_states(void)
 		box(0, 0, canvas_w, 720, rgba(0, 0, 0, 1));
 		book_set_spread(tate == TT_OFF);
 		book_set_rotation(tate);
-		book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+		if (en_view) { /* test 174: the English view: the page in its rectangle, the panel over it */
+			float pr[4], pn[4];
+
+			en_layout(pr, pn);
+			book_set_view_rect(1, pr[0], pr[1], pr[2], pr[3]);
+			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+			en_draw(pn);
+		} else
+			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
 		break;
 	default:
 		draw_gallery(1);

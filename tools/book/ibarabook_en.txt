@@ -1,0 +1,1157 @@
+# ibarabook_en.txt: English text for the BOOK (ibarabook.dat, the Insanity DVD "The Lunatic" booklet, 94 pages).
+# Translated from the scans. ASCII only (the launcher's 26 px PS2 font, full ASCII). Official romanized names
+# come from the game (ships: Orange Meillandina, Gloire de Midi, Hana Kasumi, Mount Shasta, French Lace,
+# Ambridge Rose; the heroes' fighters: Silister Similis, Dio Spirossi).
+# "@ n" starts PDF page n (1..94, the book's own page numbers, not the printed ones).
+# "## text" = a heading line. A blank line = a paragraph break. Other lines are text, wrapped when drawn.
+# Lines starting with "# " (hash + space) at the top of the file are comments.
+
+@ 1
+## INSANITY DVD SERIES: THE LUNATIC - IBARA
+
+An onslaught no one has ever survived, one everyone else has given up on. Now the two craziest men alive take it on!!
+
+@ 2
+## INSANITY DVD: THE LUNATIC - IBARA
+
+The Rose Garden crest.
+
+@ 3
+## CONTENTS
+
+(The book's printed page numbers. In this viewer, add 1.)
+
+Section  Page
+Colour illustrations  3
+Interview: Akira Wakabayashi  20
+Ibara: system guide  25
+Ibara: video commentary  33
+Ibara Kuro Black Label: system guide  35
+Ibara Kuro Black Label: video commentary  38
+Interview: Shasta Rose  42
+Arranger's liner notes  44
+Stage stories and maps  46
+Enemy database  52
+Monochrome illustrations  65
+Player comments  90
+
+@ 4
+## SETTING DATA: COLOUR ILLUSTRATIONS
+
+@ 5
+## COLOUR ILLUSTRATIONS
+
+@ 6
+## COLOUR ILLUSTRATIONS
+
+@ 7
+## COLOUR ILLUSTRATIONS
+
+@ 8
+## COLOUR ILLUSTRATIONS
+
+@ 9
+## COLOUR ILLUSTRATIONS
+
+@ 10
+## CHARACTER ILLUSTRATION: MEIDI ROSE
+
+Ship: Orange Meillandina
+
+The fifth daughter, in overall command of the airship fleet. The baby of the family, and a little spoiled. Happy-go-lucky, but tougher than she looks. She is closest to Midi of all her sisters, and whenever the two of them raid a town, they compete over who caused more damage.
+
+She refers to herself in the third person, as "Meidi".
+
+@ 11
+## CHARACTER ILLUSTRATION: MIDI ROSE
+
+Ship: Gloire de Midi
+
+The fourth daughter, in overall command of the ground forces. Always cheerful and breezy, though she can be a bit sloppy when it comes to her work. She is closest to Meidi of all her sisters, and the two of them compete over who caused more damage.
+
+She calls herself "boku", a boyish word for "I".
+
+@ 12
+## CHARACTER ILLUSTRATION: KASUMI ROSE
+
+Ship: Hana Kasumi
+
+The third daughter, in charge of weapons production. Graceful and unhurried, she does things at her own pace, and she tends to keep to herself. She has a stubborn streak too: once she is happy with a weapon design, she won't change it, no matter what anyone says.
+
+She calls herself "watakushi", a very formal word for "I".
+
+@ 13
+## CHARACTER ILLUSTRATION: SHASTA ROSE
+
+Ship: Mount Shasta
+
+The second daughter, in overall charge of intelligence. Less lively than headstrong, she is a born fighter who acts first and thinks later. Relentlessly cheerful, and a real chatterbox.
+
+She calls herself "watashi", the ordinary word for "I".
+
+@ 14
+## CHARACTER ILLUSTRATION: LACE ROSE
+
+Ship: French Lace
+
+The eldest daughter, in charge of strategy. Quiet, and less calm than cold. She rarely lets her feelings show. She carries out Mama's (Teresa's) plans without a flicker of emotion, reducing town after town to ashes.
+
+She calls herself "watashi", written with the formal character for "I".
+
+@ 15
+## CHARACTER ILLUSTRATION: DR. TERESA ROSE
+
+Ship: Ambridge Rose
+
+Edelweiss is the most advanced nation in northern Europe when it comes to precision engineering. Despite her youth, Teresa was the director of its Imperial Institute of Mechanical Prosthetics. After an accident at the institute, she took responsibility and resigned, then disappeared for some time. One day, out of nowhere, she began tearing through Edelweiss at the head of her five daughters and a fearsome mechanical army.
+
+Her motives and goals are, for now, a complete mystery.
+
+@ 16
+## CHARACTER ILLUSTRATION: BOND AND DYNE
+
+DYNE
+Edelweiss Imperial Palace special unit "Negotiator", AGENT 02
+Fighter: Dio Spirossi
+
+Cool-headed, he carries out his orders without fuss. He is not one to show his feelings, but even people who barely know him can tell how angry and shaken he is by the Rose Garden's atrocities.
+
+"...Why...?"
+
+BOND
+Edelweiss Imperial Palace special unit "Negotiator", AGENT 01
+Fighter: Silister Similis
+
+He wears his heart on his sleeve, and his feelings show right away. Still, he rarely lets them drive him: when it counts, he acts with a clear head. On this mission, though, he seems to be letting his emotions get the better of him.
+
+"Teresa... Rose...!? Don't tell me it's Dr. Rose!?"
+
+@ 17
+## MECHA ILLUSTRATIONS
+
+Top: the heroes' fighters, Bond's Silister Similis (red) and Dyne's Dio Spirossi (blue).
+
+Below: poster art of the Negotiators and the Rose Garden's guardians (2nd Guardian Gloire de Midi, 3rd Guardian Hana Kasumi, 5th Guardian French Lace), the fighters' design sketches, and the Duftzauber.
+
+@ 18
+## MECHA ILLUSTRATIONS
+
+Design sketches of the heroes' fighters, with the designer's handwritten notes.
+
+@ 19
+## STORY
+
+It is the 19th century. Edelweiss, a nation in northern Europe, is booming with the rise of the steam engine. It leads the world in precision engineering, and its progress is astonishing.
+
+But dark clouds always gather without warning, when no one wants them.
+
+It was a morning of strangely bitter cold. The woman once known as Dr. Teresa Rose gave a fearless smile.
+
+"Let us destroy it all: this filthy world, and all of humanity. We must make this world clean. And then... yes, let us plant a lovely rose garden over the whole of the Earth."
+
+"WE... WILL... MAKE IT... CLEAN."
+
+With her five daughters and a fortress like a mass of blades, Teresa launched her invasion.
+
+Beneath a crest bearing the words "Rose Garden", the claws of eerily grinning iron giants tore buildings apart, and the roar of aircraft that blotted out the sky scorched the land. The people's screams and the rising flames lit up the fortress, and it looked like a single beautiful flower blooming on a crimson land.
+
+The Rose Garden's onslaught was ferocious, and the Edelweiss army was fighting a losing battle. Far from being put down, the uprising only grew worse. Deciding it was more than the army could handle, the Imperial Palace of Edelweiss called on its own special assault unit, known as the "Negotiators".
+
+"Take your fighters at once and wipe out the Rose Garden."
+
+The fighters had been prepared in secret.
+
+They had the power to stand against this very threat, as if their makers had seen it coming, and they shone brilliantly, as if they had been waiting for this day all along.
+
+@ 20
+## ENDINGS
+
+BOND AND DYNE TWO-PLAYER ENDING
+
+"Teresa Rose. You're under arrest."
+
+Teresa: "The Imperial Palace! If they were going to make my iron men kill people, I'd sooner turn the world to ashes myself! ...I hate them all. I don't need any of it... So I'll cover the Earth with roses. Because they're beautiful..."
+
+BOND'S ENDING
+
+Bond: "Even if it was revenge for the Palace betraying you, Doctor, what you did can't be forgiven. Ever since I was a kid, your technology has lived in my left side too. Live, and atone for your sins. It'll be a hard and thorny road, though..."
+
+(The last line is a pun on the title: "ibara" means "thorns", and "ibara no michi", a path of thorns, is a Japanese phrase for a life of hardship.)
+
+DYNE'S ENDING
+
+Dyne: "Doctor, it's a real shame. I guess the Palace just hates roses... But I'm grateful to you. I'd been executed, and you gave me a body this fine, a man's body. Don't forget that there are probably plenty of people who are grateful to you, Doctor..."
+
+@ 21
+## INTERVIEW: AKIRA WAKABAYASHI
+
+Gorgeous character designs and carefully built worlds that hook players even beyond the gameplay: that's what Cave shooters are known for, and Ibara is no exception. We sat down with Akira Wakabayashi of Cave, who handles the game's setting and designs, and talked about all sorts of things.
+
+INH: First of all, what exactly does your job involve?
+
+Wakabayashi: I plan and create the foundations of each game: the world, the characters' backgrounds, the design concepts, that kind of thing.
+
+INH: Which games have you worked on so far?
+
+Wakabayashi: I joined Cave around the time of DoDonPachi, which was my first project. After that I worked under Junya Inoue on ESP.Ra.De., Guwange and Progear, and since then I've been the lead on DoDonPachi Dai-Ou-Jou, Ketsui, Espgaluda, Mushihime-sama and Mushihime-tama.
+
+INH: So you weren't involved in Dangun Feveron or Espgaluda II?
+
+Wakabayashi: That's right. It would've been quicker to list the ones I didn't work on (laughs).
+
+INH: So what did you do on Ibara?
+
+Wakabayashi: The usual: the world-building and the basic character designs. I also did some of the modelling, like the trains. For the promotional art, such as the poster, I explained what I had in mind to an outside illustrator, Tomoyuki Kotani, and he drew it.
+
+INH: Your own drawings in the design documents are great too. Have you ever thought about doing the public-facing art yourself, like the posters?
+
+Wakabayashi: Thank you. I'd always love to, but with my other work it just isn't realistic right now. Oh, but I did get to draw Teresa for the "Ibara Official Illustrations" book that Cave is putting out soon.
+
+INH: We can't wait to see it. Now a question about development. Cave shooters always have really detailed worlds and characters, and players love them every time. How do you go about building those worlds?
+
+Wakabayashi: Take Ibara: first I loosely settled on the core idea, "two male heroes take on female bosses", then fleshed it out bit by bit, drawing on films and so on. The heroes being "negotiators" comes from picturing a 007-style world. Even the name is straight-up "Bond" (laughs).
+
+INH: I see. Even the way each character says "I" is carefully chosen. Is that intentional?
+
+(In Japanese there are many words for "I", and each character in Ibara uses a different one.)
+
+Wakabayashi: Not really, not to that extent. It's more that the deeper I dig, the more ideas come bubbling up, like "maybe this?" (continued on the next page)
+
+Pictured: DoDonPachi Dai-Ou-Jou.
+
+@ 22
+## INTERVIEW: AKIRA WAKABAYASHI (CONTINUED)
+
+(Wakabayashi, continued:) That said, I knew from the start that I wanted the characters to be a big selling point. And sometimes, as I work out each character's personality in detail, the whole game gradually takes shape around it. For example, I came up with the idea that "Teresa harbours a deep hatred of humanity", and that led to "cruel machines fitted with blades". That's how the motifs come to me.
+
+INH: I see, that makes sense. Is there anything you keep in mind when you design characters?
+
+Wakabayashi: When I was designing the enemies for Mushihime-sama, for example, I worried that really realistic bugs would gross players out. So I went through insect field guides to pick bugs that suited the game, and gave the really hairy ones a smoother design. I take at least that much care.
+
+INH: Got it. From here on, we'd like to ask a bunch of detailed, nerdy questions about Ibara's setting and designs. First: are all of Teresa's daughters really her own flesh and blood?
+
+Wakabayashi: Right off the bat, but that's a secret (laughs).
+
+INH: Fair enough (laughs). Next, could you tell us briefly how Teresa's design changed so much from the first draft to now?
+
+Wakabayashi: As I touched on earlier, the idea grew from her personality into "blades" and "roses". When I added the blades and roses, I thought, "something more stylish would be better", and that's how I arrived at the current design.
+
+INH: Did the "gothic lolita" theme come about the same way?
+
+Wakabayashi: The gothic lolita idea came from Tomoyuki Kotani, during a meeting with him. I took it and ran with it, making red (for the roses) and black and white (for the gothic look) the colours of the whole game. And since the Rose Garden is supposed to love roses and nature, I used green (for nature) on the enemies and so on.
+
+INH: Then tell us how the Rose Sisters came to be.
+
+Wakabayashi: That also started from a loose core idea, "every boss comes with a woman", which I gradually expanded. I made sure their personalities didn't overlap, and roughly set them from the eldest down: "cold-blooded Lace", "outgoing Shasta", "introverted Kasumi". Then come Midi and Meidi, the lively, childlike ones. I thought of those two as a pair, a duo of best friends. If anything, Meidi is the straight man and Midi the funny one. You can see that in the sequel "Pink Sweets: Ibara Sorekara", the web manga, and the mobile game "Taisen! Rose Sisters". Although Midi does kind of run wild (laughs).
+
+INH: Got it. Also, why did some of the costumes change when Ibara was ported to home consoles?
+
+Wakabayashi: Grown-up reasons.
+
+INH: (laughs) Understood. And which of the five is your own favourite?
+
+Wakabayashi: I like Midi. She's cute, isn't she? I like Shasta too.
+
+@ 23
+## INTERVIEW: AKIRA WAKABAYASHI (CONTINUED)
+
+INH: Got it. Next, about the heroes. In Bond's ending, the words "my left" come up. Does that mean Bond's left eye?
+
+Wakabayashi: That's a secret.
+
+INH: Then the same goes for the details behind "since we were kids"...?
+
+Wakabayashi: That's a secret too (laughs). If I ever get the chance, I'll reveal it someday. Oh, but it's no fun if everything's a secret, so here's one small detail that's never been revealed before: each of the two heroes carries the key that starts his own fighter. What they're holding isn't a gun, it's that key.
+
+INH: I see, thank you. Next: why was Dyne executed? And from the words "a man's body", could we guess that he was a woman before the execution...?
+
+Wakabayashi: Well... The original idea came from Director IKD, but the setting is that Dyne has gender dysphoria. So Teresa built him a mechanical body from the neck down.
+
+INH: Oh, I see. Thank you. Next, a question about the mechanical designs. Why are even the enemies' propellers and caterpillar tracks based on blades?
+
+Wakabayashi: As I mentioned earlier, it came from expanding on Teresa's character: "cruel" and "hates humanity". It also ties into the idea that she "ploughs the ground with bladed tracks, destroys the world, then plants roses". The enemy bullets were designed around the same concept.
+
+INH: Speaking of enemy bullets, the bullet colours in Cave shooters are different in every game, and really memorable. Is that deliberate too?
+
+Wakabayashi: Basically, so the bullets never blend into the background, we colour them with colours that aren't used in the backgrounds, the explosions or the player's shots. Items like the medals are coloured so you can tell at a glance that they're safe to pick up, and so they're a colour that makes you happy to see.
+
+INH: Got it. Next, please tell us about the "Iron Gardenia" robots.
+
+Wakabayashi: They're cruel machines that follow the orders of Meidi and Midi, who don't think killing people is wrong in the slightest.
+
+INH: Next, a question about the world. Once the Rose Garden has covered the whole world in roses, what do they plan to do?
+
+Wakabayashi: They're driven by nothing but their hatred of humanity, so they'll just wipe out every human and cover the Earth with roses. Maybe after that they'll kill each other off, and the last one standing will kill herself (laughs). You can get a glimpse of that in the ending of "Pink Sweets: Ibara Sorekara".
+
+INH: Are there no humans in the Rose Garden besides Teresa and her daughters?
+
+Wakabayashi: There are a few, but it's mostly robots. Also, that world has quite a few people who support her, mainly people who knew Teresa back in the day. You can see that in "Taisen! Rose Sisters", where one of Teresa's former students shows up.
+
+INH: By the way, are all the robots steam-powered?
+
+Wakabayashi: Yes. Everything runs on steam, even the things that fly.
+
+INH: Then please tell us about any detailed settings for each stage, starting with stage 1.
+
+@ 24
+## INTERVIEW: AKIRA WAKABAYASHI (CONTINUED)
+
+Wakabayashi: It was originally an industrial district for the people of Edelweiss, but Meidi took it over, and now the Rose Garden has armed it and uses it.
+
+INH: And stage 2? It looks like an oil field.
+
+Wakabayashi: Ugh... Since everything runs on steam, that's a coal mine, or maybe a gold mine (wry laugh). As for what's in the tanks: no comment (laughs).
+
+INH: Got it (laughs). On to stage 3?
+
+Wakabayashi: A ravine. The idea is that they're hauling resources from stage 2 through it.
+
+INH: And stage 4?
+
+Wakabayashi: The sky stage. The heroes run into the Rose Garden while it's seizing control of the skies, and a battle breaks out.
+
+INH: Stage 5?
+
+Wakabayashi: A fortress city. The Rose Garden uses it as the base for its invasion.
+
+INH: And finally, stage 6.
+
+Wakabayashi: The rose garden. This is where the robots are built. The further you go, the more mechanical the background gets, and around there you can see unfinished "Ibara robots" lined up below.
+
+INH: I see. And are the stone statues near the start of stage 6 modelled on Teresa?
+
+Wakabayashi: Those are her daughters.
+
+INH: Got it. Next, a nitpicky one: the stage 1 boss's shadow looks a little unnatural...
+
+Wakabayashi: The production schedule was tight... Let's call it a trap: you stare at the shadow and lose a life (laughs).
+
+INH: Fair enough (laughs). Next, Ibara's stage clear scenes are really cool. Did you put a lot of thought into those too?
+
+Wakabayashi: The theme of those scenes is "smashed to pieces". The parts fly apart because I wanted to make it really obvious that you beat it!!
+
+INH: I see. Next, the character voices. Ibara talks far more than earlier Cave games. Was there anything you had in mind there?
+
+Wakabayashi: The voices are one of the ideas we used because we wanted to put the characters front and centre. Whatever it took, we wanted the characters to stand out. In Mushihime-sama the heroine is always on screen, so that came across easily, but in Ibara we covered it with voiced reactions.
+
+INH: Do you plan to keep this kind of character-focused presentation in future games?
+
+Wakabayashi: Yes. With shooters, if it's nothing but machines, people might get the impression that the game "looks hard". I've been thinking about that ever since we made DoDonPachi Dai-Ou-Jou. We want to appeal to as many people as possible, new players included, so we put a lot of weight on the characters when we make our games.
+
+@ 25
+## INTERVIEW: AKIRA WAKABAYASHI (CONTINUED)
+
+INH: Got it. Speaking of voices, how did you end up voicing Dyne yourself this time?
+
+Wakabayashi: I figured nobody else would do it, and it sounded like fun, so I took it on (laughs). By the way, Bond's voice is someone from the company too.
+
+INH: Was there anything you paid attention to when playing Dyne?
+
+Wakabayashi: The image for the character is "cool and composed on the outside, but burning inside". You could say he's a bit like "Andr*meda Sh*n". So I kept that in mind and gave it everything I had... and that's how it turned out (laughs).
+
+(Andromeda Shun, from Saint Seiya.)
+
+INH: Thank you. Finally, tell us about the new game, "Pink Sweets: Ibara Sorekara". First, why did the five sisters' costumes change?
+
+Wakabayashi: From the start, Pink Sweets was made with the idea of boldly changing Ibara's image, and that's why the characters' outfits changed too. This time Tomoyuki Kotani was in charge of the costume designs, and even I was surprised when Lace's picture came in (laughs). It's not just the outfits, either: the colour scheme as a whole is brighter now.
+
+INH: I see. The maids' outfits are incredibly risque. Was that Tomoyuki Kotani's idea too?
+
+Wakabayashi: Well... after a lot of back-and-forth and plenty of twists and turns, that's how they ended up...
+
+INH: By the way, Bond and Dyne don't appear in it?
+
+Wakabayashi: At first there was talk of putting them in, but in the end we gave the two of them a break this time.
+
+INH: Got it. Is Pink Sweets set in the same world as Ibara?
+
+Wakabayashi: Yes. Pink Sweets takes place about a year after Ibara. Officially, Teresa was arrested by the Negotiators of Edelweiss, tried by the Western European Peacekeeping Alliance and sent to Helenium, a prison on the frontier. In truth, Big Bang, the power behind the throne in Centaurea, a member state of the Alliance, took a fancy to her and spirited her away... That's the story.
+
+INH: I see, thank you. Knowing the setting and the world this well changes the way you play, and I think it lets you enjoy the Ibara series all the more. The new game, Pink Sweets, is out in arcades now and doing great!! If you haven't played it yet, get down to an arcade right now!!
+
+Wakabayashi: Oh, and please check out the mobile game "Taisen! Rose Sisters" too! It's set between Ibara and Pink Sweets, and a sixth Rose Sister shows up. If you haven't played it yet, please give it a go!! Sorry for the plug (laughs).
+
+INH: Not at all. As players ourselves, we're looking forward to Cave's shooters, and not just the Ibara series, getting even bigger from here!! Thank you so much for taking the time to talk with us today.
+
+Wakabayashi: Thank you.
+
+@ 26
+## IBARA: GAME SYSTEM
+
+This section covers all kinds of data on Ibara: not only what was already known, but also small details that have never been published before. Use it as a reference when you watch the video or play. Note: one frame in this game is 1/60 of a second.
+
+## GAME MODES
+
+Besides the normal mode, Ibara has two more modes to choose from. Both are meant for advanced players: some enemy bullets turn red, and some stages have different music from the normal mode.
+
+HARDER MODE: on the title screen, hold Up and press Start.
+EXTENDED MODE: on the title screen, hold Down and press Start.
+
+NORMAL MODE: the normal mode.
+HARDER MODE: high difficulty. The whole game runs at a higher rank than normal.
+EXTENDED MODE: two loops. Clear the first loop and you start again from stage 1 on a second loop, at a higher rank than the first.
+
+## BASIC CONTROLS
+
+The game uses one stick and two buttons. Here's what they do.
+
+8-way stick: moves your ship.
+Shot A button (the A button from here on): hold it to fire your shot and options in full auto.
+Shot B button (the B button from here on): uses a bomb. When you have a large bomb in stock, hold it to fire the Hadou Gun.
+
+@ 27
+## GAME SYSTEM: YOUR SHIP
+
+The 1P side and the 2P side fly different ships. They differ in their shot and bomb, their speed, how their options move, and so on. You can also change each ship's performance by holding buttons when you press Start on the title screen.
+
+## 1P AND 2P SHIPS COMPARED
+
+1P: Silister Similis. 2P: Dio Spirossi.
+
+Hitbox: shown in the pictures at the far left and right.
+
+Shot: 1P = a narrow, focused stream. 2P = a wide spread.
+
+Bomb: 1P = spreads out fast. 2P = moves slowly, and its blast lingers where it lands for a while.
+
+Options: 1P = they lean the same way you push the stick, swinging up to 90 degrees outwards from straight ahead. 2P = they lean the opposite way to the stick, swinging up to about 140 degrees outwards from straight ahead.
+
+Speed: 1P = fast. 2P = slow.
+
+## CUSTOMISING YOUR SHIP
+
+typeA: press Start only. Speed normal. Options: can all be fixed in place. Shot normal. Bomb normal.
+
+typeB: hold A and press Start. Speed slower. Options: can all be fixed in place. Shot: 1P straighter; 2P narrows slightly towards the centre. Bomb: 1P fires in a straighter line; 2P fires the opposite way to the stick.
+
+typeC: hold B and press Start. Speed faster. Options: only the left and right ones can be fixed in place. Shot: 1P has fewer streams, and the centre stream pierces; 2P narrows further towards the centre. Bomb: 1P homes in on enemies; 2P scatters in every direction around your ship.
+
+typeD: hold A + B and press Start. Speed faster. Options: only the rear ones can be fixed in place. Shot: 1P straighter still; 2P a wide 3-way shot. Bomb: a huge blast lingers in front of you for a while.
+
+@ 28
+## SHOTS
+
+Your ship's regular fire. Your shot power goes up when you collect the two kinds of shot item, which mostly appear when you destroy air enemies, and it rises to a maximum of level 6. Meet a special condition and you get a Special Power-Up, which gives you an even stronger shot.
+
+The auto-fire rate while you hold the A button can be raised: if you mash the button faster than the starting rate, the rate updates to match. It resets when you lose a life.
+
+## HOW SHOT POWER-UPS WORK
+
+A large shot item raises your shot power by one level straight away. With small shot items, the number you need depends on your current level. Meet the special condition and you get the Special Power-Up from any level.
+
+Small shot items needed to level up:
+Start -> lv2  1
+lv2 -> lv3  2
+lv3 -> lv4  3
+lv4 -> lv5  4
+lv5 -> lv6  5
+
+Special Power-Up: collect 5 small shot items in a row.
+
+## THE INVINCIBILITY EFFECT
+
+When one of the conditions below is met, an aura-like glow flashes around your ship for a moment (known as the "invincibility effect"). It isn't just for show: it can hit enemies, and it hits hard, with the same strength as a normal bomb (see printed page 30, page 31 here). It also cancels enemy bullets, and the cancelled bullets turn into roses.
+
+Despite the name, though, it doesn't actually make you invincible. If you touch an air enemy that still has health left while it's active, you still lose a life, so be careful.
+
+The effect appears when any one of these happens:
+- You use a bomb.
+- You start aiming the Hadou Gun.
+- Your ship changes: you pick up or change options, your shot powers up, a large bomb stock forms, or a Special Formation kicks in.
+
+The pictures show the effect's hit area for 1P and 2P.
+
+@ 29
+## BOMBS
+
+A powerful attack you can only use a limited number of times. Enemy bullets inside its range turn into roses, and how it works depends on your ship and type (see printed page 26, page 27 here).
+
+You start with 20 small bomb stock. A bomb normally uses up one large bomb stock, but you can still bomb as long as you have at least one small stock. The more small stock you have, the stronger that bomb is, but it is always weaker than a bomb that uses large stock.
+
+Each small bomb item, mostly dropped by ground enemies, adds one small stock, and 40 small stock turn into one large stock. A large bomb item adds one large stock straight away. You can hold up to 4 large stock and 40 small stock.
+
+As a rule, enemies and breakable objects are worth more when destroyed by a bomb, and some can only be destroyed by a normal bomb hit (see printed page 52, page 53 here).
+
+The pictures show the small and large bomb items.
+
+## THE HADOU GUN
+
+Hold the B button to fire the Hadou Gun, which uses up one large bomb stock. An aiming grid appears in front of your ship and stays there as long as you hold B. Let go of B and the shot flies up the screen. When it hits an enemy with high durability, it bursts on the spot (it passes straight through weaker enemies) and creates a blast. The blast clings to the enemy it hit for a long time and does heavy damage.
+
+The shot also leaves a shockwave along its path for a while. The shockwave hits like a normal bomb (see printed page 30, page 31 here) and turns enemy bullets into roses.
+
+The pictures show the steps: aiming, then firing.
+
+## OPTIONS
+
+Each option item you pick up gives you one option, on your left, your right or behind you, up to 3 in all. How the options move depends on your ship and type, but on every ship you can lock the options' direction by holding the A button. With the stick in neutral, all the options face up; push the stick up and the left and right options turn outwards.
+
+There are 7 kinds of option item, each with its own attack. Your 3 options can all be different kinds. You choose where a new option goes by touching the option item from that side. Up to 3, though, an option you pick up from the same side as an existing one is placed in a free spot automatically.
+
+The picture shows where the options go.
+
+@ 30
+## OPTION TYPES
+
+Machine gun: fires single shots in a straight line.
+5-way: fires 5 shots in a fan.
+Gatling: fires several shots at once in a burst.
+Homing: fires missiles that chase enemies.
+Rocket: fires missiles in a straight line that pierce enemies.
+Burner: shoots a short-range flame straight ahead.
+Napalm: fires shots in a straight line that set off small explosions when they hit.
+
+## WHAT EACH OPTION IS GOOD FOR
+
+The machine gun is the basic option, and even small air enemies drop it. The 5-way covers a wide area, and since it fires rapidly it hits hard too. The Gatling's weak point is the gaps between its bursts. Homing is easy to use, but it appears in very few places.
+
+Rocket, Burner and Napalm hit hard and are extremely powerful, but they are "special hit" options, so enemies destroyed with them are worth fewer points (see printed page 52, page 53 here).
+
+## SPECIAL FORMATIONS
+
+Meet a special condition and one of 4 Special Formations kicks in. While it's active, you can't steer your options the usual way: they move in the formation's own pattern instead. If you pick up an option item while a formation is active, the option in that spot is released. You can also cancel a formation by pressing the Start button.
+
+WIDE
+How: collect 5 option items in a row, then one more option item.
+Options: the left and right options are locked open at 45 degrees outwards.
+
+SEARCH
+How: collect 5 small bomb items in a row, then an option item.
+Options: all the options aim at enemies and attack them automatically.
+
+ROLLING
+How: collect 5 medals in a row, then an option item.
+Options: the left and right options keep spinning.
+
+BACK
+How: collect 5 small shot items in a row, then an option item.
+Options: all the options face backwards.
+
+@ 31
+## SCORING
+
+This game gives you lots of ways to score. Learn when points are on offer and work out which moves lead to a high score. The other bonus tricks are covered in detail in the database from printed page 52 (page 53 here), so be sure to check that out too.
+
+## SCORE SOURCE 1: DESTROYING ENEMIES
+
+Every enemy in the game has a base score, which you get for destroying it. With a few exceptions, each base score comes in two versions, one for shots and one for bombs, and what you get depends on which kind of attack finished the enemy off (see printed page 52, page 53 here).
+
+## SCORE SOURCE 2: HIT POINTS
+
+You score points just for landing hits on enemies. Several hits at the same time are all counted properly.
+
+Your shots that vanish the moment they hit: 10 points per shot.
+Attacks that keep hitting, like piercing shots, Napalm, Burner, bombs and the Hadou Gun: 10 points every 2 frames (10 the moment it hits, then 10 more 2 frames later, and so on).
+
+## SCORE SOURCE 3: GRAZING
+
+You score points for grazing enemy bullets with your ship. Several bullets grazed at once are all counted properly.
+
+How it works: 10 points every 2 frames for each bullet you graze.
+
+## SCORE SOURCE 4: SCORE ITEMS
+
+MEDALS
+Medals appear when you trigger one of the bonus tricks hidden in the stages (see printed page 52, page 53 here), mostly when you destroy air enemies. They start at 100 points, and if you keep collecting them without missing any, they go up through 19 levels to a maximum of 10,000 points.
+
+Miss even one and they drop back to the start. But if at least one medal is still on screen, your chain carries on. The same goes for levelling up: the level only goes up if you collect every medal before the next one appears, so watch out.
+
+## WHICH ITEMS AIR ENEMIES DROP
+
+Air enemies drop items in the order below. Remember that a medal always comes after a small shot item, and they become much easier to collect.
+
+Small air enemies normally drop one item for every 5 destroyed. Only when you destroy them with a "normal bomb hit" does every single one drop an item. Four attacks count as a normal bomb hit: a normal bomb, the invincibility effect, the shockwave behind the Hadou Gun shot, and ramming with your ship (including while you're invincible after respawning).
+
+The order:
+(Small shot item -> medal -> small shot item -> medal -> machine gun) x 4
+-> small shot item -> medal -> small shot item -> medal
+-> large shot item -> back to the start.
+
+@ 32
+## MEDAL VALUES
+
+100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, then 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000 and finally 10,000 points.
+
+## ROSES
+
+Roses appear mainly when enemy bullets are cancelled by a bomb or by the shockwave behind the Hadou Gun shot. There are 4 kinds of rose, and each cancelled bullet becomes one Opal Rose. When two roses of the same kind (other than the Ruby Rose) touch, they merge into one rose of the next kind up, worth more points.
+
+Rose  Points
+Opal Rose  100
+Garnet Rose  200
+Sapphire Rose  400
+Ruby Rose  800
+
+## SCORE SOURCE 5: OTHER ITEMS
+
+Besides the score items (medals and roses), you also score when you pick up an item while that stat is already maxed out: your shot power (including the Special Power-Up), your bomb stock, or your options. With options, though, if you already have 3 and the new option item changes your setup, you get no points.
+
+Points for an item picked up at MAX:
+Item  Points
+Small shot item  100
+Large shot item  1000
+Small bomb item  500
+Large bomb item  5000
+Option item  10000
+
+@ 33
+## RANK
+
+Rank is the game's difficulty, and in this game it shifts all the time depending on how you play. It's a very important system for beating the game, so make sure you understand it. Here's what rank affects and what moves it.
+
+What rank changes (what happens as it goes up):
+- Durability of enemies and their parts (higher).
+- Time between enemy shots (shorter).
+- Angle of the stage 4 boss's burners (sharper).
+- Number of Rose Buds the stage 6 boss sends out at once (more).
+- Time between waves of small air enemies (shorter).
+- Speed at which items fall (faster).
+- Speed of the stage 5 boss's all-direction rockets (faster).
+
+What raises rank:
+- Time played.
+- Pressing the A button.
+- Firing shots.
+- Using bombs.
+- Firing the Hadou Gun.
+- Picking up items.
+- Getting in close to enemies so they can't fire.
+- Destroying the Rose Buds sent out by the stage 6 boss.
+
+What lowers rank:
+- Losing a life (the fewer lives you have left, the bigger the drop).
+
+## WHEN YOU LOSE A LIFE
+
+You lose a life when your ship's hitbox touches an enemy or an enemy bullet. You then drop one large shot item and all the options you had, as items. Your shot power goes down one level, and you come back with 20 more small bomb stock.
+
+If you have no lives left, then on top of what you normally drop, a set number of large shot items, large bomb items and option items (based on how many times you've continued) are released, and then the continue screen appears. After a continue, your shot power goes back to the start.
+
+Picture: when you lose a life, a blast spreads out from the centre of your ship and damages any enemy it touches. Players call it the "death bomber".
+
+## EXTRA LIVES
+
+You get an extra life when you reach certain scores or pick up a 1UP item. The 1UP item only appears if you do a certain thing in stage 4, so keep an eye out for it.
+
+Score extends: one extra life at 1,000,000 points, then another every 1,000,000 points (factory setting).
+
+How to make the 1UP item appear: on the stage 4 mid-boss (Kronenbourg), destroy the turret bases on both wing tips, left and right, then destroy the main body. (*2)
+
+*2: Using a bomb or losing a life along the way doesn't matter; as long as you meet the condition, the 1UP item appears.
+
+@ 34
+## IBARA: VIDEO COMMENTARY
+
+Here we explain what the players are doing in the main video. Use it alongside the captions and the audio commentary while you watch.
+
+(This article and the video's captions are based on interviews with the players.)
+
+## SCORING TECHNIQUES EXPLAINED
+
+Here are the key factors in scoring big in this game. For the 1P ship, the player chose typeC, for its fast movement and powerful piercing shot. For the 2P ship, the player stuck with the default typeA out of personal preference.
+
+## SUICIDING
+
+Broadly speaking, this game's finely tuned balance comes from three things working together: every-extend scoring, the rank system, and how much bombs matter for scoring. The technique that sums this up best is suiciding: throwing away lives on purpose.
+
+If you play it like most shooters and try not to die, the rank keeps climbing until the game becomes impossible. So you need to lower the rank yourself by deliberately throwing away lives. Each death also refills your bomb stock, so you can use the bombs to score, and the score earns you back the lives you threw away.
+
+The fewer lives you have, the more the rank drops when you suicide. And with lots of lives in stock the rank also climbs faster, so the basic rule is to never hold more than 2 spare lives. The death bomber that goes off when you die can easily destroy enemies and make you miss medals that pop out unexpectedly, so it's a good idea to plan where you'll suicide in advance. Right at the start of a stage, or during mid-boss and boss fights where no small air enemies appear, are the best places.
+
+## THE "NEAR-DEATH" TECHNIQUE
+
+"Near-death" is an advanced form of suiciding. Normally, if you die with no lives left, your ship releases its items and the continue screen appears. But if you earn an extend in that window, you can keep playing. Players call it "near-death" because it's as close as you can get to "game over = death".
+
+The items released then include a large bomb item, so you get one more large bomb stock back than with a normal suicide. It's easier to pull off if you set up your score beforehand, so that the extend comes from the Hadou Gun's hit points or from destroying an enemy.
+
+## USING BOMBS EFFICIENTLY
+
+As the fact that most enemies are worth more when bombed shows, you need bombs everywhere if you want a high score. But bombs are limited, so you have to use them with a plan. The trick is to save bombs by using the other things that count as a "normal bomb hit", like the invincibility effect and the shockwave behind the Hadou Gun shot.
+
+For example, the invincibility effect also goes off when you start aiming the Hadou Gun. So in a spot where you'd want to bomb, use that effect instead, and keep the aim up without firing: you've effectively gained a bomb. The shockwave behind the Hadou Gun shot also counts as a normal bomb hit, lasts a long time and cancels bullets, which makes it a very useful, safe way to score. It's mainly used where lots of small air enemies appear, or where the enemy attacks are fierce.
+
+@ 35
+## STAGE-BY-STAGE NOTES
+
+Here are the key points of each stage in the recorded video. Both the 1P and 2P runs got their stage patterns almost exactly right, so everything comes down to how much they score on the last boss.
+
+STAGE 1
+The key here is levelling up the medals, your main source of points. Right at the start, suicide on the first small air enemies, then lure the small air enemies together, and once enough of them have gathered, bomb them to cycle quickly through the item order. After that, collect the bomb items the tanks drop and spend them little by little on the small air enemies, cycling the items just like at the start to raise the medal level.
+
+For the tall breakable ground objects, sit over the lowest spot where a medal appears beforehand, then bomb and move up at the same moment: that raises the medal level by 3 steps. If your medals are worth 10,000 points by the time you reach the building that drops 16 medals when bombed, you're off to a good start.
+
+With the 1P ship, bombing the boss's centre cover head-on sometimes won't give you the high score. So wait until it comes off by itself, then go round and bomb it from above.
+
+STAGE 2
+For the second medium tank, fire the Hadou Gun beforehand so that its rear shockwave overlaps the tank's left side, and destroy only one side of the front turret. Then, with good timing, sit right over the main gun and bomb: along with a large bomb item and 4 medals, 10 more medals appear. Nobody knows why, but if you pattern its movement you'll get them almost every time. If you leave the third medium tank alone it will crush the tanks further ahead, so destroy it quickly before it disappears behind the terrain.
+
+For the boss, pick up at least one Burner during the stage so you can rack up hit points efficiently. Naturally, when you suicide, always collect the Burner again. With the 1P ship, also make sure to pick up at least one large shot item: if your shot power drops too far, you lose the piercing shot, which costs about 200,000 points of hit points. If the boss is about to escape on the time limit, don't forget to destroy its wheels with your shot.
+
+STAGE 3
+Because you'll use the near-death technique on the boss, it's important to hold your score back on purpose during the stage so you don't go over 9,000,000 points. As a guide, it's easiest if you reach the boss with 8,850,000 to 8,980,000 points. The mid-boss isn't worth much, so destroy it quickly and get the small air enemies' items cycling. Suicide and use the invincibility effect you get when picking up the items. After the mid-boss, several trains appear at once, so the 2P ship, without a piercing shot, tends to get pushed back. If all you could get from a suicide was a machine gun, raise your shot's fire rate to cope.
+
+STAGE 4
+In the first half, score by using bombs little by little; in the second half, save your bombs for the last boss. Scores in this stage vary a lot depending on whether you have bomb stock, and in the recorded video the 1P side scored below average here.
+
+STAGE 5
+The stage is almost all pattern, so unlike stage 4 the scores hardly vary. The gaps in the boss's spiral bullets in its second form get wider or narrower with the rank. When the gaps are narrow, the bottom right and bottom left of the screen are safe spots.
+
+STAGE 6
+During the stage, build up lives and bomb stock for the last boss. This also raises the rank, so more Rose Buds appear early in the boss fight, and that in turn means more points. Right at the start of the stage, bombing the axle of the flower clock's hands makes a huge number of small air enemies appear. It isn't done in the main video, but with the Hadou Gun you can score about 700,000 points here. The catch is that the rank shoots up, which makes the rest of the stage much harder.
+
+The true boss is the game's biggest scoring spot: with luck, you can score as much as 15,000,000 points on her. But your score depends heavily on how the boss moves and on which Rose Buds appear and how they move, so scoring high consistently is hard. Watch out especially for the breakable bullets fired by the white Rose Buds: at high rank they get tougher and push in even inside the Hadou Gun's rear shockwave. If all you want is to beat the last boss, two direct Hadou Gun hits will take her down easily.
+
+@ 36
+## IBARA KURO BLACK LABEL: GAME SYSTEM
+
+Ibara Kuro Black Label takes Ibara as its base and changes it in all sorts of ways. Here we go through the changes from Ibara, along with the new systems that were added. Some of the changes can't be seen on screen, so make sure you get to grips with them. Note: in this game too, one frame is 1/60 of a second.
+
+## BASIC CONTROLS
+
+This game uses two more buttons than the original: one stick and four buttons. Here's what they do.
+
+8-way stick: moves your ship.
+A button: fires your shot. Hold it for super-rapid fire; it also slows your ship down, and your options search out enemies automatically.
+B button: uses a bomb. When you have a large bomb in stock, a special input fires the Hadou Gun.
+C button: fires your shot in full auto.
+D button: switches to another of the options you have in stock.
+
+## YOUR SHIP
+
+The 1P ship from Ibara, Silister Similis, and the 2P ship, Dio Spirossi, perform exactly as they did in Ibara. What's new is a fighter select screen at the start of the game, where you can pick either ship freely. You can also customise your ship on that screen, without any special commands. Because of this, both ships are now coloured red on the 1P side and blue on the 2P side.
+
+Picture: you can now fly Dio Spirossi on the 1P side and Silister Similis on the 2P side. Pick whichever control panel suits you.
+
+@ 37
+## SHOTS
+
+There's no longer a special condition for the Special Power-Up: just keep collecting shot items and your shot powers up all the way to it. Also, while you aren't shooting, your ship now pulls in items within a certain range.
+
+## THE HADOU GUN
+
+The shockwave left along the Hadou Gun's path still cancels enemy bullets, but they no longer turn into roses. Instead, bullets cancelled by the tip of the Hadou Gun shot turn into medals. The Hadou Gun's impact rules have changed too: it now bursts on enemies with low durability as well, not just on tough ones.
+
+Picture: fire it where there are lots of enemy bullets and you can grab a huge number of medals. Only the tip of the shot does this, though, not the shockwave behind it.
+
+## OPTIONS
+
+Options now work differently: a single option item gives you all 3 options. Option items of a different kind go into your stock, and during play you can switch to any option in your stock whenever you like. Once you have collected every kind of option item, every small air enemy you destroy drops an item (as if the item order were always cycling at full speed). In the same way, enemies that drop a small bomb item when bombed always drop one, however they're destroyed.
+
+In this game the options no longer differ between the two ships, and the Special Formations are gone. By the way, the Gatling leans the same way you push the stick, and the Napalm leans the opposite way.
+
+## THE BARADISE SYSTEM
+
+(The name is a pun: "bara" means "rose", and the Japanese spelling also hides the word for "death".)
+
+When a bullet-cancel happens, through a bomb or by destroying certain enemies or breakable objects, every enemy bullet on screen turns into a rose (an Opal Rose), one rose per bullet. Each Opal Rose is worth 10 points, multiplied by a value based on the rank gauge and the XTC (see the next page) at the moment it appears. (Only the rank gauge's multiplier is shown on screen.)
+
+Roses are now collected automatically. As in Ibara, roses of the same kind still merge when they touch, but their points are added together as they merge, so the total you get doesn't change.
+
+Points for a rose:
+(rank gauge (1-300) + XTC / 2 (0-4999)) x the rose's points (one Opal Rose = 10 points per enemy bullet).
+The numbers in brackets are the real values; fractions are dropped.
+
+@ 47
+## STAGE MAP: STAGE 1, PORTTOWN
+
+"Let's begin with destruction."
+
+"The pride of Edelweiss: its factory district. Now it belongs to the iron men."
+
+This was once the proud heart of Edelweiss's remarkable growth: its steam machinery plants. The factories that used to bustle with people have, since the Rose Garden's invasion, become a cold, bloodless place where iron men do the work. This is where we start taking it back.
+
+Boss: Orange Meillandina.
+
+@ 48
+## STAGE MAP: STAGE 2, CANYON
+
+"A heart of stone and dust."
+
+(A pun: "ishi to hokori" means "stone and dust", but also "will and pride".)
+
+"A vital coal mine. Here too, the enemy's claws strike without mercy."
+
+Coal: the most important source of power there is, and this is where it's mined. The Rose Garden invades it without mercy. Do they really mean to wipe out humanity? This attack says it all. The shape of the enemy tells you: weapons of cruel blades.
+
+Boss: Gloire de Midi.
+
+@ 49
+## STAGE MAP: STAGE 3, VALLEY
+
+"Let's begin with destruction."
+
+"Strike the enemy force moving through the ravine. Its clawed feet exist only to crush everything."
+
+Countless claws rake the mountainside, leaving scars behind. On it goes, the Rose Garden's train. The Rose Garden wounds everything it touches, and shows no mercy. But back then, the Doctor used to smile. Every time I think of that smile, this left hand of mine aches.
+
+Boss: Hana Kasumi.
+
+@ 50
+## STAGE MAP: STAGE 4, SKY HIGH
+
+"Sink your blades into the open sky too."
+
+"A fleet of floating battleships deployed at high altitude. The air is piercingly cold."
+
+The Rose Garden's sharp-edged weapons suit this cold upper air well. There's something almost unbearably beautiful about their dully gleaming hulls. Is it because of how purely, how single-mindedly, they wish to "wipe out humanity"? Dr. Teresa, who once gave me this arm, was just as single-minded about helping people.
+
+Boss: Mount Shasta.
+
+@ 51
+## STAGE MAP: STAGE 5, CASTLE
+
+"Together with a family of steel."
+
+"Infiltrate the heart of the enemy. A town where iron men roam."
+
+Now an important Rose Garden stronghold. It was once a town steeped in history, where time passed peacefully. You can almost still hear the breathing of the people who came here. But all you hear now is the clatter of soulless iron men coming and going. She may have given up on people, but the Doctor took the wrong road. Then guiding her back is how we repay her. For the Doctor we care about...
+
+Boss: French Lace.
+
+@ 52
+## STAGE MAP: STAGE 6, GARDEN
+
+"I am made of roses."
+
+"The rose garden... Roses red as blood glow, as if beckoning."
+
+...Yes. The Doctor loved roses. One look at this place tells you how serious, how single-minded, she is about her invasion and her wish to turn the Earth into a rose garden. Why are the roses here such a poisonous red? Red, so red, as if they bloomed by drinking people's blood.
+
+Boss: Dr. Teresa Rose.
+
+@ 53
+## DATABASE: STAGE 1
+
+Stage 1 boss: Orange Meillandina
+
+No.  Part                         Shot     Bomb   Hard  Item
+ 1   Main body                  100000   100000   150   -
+ 2   Centre cover                 5000    50000    15   -
+ 3   Wing armour                  1000     1000    10   -
+ 4   Propeller base               1000     1000    10   -
+ 5   Propeller                    1000     1000    10   -
+ 6   Destructible bullet turret   1000     1000    10   -
+ 7   Wing armour (inner)          1000     1000    13   -
+ 8   Wing armour (middle)         1000     1000    11   -
+ 9   Wing armour (outer)          1000     1000     9   -
+10   Wing 4-way turret cover     50000    50000    20   -
+11   Turret                       5000     5000    15   -
+12   Small turret                 3000     3000    12   -
+13   Wing rapid-fire turret      20000    20000    20   Special
+14   Wing 4-way turret           30000    20000    20   Special
+15   Gatling turret              50000     5000    30   Special
+
+Notes: 2 and 3 fall off after a while, or once the main body has taken enough damage. 3, 7, 8 and 9 break apart in 7 stages. 10 always gives the 5-way option. 13 and 15 always give the Gatling option.
+
+## HOW TO READ THE TABLES
+
+1 Name: the name of the enemy or part. 2 Shot: the score for destroying it with shots. 3 Bomb: the score for destroying it with a bomb. 4 Hard: its base durability. 5 Item: what kind of item it drops. 6 Notes.
+
+Base durability is how tough the enemy is at heart: low numbers are soft, high numbers are hard. Durability rises and falls with the rank, so only the base value is listed.
+
+Items come in five types:
+Air A: for every 5 destroyed, one item from the item table appears.
+Air B: always drops an item from the item table, however it is destroyed.
+Ground: drops a small bomb item.
+Special: the item is fixed, or it changes.
+- : drops nothing.
+
+Example, Building (small): 1 main body, 2 shot 500, 3 bomb 5000, 4 hard 2, 5 item -. 6 Notes: some of them drop 3 medals when destroyed by a bomb.
+
+@ 38
+## XTC
+
+XTC stands for "eXtreme Terror Count". While you have options and hold the A button, grazing enemy bullets raises the XTC shown above your ship, up to a maximum of 9999. The XTC fades away by itself if you go a while without grazing, and it is also wiped out when you use a bomb or start aiming the Hadou Gun. The range you can graze from grows with the rank gauge: the higher the rank, the wider it gets.
+
+Picture: the field shown around your ship, in the same colour as the rank gauge, is your grazing range.
+
+## BULLET CANCELLING
+
+A bullet-cancel is when every enemy bullet on screen instantly turns into a rose: it happens when you destroy certain enemies, or when a mid-boss or boss changes form.
+
+Enemies that cancel bullets:
+- Every stage's mid-boss and boss (including when they change form).
+- The large buildings (stage 1).
+- The medium tanks (stage 2).
+
+Picture: trigger a bullet-cancel where there are lots of enemy bullets while your rank gauge and XTC are high, and you can score a huge amount.
+
+## RANK
+
+A rank gauge has been added at the top of the screen, so you can see how the rank changes at any time while you play. Rank moves around much more actively than in Ibara; picking up high-value medals in particular makes it shoot up. Besides losing a life, you can now also lower the rank by collecting roses.
+
+## WHEN YOU LOSE A LIFE
+
+Because options work differently now, when you lose a life all the options in your stock are released, and the option you had equipped disappears. When you respawn, your bomb stock refill has changed from 20 small stock to 1 large stock. In the original, released items that reached the edge of the screen flew straight off it; in this game they bounce back.
+
+## EXTRA LIVES
+
+Extends are still every-extend, by score, but the interval has changed from every 1,000,000 points to every 10,000,000 points.
+
+@ 39
+## IBARA KURO BLACK LABEL: VIDEO COMMENTARY
+
+Here we explain what the player is doing in the Ibara Kuro Black Label run included in the outtakes. Use it as a guide while you watch this one too.
+
+(This article and the video's captions are based on interviews with the player.)
+
+## SCORING TECHNIQUES EXPLAINED
+
+Here are the techniques the player uses to score in this game. With the system changes, the way it's played is completely different from Ibara. To aim for a high score, you need to learn new scoring techniques unique to Ibara Kuro Black Label.
+
+## THE SHIP USED
+
+The recorded run uses Dio Spirossi typeD. Compared to Silister Similis, Dio Spirossi pulls in items from a wider range when it isn't shooting, and its slow speed makes dodging easier. With typeD, the bomb covers a wide area even with just one small bomb stock (Dio Spirossi's is especially huge), which suits scoring with roses.
+
+However, when you make roses with a bomb, only the rank gauge multiplier applies, so this method doesn't actually score that much. Given the differences in shots and ship speed, there's every chance another type could score more, and there's still plenty left to research.
+
+## THE BARADISE SYSTEM (SCORING WITH ROSES)
+
+When you collect roses, their points are multiplied by the rank gauge and the XTC. The XTC multiplier in particular comes in units of 1000, so with both the rank gauge and the XTC maxed out, collecting a lot of roses can earn you as much as 13,000,000 points.
+
+But when you turn bullets into roses with a bomb, the XTC is wiped out the moment you bomb, so only the rank gauge multiplier applies. That makes the roses from the bullet-cancels that happen when you destroy a boss (including when it changes form) the main source of points.
+
+When two roses of the same kind touch, they merge into one rose of the next kind up. Its value doubles, so the total you get when you collect them doesn't change.
+
+## GRAZING POINTS
+
+In Black Label, your grazing range grows as the rank gauge rises. Grazing points go up in proportion to the number of enemy bullets inside your grazing range, so depending on the situation, even a light graze can be worth tens of thousands of points. On top of that, the higher the rank gauge, the more enemy bullets there are, so keeping the rank gauge at MAX naturally leads to a high score. Specifically, raising the XTC by 1000 with the rank gauge at MAX is worth about 450,000 points. By the way, even with the rank gauge at zero, you still have a small grazing range.
+
+Picture: the XTC looks like it should affect grazing points, but it actually has nothing to do with them. Even with the XTC at 9999, you score the same.
+
+@ 40
+## THE XTC
+
+The XTC is wiped out in three cases: when you use a bomb, when you start aiming the Hadou Gun, and when you fail to graze within a certain time. The first two trigger the invincibility effect, and at that instant the XTC hasn't been wiped yet. So if the invincibility effect destroys an enemy and causes a bullet-cancel, the roses that appear still get the XTC multiplier.
+
+Firing the Hadou Gun doesn't wipe the XTC either, so if you start aiming the Hadou Gun ahead of time, you can use it once as an emergency escape. As for the third case, the XTC lasts about 3.5 seconds from one graze to the next. Collecting roses or losing a life doesn't wipe it, so as long as you graze the next bullet quickly, the XTC carries on.
+
+When you want to raise the XTC without doing much damage, such as in a boss fight, let go of the A button just before your options' attack hits the enemy, then press it again, over and over. And when the enemy's attack isn't good for grazing, it's also important to make good use of the XTC's grace period, holding back your damage on the boss while you wait for an attack you can graze.
+
+Pictures: even if you lose a life, the XTC... can be kept going, as long as you quickly pick your options back up and graze.
+
+## SCORING WITH MEDALS
+
+Medals count for less of your score than in Ibara, but they're still an important source of points, so collect them carefully and don't miss any. Don't forget either that high-value medals make the rank gauge jump up. And since your ship pulls in nearby items while it isn't shooting, they're far easier to collect than in Ibara.
+
+On top of that, every enemy bullet hit by the tip of the Hadou Gun shot turns into a medal, so firing the Hadou Gun where enemy bullets line up vertically produces a huge number of medals. And once you've collected every kind of option, every small air enemy you destroy drops an item, as if the item order were always cycling at full speed. Huge numbers of options and shot items appear along with the medals, so completing the set early becomes a major source of points. The earliest you can complete the options is by picking up the Homing dropped by the stage 3 boss.
+
+## ENEMY BULLETS
+
+In Ibara, enemy bullets had hitboxes almost exactly the size of their graphics, but in this game the hitboxes are much smaller. Bullet patterns that look impossible at first are often surprisingly easy to dodge. Different kinds of bullet also differ in how well they graze and how well they convert into score items.
+
+LARGE NEEDLE BULLETS
+A large needle bullet is made of 3 hitboxes, so its hitbox is almost the same as what you see. It grazes well, but it only turns into one rose or medal, so it converts poorly into score items.
+
+THE LONG WHITE STICK-LIKE MISSILES OF THE STAGE 4 AND STAGE 5 BOSSES
+Made of 4 hitboxes, even more than the large needle bullets. They also graze well, but convert poorly into score items.
+
+NEEDLE BULLETS THAT LOOK LIKE A PAIR
+The bullets fired by the small enemies right at the start of stage 1, and by the bosses' rotating turrets, look like two bullets, but they actually have only one hitbox. That's why they don't graze or convert as well as they look like they should.
+
+BREAKABLE BULLETS
+Breakable bullets can't be grazed, and can't be turned into score items.
+
+@ 41
+## STAGE-BY-STAGE NOTES
+
+Here are the key points of the recorded run. The scoring patterns haven't been fully worked out yet, and the player makes a big mistake in stage 3.
+
+STAGE 1
+First, collect medals while raising their level, and push the rank gauge up to MAX. Destroy the first small air enemies with the invincibility effect you get when you start aiming the Hadou Gun. Next, draw the enemies in and fire the Hadou Gun where their bullets line up vertically. Move forward at a distance where you can grab the medals straight away without stopping the enemies from firing, and raise the medal level. Ideally, get the rank gauge to MAX by the breakable ground object that drops 3 medals. Picking up small bomb items also raises the rank gauge a little.
+
+The breakable ground object that drops 16 medals cancels bullets, so raise the XTC as far as it goes, let the enemy bullets pile up, then destroy it to turn them into roses and score. Start grazing from the top left of the screen, and if you're about to miss medals while you graze, put the grazing first. After that, be sure to pick up a Rocket during the stage, score with roses on the stage's last breakable ground object too, then graze the small air enemies' attacks to carry the XTC into the boss.
+
+On the boss, the spinning spread shots fired by the 4 medium turrets in the middle of its body are the best attack for scoring with roses. Raise the XTC without destroying those turrets. If you let the centre cover escape on the time limit, the boss's attacks change at the same moment every time, which gives you a guide for when to destroy it. The medium turrets attack at random, but ideally destroy them while two of them are firing the spinning spread. And if the Gatling turret has started up, it's hard to damage the main body, so use the Rocket.
+
+STAGE 2
+Destroy a tank with a normal bomb hit and it drops 10 medals; sit on top of it and bomb, and your medal level goes up by 10 steps. Get the large bomb item from the medium tank and earn medals with the Hadou Gun. Use any spare bomb stock to turn the surrounding bullets into roses while destroying the enemies at the same time. The third medium tank cancels bullets, and this section has lots of attacks that are good for grazing, so raise the XTC and score with roses. First destroy both burner turrets and let the enemies fire their blue spread bullets. Then wait for the medium tank's second set of attacks before destroying it.
+
+On the boss, score with roses in its second, third and fourth forms. If you destroy its first form while the tank part is in the middle of the field, then when you destroy the second form, the third form's first attack fits entirely on screen. In the second form, if you haven't destroyed the wing parts, the top left or top right of the screen is almost completely safe. In the third form, the triangle bullets are packed even more densely than they look, so they graze very well.
+
+The XTC isn't wiped when you collect roses, and the fourth form starts firing soon after it changes form, so you can carry the XTC over from the third form to the fourth. The turrets sticking out on the left and right of the fourth form are the first to fire pink needle bullets, so graze those to keep the XTC going.
+
+Picture: an alternative pattern that uses the Hadou Gun to carry the XTC from the third form to the fourth is included in the outtake techniques.
+
+STAGE 3
+During the stage, earning medals with the Hadou Gun is the main thing. Items like medals and enemy bullets have a limit on how many can be on screen at once, and past a certain number no more appear. When you earn medals with the Hadou Gun, move forward right behind the tip of the shot after firing and grab the medals at once, so you lose as few as possible. Use 7 Hadou Gun shots in all, and keep one large bomb stock for stage 4.
+
+On the boss, score with roses in its first form. (continued on the next page)
+
+@ 42
+## STAGE-BY-STAGE NOTES (CONTINUED)
+
+STAGE 3 (continued)
+When raising the XTC, make good use of the fact that attacking the clawed wing parts does no damage. You destroy the first form as the second form starts up, but if the boss comes down in a bad spot just before that, it can ram you and cost you a life.
+
+STAGE 4
+During the stage, scoring grazing points is the main thing. Right after the mid-boss appears, destroy one of its wing-tip parts with the invincibility effect you get when you start aiming the Hadou Gun. Move straight to the other side and fire the Hadou Gun, let its spiral bullets go past, and destroy the other wing-tip part with your options. Then raise the XTC and destroy the mid-boss when it's furthest away. Using the invincibility effect from aiming the Hadou Gun makes this a sure thing. After the mid-boss you can't carry the XTC from the stage into the boss, so there's no need at all to force it.
+
+In the boss fight, the key is whether you can keep the XTC going during the boss's ramming attack in its second form. In the second form it charges straight at your position, so if you move the wrong way you can run out of places to go, or the bullet ports end up off screen and you can't keep the XTC going. When the burner attack starts, if there's plenty of room to escape on your side, escape over the wing on your side; if not, escape over the wing on the opposite side. Be careful: depending on how much health the boss has left, the first and second forms can change form earlier than usual. Destroy the third form when it rams you after its blue burner attack, and score with roses.
+
+Picture: get as close to the boss as you can when the burner attack starts. That gives you more room to move, which makes it easier to keep the XTC going.
+
+STAGE 5
+Use the Hadou Gun at the start of the stage to collect medals, raise the rank gauge, and score grazing points off the large air enemies' attacks. Fire 2 Hadou Gun shots at the 3 medium tanks: you use up 2 large bomb stock and collect 3, so you gain one. After that, build up bomb stock for stage 6. Starting to aim the Hadou Gun uses up a large bomb stock, so keep the aim up without firing: this technique lets you hold one more large stock than normal.
+
+In the boss fight, first use 2 Hadou Gun shots in the first form to destroy all the tentacle turrets on the left and right. Then, until it changes form on the time limit, graze without hitting the boss's body: save the boss's health in the first form by not attacking, so you can graze it in the second form. In the second form, use the safe spots to graze through its pattern 6 times, and score with roses.
+
+STAGE 6
+You can carry the XTC from the start of the stage all the way to the mid-boss and score with roses, but it's very difficult. Also, once you destroy the mid-boss's parts it fires fewer bullets and a high score is out of reach, so it isn't done in the recorded run. Destroy the stone statues with a normal bomb hit, and the options you don't have in stock appear one by one, starting from the left of the option display.
+
+Against the true boss, it's best if you can dodge everything, but once the yellow Rose Buds appear it gets tough. Still, the XTC isn't wiped when you lose a life, so if you grab your options right after respawning and graze a bullet, you can keep it going. Use up all your lives to raise the XTC and the rank, then destroy her when there are lots of enemy bullets. When you destroy her, avoid the moments when white Rose Buds are out (breakable bullets don't turn into roses) or when the Rose Buds are being swapped (there are few enemy bullets).
+
+Picture: ideally you'd suicide as in Ibara, score with the Hadou Gun, then raise the XTC and destroy her...
+
+@ 43
+## INTERVIEW: SHASTA ROSE (SPECIAL INTERVIEW)
+
+We talked to Maiko Mori of Cave, aka Shasta Rose, who recorded the voice-over for the outtake footage of "THE LUNATIC: Ibara". Behind-the-scenes stories from the voice recording and more: a must-read for fans!!
+
+INH: We heard you work at Cave. What do you usually do there?
+
+Mori: I'm in the administration department, so my job has nothing at all to do with making games (laughs). Office work, basically: payroll, keeping track of staff attendance, that sort of thing.
+
+INH: Are the other characters voiced by women at Cave too?
+
+Mori: That's right. Oh, am I allowed to say this (laughs)!? The girl who plays Kasumi is in my department, and the other characters are women from the development department.
+
+INH: Do you all get along as well as the Rose sisters in the game?
+
+Mori: We do! Everyone at our company gets along. It's not as if Cave has that many women anyway. If I had to pick one, then like I said, the girl who plays Kasumi is in my department, so she's the one I'm closest to.
+
+INH: So Kasumi and Shasta are especially close (laughs). Next, how did you end up voicing Shasta?
+
+Mori: Mr. Wakabayashi from development asked me. "Give it a try," he said (laughs).
+
+INH: Were you chosen in some kind of in-house audition?
+
+Mori: The development team cast us beforehand, based on how our normal speaking voices sounded. Then, when we actually tried it out... (The sentence breaks off here in the book.)
+
+INH: I see. So naturally, this was your first time doing voice work?
+
+Mori: Yes, of course it was my first time (laughs). To be honest, I was worried whether someone like me would really be up to it.
+
+INH: Was there anything you paid attention to when playing Shasta?
+
+Mori: The intonation of the lines. When we recorded Ibara, I didn't know how far I could let loose, and I was pretty bad, wasn't I!? I'm so sorry (laughs)!!
+
+INH: And you play Shasta again in the sequel, "Pink Sweets: Ibara Sorekara"?
+
+Mori: Yes, that's right. By the time we recorded Pink Sweets I had a better idea of what to do, so I could go full energy right from the start (laughs).
+
+INH: So you've improved enough to look at your own work objectively.
+
+Mori: Yes (laughs). Um... or have I (laughs)??
+
+INH: Then recording Ibara, your voice-acting debut, must have been quite a struggle?
+
+Mori: It was. Mr. Wakabayashi kept sending me back for retakes (laughs). I basically started recording after my own work was done, so when we started in the evening and kept going late into the night, I'd gradually get weirdly hyper (laughs).
+
+@ 44
+## INTERVIEW: SHASTA ROSE (CONTINUED)
+
+INH: So you can't get a good take unless you throw away your inhibitions? (laughs)
+
+Mori: Yeah. If I'd been going "this is so embarrassing!", I could never have made those sounds (laughs). Towards the end, I was even asking to re-record lines I didn't like when I listened back.
+
+INH: Got it (laughs). Next: do you like Shasta as a character?
+
+Mori: I love her. When they first showed me the character art, I was even telling the other girls, "This one (Shasta) is the cutest!" Back then I never dreamed I'd be voicing her, so when Mr. Wakabayashi told me, "You're Shasta," I was happy, but I also thought, "Is someone like me really OK for this?"
+
+INH: Is Shasta's personality close to your own?
+
+Mori: Hmm, maybe (laughs). I think we're alike in being pretty high-energy (laughs).
+
+INH: Ah, you're certainly full of life, just like Shasta.
+
+Mori: Yes... (laughs).
+
+INH: Would you like to keep doing this kind of work, voice acting?
+
+Mori: It's completely different from my usual job, so, well (laughs)... But if I get another offer, I'll do it!! Even if it's only game characters, voice acting is really hard... It was a great experience.
+
+INH: Understood. Next question: do you play shooting games yourself?
+
+Mori: Ah... about that... Until I joined Cave, I'd hardly ever played a shooter. I'm sorry (laughs)!! But these days I sometimes play on the test cabinets at the office! After work I get so into it that I nearly miss the last train home (laughs). And when I just can't get past something, I play in invincible mode (laughs).
+
+INH: Fair enough (laughs). Finally, a message for all the Cave shooter fans, please.
+
+Mori: I also play Shasta in the new game in arcades right now, "Pink Sweets: Ibara Sorekara", so please play it and listen out for my voice!
+
+INH: Thank you so much for taking the time to talk with us today.
+
+Box: Ms. Mori was every bit as full of energy as Shasta in the game (and a beauty, too!!). At the DVD voice recording she breezed through the (very nerdy) lines our staff had written, and everyone there was deeply grateful. As mentioned in the interview, you can also hear Ms. Mori's lovely voice in "Pink Sweets: Ibara Sorekara"!! At character select, pick Shasta without a second thought!!
+
+Picture caption: "You can do this, right?"
+
+@ 45
+## BUNDLED SOUNDTRACK CD: ARRANGER'S LINER NOTES
+
+(Honorifics omitted; listed in CD track order.)
+
+TATSUYA UEMURA
+
+It's been over two years since I left Cave, and I never imagined I'd get to be involved like this. On top of that, Ibara was made by Mr. Yagawa, of Battle Garegga fame. I've worked with him before, and once again I feel the very small, very deep, very passionate ties that run through the shooting game world.
+
+To be honest, when I was asked to arrange a piece from Ibara, I was really nervous. I'd been away from game music and music production for about ten years, so I wondered, "What on earth can I do now?" But at the same time, part of me knew I wanted to do it again. I agonised over it, but once they played me Shinji Hosoe's original, "Show Time", my mind was made up. "This is totally my kind of thing!"
+
+My music skills are old and clumsy, so to put my own stamp on it I figured, "It's got to be guitar." I opened up the guitar case that had stayed shut, my passion sealed inside, ever since we recorded the "Dogyuun" CD 13 years ago. Luckily, no mould had grown.
+
+But counting from my band days, I'd barely touched a guitar in nearly a quarter of a century, so of course I couldn't just pick it up and play. I also struggled to make sense of the manual for the new PC recording software, and my big plan of "All right! Time to rock out like the old days!" fell apart pretty quickly. The arrangement ended up very short. Still, I think it came out as a dark track, very much my style.
+
+When it was done, I played it for a professional guitarist I know, who tore it to shreds: "The tuning's awful, the chords are clashing everywhere, this is something else!" It turns out that after the "Dogyuun" recording, I'd left the strings on, passion and all, for 13 years and played on them as they were. Strings that stretched out go completely out of tune depending on where you fret them. I didn't even know that. What a fake guitarist I am (sob).
+
+Last of all, my deepest thanks to everyone at INH, who let me pick my track first, including the opening theme, my favourite and the tastiest one of all; to Mr. Sekikawa, who has supported me for so many years; and to nekomata, who helped me make this. Thank you very much.
+
+Best known for: Kyukyoku Tiger, Out Zone, Dogyuun, Hellfire.
+
+WASI303
+
+Dragon Spirit's de-de-de-de-de-de-de-de, byoooooong, da-ra-da-da-da-da~
+
+That byoooooong (a sweep) gave me culture shock in primary school. In high school I played Fighter & Attacker to death, the game where the debug team supposedly reported the music as a bug, going "Wow, this is so new! It's so underground!" At university I went crazy over the rotten Ridge Racer riffs that go "ii-chui-iwai" (that's how it sounds, lol), feeding in 200 yen after 200 yen (the DX cabinet was my favourite) just to spin around backwards (I repeated a year once). And then there's the game I played endlessly at work, telling everyone over and over, "This is the kind of game I wanted to make!"
+
+Hello, everyone.
+
+@ 46
+## BUNDLED SOUNDTRACK CD: ARRANGER'S LINER NOTES (CONTINUED)
+
+WASI303 (continued)
+Thanks to the kindness of INH, this is my second time at bat. I'm WASi303.
+
+Mega-shishou has had a huge influence on me in every era. Getting to remix one of his tracks makes me so happy I want to fly off over the rainbow. Of Ibara's music, the one that hit me hardest was "Bonds of Steel", but its own arrangement is already so polished that rebuilding it was a real struggle. I put a lot of my own ideas into this remix, and I'd be grateful if you all enjoy it.
+
+("Mega-shishou", "Master Mega", is Shinji Hosoe's nickname.)
+
+Best known for: Psyvariar, Psyvariar 2.
+
+HYAKUTARO TSUKUMO
+
+It's Ibara. It's CAVE. It's bullet hell. Apparently they're going to make things clean for us. And it's a Hosoe track. To me, Mr. Hosoe is a god: back in my school days I got hooked on his music for a certain company N's ride-on helicopter shooter, and it got me into all kinds of trouble. Anyway, one of the tracks was in 12/8 time, so I arranged that one. Add some chorus, add some drums, beef up the orchestral parts, have Namihei go wild on guitar...
+
+Right! Done! ...Wait, isn't this just Thund- (shot dead).
+
+Best known for: Thunder Force V, Hyper Duel, Blast Wind.
+
+A'
+
+This time I set out to make an arrangement that sounds like Studio A'. Enjoy a fiery rock ballad, with guitar played by Namihei.
+
+NAMIHEI
+
+It's quite different in mood from the original, more of a rock ballad, but I think that makes it an arrangement you can feel both the intensity and the sadness in. Enjoy that side of it.
+
+Best known for: Lost Technology, Broken Thunder.
+
+WEAPON SELECT
+
+The first track of "Ibara REMIX TRACKS" is the music from the fighter select screen of the arcade version of Ibara Kuro Black Label (the board's original sound). It's the only new piece of music in Ibara Kuro Black Label (the rest are the same as in Ibara), and this is its first release on CD. Enjoy this rare recording to the full.
+
+Note: this recording was taken straight from the board, so it is in mono. Please bear that in mind as you enjoy it.
+
+IBARA REMIX TRACKS: PRODUCTION
+Shigeru Nagasaki (Factory Noise & AG management)
+Kengo Nishimi (recording and mixing)
+nekomata (sound data for the arrangements)
+Club Sega Shinjuku Nishiguchi (help recording the board's sound)

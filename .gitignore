@@ -330,6 +330,7 @@
 !/host/xsdk/ibara360/source/zones.c
 !/host/xsdk/ibara360/source/zones.h
 !/tools/book/mkbook.py
+!/tools/book/ibarabook_en.txt
 
 # test 167: Kuro BL NO NAME stream (gen/ibarablk/noname.pcm is made by mknoname.py from your own copy of the remix track; not in git)
 !/host/xsdk/ibara360/source/noname_pcm.S

@@ -30,7 +30,8 @@
 #define BK_HW 640            /* a half page's pixels (the H entries, test 139 F3) */
 #define BK_HH 957            /* half a page's height (H entries, and T/B entries) */
 #define BK_MAXP 1000         /* page numbers 1 .. 999 */
-#define BK_TXT_W 576         /* the bottom line's texture: 47 characters at 2 x 6 pixels = 564 wide, 14 high */
+#define BK_TXT_W 768         /* the bottom line's texture: 47 characters at 2 x 6 pixels = 564 wide, 14 high; test 174: 768, the line
+                              * with "X ENGLISH" is 59 characters = 708 wide */
 #define BK_TXT_H 32          /* test 139: 32 px high like other readable text textures (16 garbled the bottom line) */
 #define BK_MSG_W 512         /* LOADING and the failure: 3 x 6 pixels a character, 21 high */
 #define BK_MSG_H 32
@@ -74,6 +75,7 @@ static volatile int bk_full_pg;          /* the full texture holds this page (0 
 static volatile int bk_full_fail;        /* this page did not decode (0 none) */
 static volatile int bk_half_pg[2];       /* bk_half[k] holds this page (0 none); k 0 = left, 1 = right */
 static volatile int bk_half_fail[2];     /* this page did not decode (0 none) */
+static volatile int bk_vr;               /* test 174: the English view (book_set_view_rect): one page, no spread, no zoom */
 
 /* game thread only */
 static int bk_made;             /* the textures exist */
@@ -85,6 +87,8 @@ static char bk_txt_s[64];       /* the line the bottom texture was baked for */
 static int bk_txt_w;            /* the bottom line's width in texture pixels (for uv) */
 static int bk_fail_key;         /* the page the failure text was baked for (-1 none) */
 static int bk_fail_w;           /* the failure text's width in texture pixels (for uv) */
+static float bk_vr_x0, bk_vr_y0, bk_vr_x1, bk_vr_y1; /* test 174: the English view's rectangle (book_set_view_rect) */
+static int bk_en_hint;           /* test 174: the bottom line offers "X ENGLISH" (book_set_en_hint) */
 
 /* decoder only: the read-ahead of the next spread (ARGB, one per half page) and its bookkeeping */
 static uint32_t *ra_argb[2];
@@ -369,12 +373,29 @@ static int bk_make(void)
 	return 0;
 }
 
+/* test 174: the English view turned off (book_set_view_rect(0), or the book opened again: it always opens in the normal
+ * view): book_cur goes back to the spread that holds the view's page (TATE, one page: the page itself) */
+static void bk_view_off(void)
+{
+	if (!bk_vr)
+		return;
+	bk_vr = 0;
+	if (bk_spread)
+		bk_cur = bk_spread_of(bk_cur) ? 2 * bk_spread_of(bk_cur) : 1;
+	bk_zoom = 0;
+	bk_side = 0;
+	bk_px = bk_py = 0;
+	bk_top = 1;
+	bk_stick_latch = 0;
+}
+
 void book_open(void)
 {
 	if (bk_st <= 0 || bk_open)
 		return;
 	if (bk_make())
 		return;
+	bk_view_off(); /* test 174 */
 	bk_zoom = 0;
 	bk_side = 0;
 	bk_px = bk_py = 0;
@@ -422,6 +443,60 @@ void book_set_rotation(int rot)
 	bk_px = bk_py = 0;
 	bk_top = 1;
 	bk_stick_latch = 0;
+}
+
+/* test 174: the page the book shows: the English view's page (bk_cur), or in a spread the spread's left page, the right
+ * one when the left is empty (the cover) */
+int book_page(void)
+{
+	int l, r;
+
+	if (bk_vr || !bk_spread)
+		return bk_cur;
+	bk_pages_of(bk_spread_of(bk_cur), &l, &r);
+	return l ? l : r;
+}
+
+/* test 174: the English view (book.h): turning it on keeps the page (book_page()) and resets the zoom; a new rectangle
+ * while it is on only moves the view. Turning it off: bk_view_off. */
+void book_set_view_rect(int on, float x0, float y0, float x1, float y1)
+{
+	if (!on) {
+		bk_view_off();
+		return;
+	}
+	if (!bk_vr) {
+		bk_cur = book_page();
+		bk_vr = 1;
+		bk_zoom = 0;
+		bk_side = 0;
+		bk_px = bk_py = 0;
+		bk_top = 1;
+		bk_stick_latch = 0;
+	}
+	bk_vr_x0 = x0;
+	bk_vr_y0 = y0;
+	bk_vr_x1 = x1;
+	bk_vr_y1 = y1;
+}
+
+/* test 174: one page back or forward (book.h), the same wrap as LB/RB on a single page: page 1 <-> the last page */
+void book_step_page(int d)
+{
+	if (bk_st <= 0 || bk_n < 1)
+		return;
+	bk_cur = (bk_cur - 1 + (d < 0 ? -1 : 1) + bk_n) % bk_n + 1;
+	bk_zoom = 0;
+	bk_side = 0;
+	bk_px = bk_py = 0;
+	bk_top = 1;
+	bk_stick_latch = 0;
+}
+
+/* test 174: the bottom line's "X ENGLISH" (book.h) */
+void book_set_en_hint(int on)
+{
+	bk_en_hint = on ? 1 : 0;
 }
 
 /* the page turn: a spread (LB -1, RB +1; wraps: cover after the last spread, the last after the cover) or a page */
@@ -694,7 +769,7 @@ int book_file_job(void)
 
 	if (!bk_open || !bk_made)
 		return 0;
-	if (bk_zoom || !bk_spread) { /* zoomed, or one page: the full texture */
+	if (bk_vr || bk_zoom || !bk_spread) { /* test 174: the English view is one page too; zoomed, or one page: the full texture */
 		p = bk_zoom ? bk_zoom_page() : bk_cur;
 		if (p == bk_full_pg || p == bk_full_fail)
 			return 0;
@@ -889,6 +964,35 @@ static void bk_message(book_quad_fn quad, float cx, float ph, float kt, float pa
 	}
 }
 
+/* test 174: the English view (book_set_view_rect): the page at FIT inside the rectangle (the page's aspect, centred), no zoom
+ * and no line; LOADING or the failure at the rectangle's centre. quad, par and kt as book_draw's (logical space). */
+static void bk_draw_view(book_quad_fn quad, float par, float kt)
+{
+	const float aspect = (float)BK_W / (float)BK_H;
+	const float rw = bk_vr_x1 - bk_vr_x0, rh = bk_vr_y1 - bk_vr_y0;
+	float pw, phs;
+
+	if (rw <= 0 || rh <= 0)
+		return;
+	pw = rh * aspect / par; /* the page's width at FIT: the rectangle's height, or its width when that is narrower */
+	if (pw > rw)
+		pw = rw;
+	phs = pw * par / aspect;
+	if (bk_full_pg == bk_cur && !bk_busy) {
+		const float x0 = bk_vr_x0 + (rw - pw) / 2;
+		const float y0 = bk_vr_y0 + (rh - phs) / 2;
+		const float uv[4][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
+
+		bk_idle = 0;
+		quad(&bk_tex, x0, y0, x0 + pw, y0 + phs, uv);
+	} else {
+		/* bk_message centres at ph / 2: ph = y0 + y1 puts it at the rectangle's centre */
+		if (bk_idle < 1000)
+			bk_idle++;
+		bk_message(quad, bk_vr_x0 + rw / 2, bk_vr_y0 + bk_vr_y1, kt, par, bk_full_fail == bk_cur ? bk_cur : 0);
+	}
+}
+
 void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 {
 	const int rot = bk_rot; /* test 147 */
@@ -916,6 +1020,10 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 	ph = (float)fb_h - strip;   /* the page area's height on screen */
 	cx = fw / 2;                /* the centre line of the page / the spread */
 	aspect = (float)BK_W / (float)BK_H;
+	if (bk_vr) { /* test 174: the English view: one page in its rectangle, no line at the bottom */
+		bk_draw_view(dq, par, kt);
+		return;
+	}
 	if (bk_zoom || !bk_spread || rot) { /* one page (FIT, or the zoom's page); test 147: always one page when rotated */
 		page = bk_zoom ? bk_zoom_page() : bk_cur;
 		ready = bk_full_pg == page && !bk_busy;
@@ -997,19 +1105,26 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 
 		bk_pages_of(bk_spread_of(bk_cur), &ol, &orp);
 		if (page == ol && orp != 0) /* test 145: the zoomed page is the spread's left page: the other page is the right one */
-			snprintf(s, sizeof(s), "PAGE %d / %d  RIGHT = PAGE %d  A ZOOM  B BACK", page, bk_n, orp);
+			snprintf(s, sizeof(s), "PAGE %d / %d  RIGHT = PAGE %d  A ZOOM  %sB BACK", page, bk_n, orp,
+				         bk_en_hint ? "X ENGLISH  " : "");
 		else if (page == orp && ol != 0) /* test 145: the zoomed page is the spread's right page: the other page is the left one */
-			snprintf(s, sizeof(s), "PAGE %d / %d  LEFT = PAGE %d  A ZOOM  B BACK", page, bk_n, ol);
+			snprintf(s, sizeof(s), "PAGE %d / %d  LEFT = PAGE %d  A ZOOM  %sB BACK", page, bk_n, ol,
+				         bk_en_hint ? "X ENGLISH  " : "");
 		else /* test 145: the spread has only one page: the line is unchanged */
-			snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   B BACK", page, bk_n);
+			snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   %sB BACK", page, bk_n,
+			         bk_en_hint ? "X ENGLISH   " : "");
 	} else if (bk_zoom || !bk_spread || rot)
-		snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   B BACK", page, bk_n);
+		snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   %sB BACK", page, bk_n,
+		         bk_en_hint ? "X ENGLISH   " : "");
 	else if (!l)
-		snprintf(s, sizeof(s), "PAGE 1 / %d   LB/RB PAGE   A ZOOM   B BACK", bk_n);
+		snprintf(s, sizeof(s), "PAGE 1 / %d   LB/RB PAGE   A ZOOM   %sB BACK", bk_n,
+			         bk_en_hint ? "X ENGLISH   " : "");
 	else if (!r)
-		snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   B BACK", l, bk_n);
+		snprintf(s, sizeof(s), "PAGE %d / %d   LB/RB PAGE   A ZOOM   %sB BACK", l, bk_n,
+			         bk_en_hint ? "X ENGLISH   " : "");
 	else
-		snprintf(s, sizeof(s), "PAGES %d-%d / %d   LB/RB PAGE   A ZOOM   B BACK", l, r, bk_n);
+		snprintf(s, sizeof(s), "PAGES %d-%d / %d   LB/RB PAGE   A ZOOM   %sB BACK", l, r, bk_n,
+			         bk_en_hint ? "X ENGLISH   " : "");
 	if (strcmp(s, bk_txt_s) != 0) { /* baked when the line changes */
 		bk_txt_w = bk_bake(&bk_txt, BK_TXT_W, BK_TXT_H, s, C_YELLOW, BK_TXT_SC);
 		snprintf(bk_txt_s, sizeof(bk_txt_s), "%s", s);

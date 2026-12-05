@@ -87,4 +87,24 @@ int book_file_job(void);
  * bottom. fb_w x fb_h is the front buffer; quad draws each textured rectangle. Nothing when the book is not open. */
 void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad);
 
+/* test 174: the English view (the launcher's X in the BOOK). 1 = book_draw shows ONE page (book_page()) at FIT inside the
+ * rectangle x0, y0 .. x1, y1 (the same logical coordinates book_draw's quad takes: the portrait space when rotated), with
+ * no zoom and no line at the bottom; the launcher draws the rest. Turning it on keeps the page (the spread's left page, or
+ * its right page when the left is empty) and resets the zoom; while it is on, a new rectangle only moves the view. 0 =
+ * the normal book again: book_cur goes back to the spread that holds the page (one page in TATE). The rectangle is
+ * ignored while the view is off. */
+void book_set_view_rect(int on, float x0, float y0, float x1, float y1);
+
+/* test 174: the page the book shows: the English view's page, or in a spread the left page (the right one when the left
+ * is empty: the cover) */
+int book_page(void);
+
+/* test 174: one page back (d < 0) or forward (d > 0), wrapping (page 1 <-> last), the zoom reset; the single-page step
+ * of the English view (book_input's LB/RB turn a spread) */
+void book_step_page(int d);
+
+/* test 174: 1 = the bottom line offers "X ENGLISH" before "B BACK" (the launcher has the English text), 0 = not; baked
+ * again on the next book_draw */
+void book_set_en_hint(int on);
+
 #endif
