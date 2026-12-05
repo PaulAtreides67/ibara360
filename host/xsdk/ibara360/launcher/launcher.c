@@ -112,7 +112,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "176" /* test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "177" /* test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -302,6 +302,8 @@ static const XsdkVertexElement layout[] = {
 };
 static XsdkShader vs, ps;
 static XsdkTexture t_title, t_mode, t_atlas;
+static XsdkTexture t_atlas2; /* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy, drawn bilinear */
+static int atlas2_ok;
 static int ps2;              /* test 97: ps2data.bin's pictures in (else the plain screen) */
 static char plain_why[96];   /* why not, for the plain screen */
 static XsdkTexture t_tick; /* test 93: the ticker's band (rows 0-31) and text (32-61) */
@@ -457,7 +459,11 @@ static void spr(int id, float x, float y, float k, col_t c)
 	const struct la_rect *r = &la_sprites[id];
 	const float e = 0.25f;
 
-	use(&t_atlas, 1);
+	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
+	if (atlas2_ok && k >= 1.0f)
+		use(&t_atlas2, 1);
+	else
+		use(&t_atlas, 1);
 	quad(x, y, x + r->w * k, y + r->h * k, (r->x + e) / LA_ATLAS_W, (r->y + e) / LA_ATLAS_H,
 	     (r->x + r->w - e) / LA_ATLAS_W, (r->y + r->h - e) / LA_ATLAS_H, c);
 }
@@ -468,7 +474,11 @@ static void sub(int id, float sx, float sy, float sw, float sh, float x, float y
 	const struct la_rect *r = &la_sprites[id];
 	const float e = 0.25f;
 
-	use(&t_atlas, 1);
+	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
+	if (atlas2_ok && w >= sw && h >= sh)
+		use(&t_atlas2, 1);
+	else
+		use(&t_atlas, 1);
 	quad(x, y, x + w, y + h, (r->x + sx + e) / LA_ATLAS_W, (r->y + sy + e) / LA_ATLAS_H, (r->x + sx + sw - e) / LA_ATLAS_W,
 	     (r->y + sy + sh - e) / LA_ATLAS_H, c);
 }
@@ -1277,6 +1287,26 @@ static int make_tex(XsdkTexture *t, const unsigned char *raw, unsigned w, unsign
 	return 0;
 }
 
+/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copies drawn bilinear = sharp bilinear */
+static int tex_dup2(XsdkTexture *dst, const XsdkTexture *src, unsigned w, unsigned h)
+{
+	unsigned x, y;
+
+	if (make_tex(dst, NULL, 2 * w, 2 * h))
+		return -1;
+	for (y = 0; y < h; y++)
+		for (x = 0; x < w; x++) {
+			const uint32_t p = src->texels[(size_t)y * src->pitch + x];
+
+			dst->texels[(size_t)(2 * y) * dst->pitch + 2 * x] = p;
+			dst->texels[(size_t)(2 * y) * dst->pitch + 2 * x + 1] = p;
+			dst->texels[(size_t)(2 * y + 1) * dst->pitch + 2 * x] = p;
+			dst->texels[(size_t)(2 * y + 1) * dst->pitch + 2 * x + 1] = p;
+		}
+	xsdk_gpu_invalidate(dst->address, dst->size_bytes);
+	return 0;
+}
+
 /* test 97: ps2data.bin's picture name (w x h, A R G B) into a new texture; -1 = not there (no texture made) */
 static int ps2_tex(XsdkTexture *t, const char *name, unsigned w, unsigned h)
 {
@@ -1307,7 +1337,9 @@ static int ps2_tex(XsdkTexture *t, const char *name, unsigned w, unsigned h)
 #define SPL_W 47
 #define SPL_H 22
 static XsdkTexture t_splate;
+static XsdkTexture t_splate_hi; /* test 177: 2x nearest copy, drawn bilinear */
 static int splate_ok;      /* test 122: STORY's word is in (else the STORY text) */
+static int splate_hi_ok;
 static uint32_t spl[SPL_W * SPL_H];
 
 /* the atlas's pixel x, y of sprite id (0xAARRGGBB) */
@@ -1408,6 +1440,7 @@ static int spl_make(void)
 		for (x = 0; x < SPL_W; x++)
 			t_splate.texels[(size_t)y * t_splate.pitch + x] = spl[y * SPL_W + x];
 	xsdk_gpu_invalidate(t_splate.address, t_splate.size_bytes);
+	splate_hi_ok = !tex_dup2(&t_splate_hi, &t_splate, SPL_W, SPL_H); /* test 177: sharp bilinear copy */
 	log_printf(C_WHITE, "STORY: ITS WORD MADE FROM THE PS2 ATLAS'S LETTERS (%d HIGHLIGHT PIXELS LEFT OUT)", dropped);
 	return 0;
 }
@@ -1418,8 +1451,10 @@ static void spl_draw(float x, float y, float K, col_t c)
 {
 	const float k = 1.4f * K, w = SPL_W * k, h = SPL_H * k;
 	const float wx = x + 26 * K + (152 * K - w) / 2, wy = y + 4 * K + (42 * K - h) / 2;
+	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
+	const XsdkTexture *st = splate_hi_ok ? &t_splate_hi : &t_splate;
 
-	use(&t_splate, 1);
+	use(st, 1);
 	quad(wx + 3, wy + 3, wx + 3 + w, wy + 3 + h, 0, 0, 1, 1, rgba(0, 0, 0, 0.6f));
 	quad(wx, wy, wx + w, wy + h, 0, 0, 1, 1, c);
 }
@@ -1436,9 +1471,13 @@ static void spl_draw(float x, float y, float K, col_t c)
 #define SPL2_WW 54 /* the word on the plate */
 #define SPL2_WH 25
 static XsdkTexture t_splate2;
+static XsdkTexture t_splate2_hi; /* test 177: 2x nearest copy, drawn bilinear */
 static int splate2_ok;     /* test 123: STORY's plate is in (else the sign with spl's word) */
+static int splate2_hi_ok;
 static XsdkTexture t_bplate; /* test 172: the blank plate of splate2_make (BOOK's plate), 112 x 48 */
+static XsdkTexture t_bplate_hi; /* test 177: 2x nearest copy, drawn bilinear */
 static int bplate_ok;        /* test 172: t_bplate is in */
+static int bplate_hi_ok;
 static const int spl2_from[SPL2_N] = {LS_A_PLATE, LS_G_PLATE, LS_EXIT};
 static unsigned char spl2_m[SPL2_N][SPL2_H][SPL2_W]; /* each plate's letter area, 1 = in it */
 static float spl2_base[SPL2_H][SPL2_W][4];          /* R G B A: the average of the plates, then the holes filled */
@@ -1600,6 +1639,7 @@ static int splate2_make(void)
 			}
 		xsdk_gpu_invalidate(t_bplate.address, t_bplate.size_bytes);
 		bplate_ok = 1;
+		bplate_hi_ok = !tex_dup2(&t_bplate_hi, &t_bplate, SPL2_W, SPL2_H); /* test 177: sharp bilinear copy */
 	}
 	for (y = 0; y < SPL2_H; y++)
 		for (x = 0; x < SPL2_W; x++) {
@@ -1653,7 +1693,65 @@ static int splate2_make(void)
 		for (x = 0; x < SPL2_W; x++)
 			t_splate2.texels[(size_t)y * t_splate2.pitch + x] = spl2_img[y * SPL2_W + x];
 	xsdk_gpu_invalidate(t_splate2.address, t_splate2.size_bytes);
+	splate2_hi_ok = !tex_dup2(&t_splate2_hi, &t_splate2, SPL2_W, SPL2_H); /* test 177: sharp bilinear copy */
 	log_printf(C_WHITE, "STORY: ITS PLATE MADE FROM THE PS2 PLATES (GALLERY, EXIT, ARRANGE)");
+	return 0;
+}
+
+static XsdkTexture t_bword;
+static XsdkTexture t_bword_hi; /* test 177: 2x nearest copy, drawn bilinear */
+static int bword_ok;
+static int bword_hi_ok;
+/* test 177 (user: BOOK's colour as the other options): the plates' letter colours */
+static const float bk_out[3] = {0.16f, 0.40f, 0.78f};
+static const float bk_body[3] = {0.94f, 0.96f, 1.0f};
+
+/* test 177 FIX 1: BOOK's word as a recoloured texture of the atlas font (the black edge/shadow
+ * stay black under a tint, so the tint alone could not match the plates' letters) */
+static int bword_make(void)
+{
+	static const char word[] = "BOOK";
+	const struct la_rect *f = &la_sprites[LS_FONT];
+	const int cw = (int)LA_FONT_CW, ch = (int)LA_FONT_CH;
+	int i, py, px;
+
+	if (make_tex(&t_bword, NULL, 4 * LA_FONT_CW, LA_FONT_CH))
+		return -1;
+	for (i = 0; word[i]; i++) {
+		const unsigned c = (unsigned char)word[i];
+		const int u = f->x + (int)((c - 0x20) % 32) * cw;
+		const int v = f->y + (int)((c - 0x20) / 32) * ch;
+
+		for (py = 0; py < ch; py++)
+			for (px = 0; px < cw; px++) {
+				const uint32_t p = t_atlas.texels[(size_t)(v + py) * t_atlas.pitch + u + px];
+				const unsigned a = (p >> 24) & 255;
+				unsigned r, g, b, m;
+				float l;
+
+				if (a == 0) {
+					t_bword.texels[(size_t)py * t_bword.pitch + i * cw + px] = 0;
+					continue;
+				}
+				r = (p >> 16) & 255;
+				g = (p >> 8) & 255;
+				b = p & 255;
+				m = r > g ? r : g;
+				if (b > m) m = b;
+				l = (float)m / 255.0f;
+				/* per channel: bk_out + (bk_body - bk_out) * l, then * 255, clamped */
+				r = (unsigned)((bk_out[0] + (bk_body[0] - bk_out[0]) * l) * 255.0f + 0.5f);
+				g = (unsigned)((bk_out[1] + (bk_body[1] - bk_out[1]) * l) * 255.0f + 0.5f);
+				b = (unsigned)((bk_out[2] + (bk_body[2] - bk_out[2]) * l) * 255.0f + 0.5f);
+				if (r > 255) r = 255;
+				if (g > 255) g = 255;
+				if (b > 255) b = 255;
+				t_bword.texels[(size_t)py * t_bword.pitch + i * cw + px] = (a << 24) | (r << 16) | (g << 8) | b;
+			}
+	}
+	xsdk_gpu_invalidate(t_bword.address, t_bword.size_bytes);
+	bword_hi_ok = !tex_dup2(&t_bword_hi, &t_bword, 4 * LA_FONT_CW, LA_FONT_CH); /* test 177: sharp bilinear copy */
+	log_printf(C_WHITE, "BOOK: ITS WORD MADE FROM THE FONT, RECOLOURED AS THE PLATES' LETTERS");
 	return 0;
 }
 
@@ -2781,10 +2879,17 @@ static int video_init(void)
 	xsdk_gpu_invalidate(t_title.address, t_title.size_bytes);
 	xsdk_gpu_invalidate(t_mode.address, t_mode.size_bytes);
 	xsdk_gpu_invalidate(t_atlas.address, t_atlas.size_bytes);
+	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy of the atlas, drawn bilinear.
+	 * last t_atlas.texels write is the white-pixel loop just above (LS_WHITE fill); atlas is complete here. */
+	atlas2_ok = !tex_dup2(&t_atlas2, &t_atlas, LA_ATLAS_W, LA_ATLAS_H);
+	if (atlas2_ok)
+		log_printf(C_WHITE, "LAUNCHER: SHARP ATLAS %ux%u (%u KB)", LA_ATLAS_W * 2, LA_ATLAS_H * 2,
+		           (unsigned)(LA_ATLAS_W * 2 * LA_ATLAS_H * 2 * 4 / 1024));
 	if (ps2) { /* test 122: STORY's word from the atlas (none: the STORY text) */
 		splate_ok = !spl_make();
 		/* test 123: STORY's plate from the PS2 plates (none: the sign with the word) */
 		splate2_ok = splate_ok && !splate2_make();
+		bword_ok = !bword_make();
 	}
 	if (ps2) { /* backlog 2e: TATE's pictures (none on the plain screen: no TATE there) */
 		const uint64_t t0 = tb_read();
@@ -3153,6 +3258,7 @@ static void draw_title(void)
 
 /* an item's plate: the PS2's blank sign with the game's logo on its face (a soft shadow under it, the metal being
  * light), or its EXIT / GALLERY plate; the chosen one bright and further right, with the rose before it */
+
 static void draw_item(int i, int chosen)
 {
 	const struct la_rect *sg = &la_sprites[LS_SIGN];
@@ -3163,8 +3269,10 @@ static void draw_item(int i, int chosen)
 	if (i == IT_STORY && splate2_ok) { /* test 123 (user: "story box is too big, have it match gallery, exit"): the plate as
 		                                * GALLERY's and EXIT's (splate2_make); the language is X's, no tag */
 		const float px = x + (sg->w - SPL2_W) * K / 2, py = y + 2;
+		/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
+		const XsdkTexture *pt = splate2_hi_ok ? &t_splate2_hi : &t_splate2;
 
-		use(&t_splate2, 1);
+		use(pt, 1);
 		quad(px, py, px + SPL2_W * K, py + SPL2_H * K, 0, 0, 1, 1, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
 	} else if (i == IT_STORY && splate_ok) { /* test 122 (user: "fit in with the other options (gallery etc)"): the blank sign
 	                                    * with STORY's word on its face (spl_make), as the games' logos; the language (X) a
@@ -3178,24 +3286,45 @@ static void draw_item(int i, int chosen)
 
 		text(x + 3, yt + 3, "STORY", K, rgba(0, 0, 0, 0.6f));
 		text(x, yt, "STORY", K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-	} else if (i == IT_BOOK && bplate_ok) { /* test 172: STORY's plate size and shape (splate2_make's blank), BOOK's word
-		                                * in the PS2 font over the word box (29, 13: 54 x 25 plate pixels) */
+	} else if (i == IT_BOOK && bplate_ok) { /* test 177 (user: BOOK's colour as the other options): the plates' letter colours */
 		const float px = x + (sg->w - SPL2_W) * K / 2, py = y + 2;
 		const float fk = 25 * K / LA_FONT_CH, wd = text_w("BOOK", fk);
 		const float cx = px + (29 + SPL2_WW / 2.0f) * K, cy = py + (13 + SPL2_WH / 2.0f) * K;
-		const col_t lc = rgba(0.62f * c.r * dim, 0.72f * c.g * dim, 1.0f * c.b * dim, 1);
+		const float bx = cx - wd / 2, by = cy - fk * LA_FONT_CH / 2;
+		const col_t bc = rgba(bk_body[0] * c.r * dim, bk_body[1] * c.g * dim, bk_body[2] * c.b * dim, 1);
+		/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
+		const XsdkTexture *pt = bplate_hi_ok ? &t_bplate_hi : &t_bplate;
 
-		use(&t_bplate, 1);
+		use(pt, 1);
 		quad(px, py, px + SPL2_W * K, py + SPL2_H * K, 0, 0, 1, 1, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		text(cx - wd / 2 + 3, cy - fk * LA_FONT_CH / 2 + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f));
-		text(cx - wd / 2, cy - fk * LA_FONT_CH / 2, "BOOK", fk, lc);
-	} else if (i == IT_BOOK) { /* test 172: the blank sign with BOOK's word in the PS2 font (no blank plate: the fallback) */
+		text(bx + 3, by + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f)); /* shadow */
+		if (bword_hi_ok) {
+			use(&t_bword_hi, 1);
+			quad(bx, by, bx + 4 * LA_FONT_CW * fk, by + LA_FONT_CH * fk, 0, 0, 1, 1,
+			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		} else if (bword_ok) {
+			use(&t_bword, 0);
+			quad(bx, by, bx + 4 * LA_FONT_CW * fk, by + LA_FONT_CH * fk, 0, 0, 1, 1,
+			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		} else
+			text(bx, by, "BOOK", fk, bc); /* body */
+	} else if (i == IT_BOOK) { /* test 177 (user: BOOK's colour as the other options): the plates' letter colours (fallback sign) */
 		const float fk = 2 * K, fx = x + 26 * K + (152 * K - text_w("BOOK", fk)) / 2,
 		            fy = y + 4 * K + (42 * K - LA_FONT_CH * fk) / 2;
+		const col_t bc = rgba(bk_body[0] * c.r * dim, bk_body[1] * c.g * dim, bk_body[2] * c.b * dim, 1);
 
 		spr(LS_SIGN, x, y, K, c);
-		text(fx + 3, fy + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f));
-		text(fx, fy, "BOOK", fk, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		text(fx + 3, fy + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f)); /* shadow */
+		if (bword_hi_ok) {
+			use(&t_bword_hi, 1);
+			quad(fx, fy, fx + 4 * LA_FONT_CW * fk, fy + LA_FONT_CH * fk, 0, 0, 1, 1,
+			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		} else if (bword_ok) {
+			use(&t_bword, 0);
+			quad(fx, fy, fx + 4 * LA_FONT_CW * fk, fy + LA_FONT_CH * fk, 0, 0, 1, 1,
+			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
+		} else
+			text(fx, fy, "BOOK", fk, bc); /* body */
 	} else if (i == IT_EXIT || i == IT_GALLERY || i == IT_ARR) {
 		const int id = i == IT_EXIT ? LS_EXIT : i == IT_GALLERY ? LS_G_PLATE : LS_A_PLATE;
 		spr(id, x + (sg->w - la_sprites[id].w) * K / 2, y + 2, K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
@@ -3252,10 +3381,10 @@ static void draw_about(void)
 		                                        "X: English / Japanese"};
 		for (i = 0; i < 3; i++)
 			jtext(tx, ty + 34 * (float)i, st_lines[i], 1, WHITE);
-	} else if (sel == IT_BOOK) { /* test 172: the book's words (its page count from ibarabook.dat) */
-		snprintf(t, sizeof(t), "BOOKLET, %d PAGES", book_pages());
-		jtext(tx, ty, "BOOK", 1, YELLOW);
-		jtext(tx, ty + 34, "THE INSANITY DVD", 1, WHITE);
+	} else if (sel == IT_BOOK) { /* test 177: the book's real title and date (user) */
+		snprintf(t, sizeof(t), "2006/08/03, %d pages", book_pages());
+		jtext(tx, ty, "Insanity Naked Hunter's", 1, YELLOW);
+		jtext(tx, ty + 34, "\"The Lunatic - Ibara\" Book", 1, YELLOW);
 		jtext(tx, ty + 68, t, 1, WHITE);
 		jtext(tx, ty + 102, "LB/RB PAGE A ZOOM B BACK", 1, WHITE);
 	} else {
