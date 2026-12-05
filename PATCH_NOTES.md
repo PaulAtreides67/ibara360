@@ -1,5 +1,19 @@
 # ibara360 patch notes
 
+## 1.08 (December 2026)
+
+### New
+- **BOOK in English**: the whole Insanity DVD booklet ("The Lunatic Ibara Book", all 94 pages) translated. X switches
+  between the page and the page with an English panel beside it (over it in TATE). Needs `ibarabook_en.txt` beside
+  `ibarabook.dat` (in the release zip).
+- BOOK moved to the launcher (it is no longer on the games' OPTIONS page).
+
+### Fixes
+- No more short sound dropouts in busy moments (deaths, blasts) while the PS2 soundtrack or the CD voices play: their
+  mixing costs the sound thread less than half as much.
+- The CD voices stay whole in memory again (the BOOK no longer needs the games' memory).
+- BOOK page footers in the PS2 menu font, centred in both views.
+
 ## 1.07 (December 2026)
 
 ### New

@@ -9,7 +9,7 @@
 Press Back during a run to pause the game.
 If the continue screen appears, press start to resume your run**
 
-**Version 1.07** (December 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
+**Version 1.08** (December 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
 
 **Video preview:**
 
@@ -46,7 +46,7 @@ All taken on a real Xbox 360.
 <p align="center">
   <img src="docs/screenshots/battle_history.jpg" width="49%" alt="BATTLE HISTORY">
   <img src="docs/screenshots/book.jpg" width="49%" alt="The Lunatic Ibara Book">
-  <br><sub>BATTLE HISTORY of all your runs, and the Insanity DVD booklet readable in game</sub>
+  <br><sub>BATTLE HISTORY of all your runs, and the Insanity DVD booklet readable in game, in Japanese or English</sub>
 </p>
 <p align="center">
   <img src="docs/screenshots/ibara_boss_intro.jpg" width="49%" alt="Boss intro">
@@ -189,7 +189,7 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 1. On a Windows PC, drag `Ibara (Japan).iso` onto `ps2extract.exe`. It checks the disc's files, and writes `ps2data.bin` and `ps2music.bin`
    into a folder `ibara360 ps2data` beside the ISO.
 3. Put the four .xex files (`ibara360.xex`, `ibara.xex`, `ibarablk.xex`, `ibaraarr.xex`), `ps2data.bin` and
-   `ps2music.bin` (and `ibaraweb.dat`, `ibarabook.dat` and `cdvoice.bin` from the release zip, for STORY, STAGE MAP, BOOK and the CD voices) in one folder on the Xbox 360's hard disk or a USB drive (for example `Hdd1:\apps\ibara360`).
+   `ps2music.bin` (and `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` from the release zip, for STORY, STAGE MAP, BOOK (with its English translation) and the CD voices) in one folder on the Xbox 360's hard disk or a USB drive (for example `Hdd1:\apps\ibara360`).
 4. Put the arcade ROMs `ibara.zip` and `ibarablk.zip` in the same folder as the .xex files.
 5. Start `ibara360.xex` in Aurora. The first start of each game also writes its loading index, so later starts are a little
    faster.
@@ -214,7 +214,7 @@ The .xex files land in `host/xsdk/ibara360/out`.
   patch, the GADGETS art and the launcher's music
 - `tools/ps2extract`: the PS2 disc extractor (`build.sh` builds the .exe in Docker)
 - `tools/web`: builds `ibaraweb.dat` from a mirror of Cave's official Ibara website
-- `tools/book`: builds `ibarabook.dat` from the Insanity DVD booklet ("The Lunatic Ibara Book") scans
+- `tools/book`: builds `ibarabook.dat` from the Insanity DVD booklet ("The Lunatic Ibara Book") scans; `ibarabook_en.txt` is its English translation
 
 ## Credits
 
