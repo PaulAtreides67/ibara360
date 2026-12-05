@@ -89,6 +89,8 @@ static int bk_fail_key;         /* the page the failure text was baked for (-1 n
 static int bk_fail_w;           /* the failure text's width in texture pixels (for uv) */
 static float bk_vr_x0, bk_vr_y0, bk_vr_x1, bk_vr_y1; /* test 174: the English view's rectangle (book_set_view_rect) */
 static int bk_en_hint;           /* test 174: the bottom line offers "X ENGLISH" (book_set_en_hint) */
+static int bk_own_line = 1;      /* test 175: book_draw bakes and draws its bottom line as today */
+static char bk_line[sizeof bk_txt_s]; /* test 175: the bottom line book_draw built last */
 
 /* decoder only: the read-ahead of the next spread (ARGB, one per half page) and its bookkeeping */
 static uint32_t *ra_argb[2];
@@ -497,6 +499,16 @@ void book_step_page(int d)
 void book_set_en_hint(int on)
 {
 	bk_en_hint = on ? 1 : 0;
+}
+
+void book_set_own_line(int on)
+{
+	bk_own_line = on ? 1 : 0;
+}
+
+const char *book_line(void)
+{
+	return bk_line;
 }
 
 /* the page turn: a spread (LB -1, RB +1; wraps: cover after the last spread, the last after the cover) or a page */
@@ -1125,15 +1137,18 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 	else
 		snprintf(s, sizeof(s), "PAGES %d-%d / %d   LB/RB PAGE   A ZOOM   %sB BACK", l, r, bk_n,
 			         bk_en_hint ? "X ENGLISH   " : "");
-	if (strcmp(s, bk_txt_s) != 0) { /* baked when the line changes */
-		bk_txt_w = bk_bake(&bk_txt, BK_TXT_W, BK_TXT_H, s, C_YELLOW, BK_TXT_SC);
-		snprintf(bk_txt_s, sizeof(bk_txt_s), "%s", s);
-	}
-	{
-		/* test 147 FIX_2: per-corner UVs TL,TR,BL,BR */
-		const float u1 = (float)bk_txt_w / BK_TXT_W, v1 = (float)(7 * BK_TXT_SC) / BK_TXT_H;
-		const float uv[4][2] = {{0, 0}, {u1, 0}, {0, v1}, {u1, v1}};
-		dq(&bk_txt, fw / 2 - (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 - 7.0f * BK_TXT_SC * kt / 2,
-		     fw / 2 + (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 + 7.0f * BK_TXT_SC * kt / 2, uv);
+	snprintf(bk_line, sizeof(bk_line), "%s", s);
+	if (bk_own_line != 0) {
+		if (strcmp(s, bk_txt_s) != 0) { /* baked when the line changes */
+			bk_txt_w = bk_bake(&bk_txt, BK_TXT_W, BK_TXT_H, s, C_YELLOW, BK_TXT_SC);
+			snprintf(bk_txt_s, sizeof(bk_txt_s), "%s", s);
+		}
+		{
+			/* test 147 FIX_2: per-corner UVs TL,TR,BL,BR */
+			const float u1 = (float)bk_txt_w / BK_TXT_W, v1 = (float)(7 * BK_TXT_SC) / BK_TXT_H;
+			const float uv[4][2] = {{0, 0}, {u1, 0}, {0, v1}, {u1, v1}};
+			dq(&bk_txt, fw / 2 - (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 - 7.0f * BK_TXT_SC * kt / 2,
+			     fw / 2 + (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 + 7.0f * BK_TXT_SC * kt / 2, uv);
+		}
 	}
 }

@@ -107,4 +107,9 @@ void book_step_page(int d);
  * again on the next book_draw */
 void book_set_en_hint(int on);
 
+/* test 175: 1 (default) = book_draw bakes and draws its bottom line as today; 0 = it does not (the caller draws it) */
+void book_set_own_line(int on);
+/* test 175: the bottom line book_draw built last (empty string before the first book_draw) */
+const char *book_line(void);
+
 #endif

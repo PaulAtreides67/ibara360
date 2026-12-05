@@ -663,12 +663,12 @@ static void en_layout(float *page_rect, float *panel_rect)
 		panel_rect[2] = 944;
 		panel_rect[3] = 690;
 	} else {
-		const float w = 680.0f * 1280.0f / 1914.0f;
+		const float w = 650.0f * 1280.0f / 1914.0f;
 
 		page_rect[0] = 40;
 		page_rect[1] = 10;
 		page_rect[2] = 40 + w;
-		page_rect[3] = 690;
+		page_rect[3] = 660;
 		panel_rect[0] = 40 + w + 24;
 		panel_rect[1] = 10;
 		panel_rect[2] = canvas_w - 24;
@@ -1183,22 +1183,30 @@ static void en_draw_body(float bx, float by, float bw, float bh)
 		jtext(bx + bw - jtext_w("^", EN_K), by, "^", EN_K, YELLOW);
 }
 
+/* test 175: the book footer, centred in the PS2 font (TATE uses the portrait width and its own band) */
+static void book_footer(const char *s)
+{
+	float W = (tate != TT_OFF) ? 720.0f : (float)canvas_w;
+	float fy = (tate != TT_OFF) ? (float)canvas_w - 34.0f : 694.0f;
+
+	if (tate != TT_OFF)
+		box(0, canvas_w - 40, 720, 40, rgba(0, 0, 0, 1));
+	text(W / 2.0f - text_w(s, 1.5f) / 2.0f, fy, s, 1.5f, GREY);
+}
+
 /* test 174: the English panel over the page: the frame, "PAGE n / 94", the body, the footer */
 static void en_draw(const float *pn)
 {
-	const float fy = tate != TT_OFF ? canvas_w - 34 : 694;
 	char s[32];
 	float bx, by, bw, bh;
 
 	en_ensure();
-	if (tate != TT_OFF)
-		box(0, canvas_w - 40, 720, 40, rgba(0, 0, 0, 1));
 	frame9(pn[0], pn[1], pn[2], pn[3]);
 	snprintf(s, sizeof(s), "PAGE %d / %d", book_page(), book_pages());
 	text(pn[0] + 26, pn[1] + 20, s, 1.5f, GREY);
 	en_body(pn, &bx, &by, &bw, &bh);
 	en_draw_body(bx, by, bw, bh);
-	text(16, fy, "X JAPANESE  UP/DOWN SCROLL  LB/RB PAGE  B BACK", 1.5f, GREY);
+	book_footer("X JAPANESE  UP/DOWN SCROLL  LB/RB PAGE  B BACK");
 }
 
 /* test 174: X on / off: the view's rectangle set (or cleared: the book goes back to its spread), the layout, the scroll */
@@ -4876,6 +4884,7 @@ static void draw_states(void)
 		box(0, 0, canvas_w, 720, rgba(0, 0, 0, 1));
 		book_set_spread(tate == TT_OFF);
 		book_set_rotation(tate);
+		book_set_own_line(0);
 		if (en_view) { /* test 174: the English view: the page in its rectangle, the panel over it */
 			float pr[4], pn[4];
 
@@ -4883,8 +4892,10 @@ static void draw_states(void)
 			book_set_view_rect(1, pr[0], pr[1], pr[2], pr[3]);
 			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
 			en_draw(pn);
-		} else
+		} else {
 			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+			book_footer(book_line());
+		}
 		break;
 	default:
 		draw_gallery(1);
