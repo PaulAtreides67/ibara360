@@ -13,6 +13,9 @@
   mixing costs the sound thread less than half as much.
 - The CD voices stay whole in memory again (the BOOK no longer needs the games' memory).
 - BOOK page footers in the PS2 menu font, centred in both views.
+- Launcher: BOOK's description gives the book's real title and date (Insanity Naked Hunter's "The Lunatic - Ibara"
+  Book, 2006/08/03), and the BOOK plate's lettering has the same colours as the other plates.
+- Launcher: the menu plates, logos and the MODE SELECT header are drawn sharp instead of blurred.
 
 ## 1.07 (December 2026)
 
