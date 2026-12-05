@@ -1155,3 +1155,776 @@ Shigeru Nagasaki (Factory Noise & AG management)
 Kengo Nishimi (recording and mixing)
 nekomata (sound data for the arrangements)
 Club Sega Shinjuku Nishiguchi (help recording the board's sound)
+
+@ 54
+## DATABASE: STAGE 1 (CONTINUED)
+
+Enemy              Part             Shot   Bomb  Hard  Item
+Eclipse            Main body         200   2000     1  Air A
+Molineux           Main body         200   2000     1  Air A
+Lucetta            Main body         200   2000     1  Air A
+Building (small)   Main body         500   5000     2  -
+Building (medium)  Main body        1000  10000     3  -
+Building (large)   Main body        5000  50000     8  -
+Iron Man Gardenia  Upper half        300   3000     3  -
+Iron Man Gardenia  Lower half        200   2000     3  Ground
+Taranga            Main body         500   5000     3  Ground
+Taranga            Turret (medium)   100    100     2  -
+Friesia            Main body         500   5000     3  Ground
+Friesia            Turret (medium)   100    100     2  -
+Marinette          Main body         200   2000     2  Ground
+Marinette          Turret (small)    100    100     2  -
+Rugul              Main body         200   2000     3  Ground
+Rugul              Turret (small)    100    100     2  -
+Turret Factory     Main body        1000  10000     8  Special
+Turret Fact. No.1  Base             2000   2000    10  Special
+Turret Fact. No.1  Tip              3000   3000     6  Special
+Turret Fact. No.2  Base             2000   2000     8  Special
+Turret Fact. No.2  Tip              3000   3000     5  Special
+School of fish     -                   x      x     x  -
+
+Building (small): some of them drop 3 medals when destroyed by a bomb.
+Building (large): drops 16 medals when destroyed by a bomb.
+Turret Factory: destroy the building without destroying its turrets and you always get the 5-way option. Destroy one side's turrets, then the building, and you always get the machine gun. Destroy the turrets on both sides, then the building, and you always get a small bomb item.
+Turret Fact. No.1  and No.2: the base always drops medals; the tip always gives the Rocket option.
+School of fish: the fish visible at the very start of the stage. Shoot them while a bomb hit is active and points are added. They can't be destroyed.
+
+## HOW ENEMIES ARE DESTROYED
+
+In this game, enemies and destructible objects have two base scores, depending on how they are destroyed. How items drop also depends on how they are destroyed (this applies only to the Air A type mentioned earlier). The tables below sum up the rules.
+
+NORMAL SHOT HIT
+Attacks: the main shot, and the options' attacks (except a few).
+Score: the shot score. Items: normal.
+
+NORMAL BOMB HIT
+Attacks: a normal bomb, the invincibility effect, the shockwave, the rear shockwave, ramming with your ship (including while you're invincible after respawning).
+Score: the bomb score. Items: special.
+
+SPECIAL HIT
+Attacks: the Hadou Gun, the death bomber.
+Score: the bomb score. Items: normal.
+
+SPECIAL SHOT HIT
+Attacks: Rocket, Burner, Napalm.
+Score: whichever destruction score is lower. Items: normal.
+
+@ 55
+## DATABASE: STAGE 2
+
+Stage 2 boss: Gloire de Midi
+
+No.  Part              Shot    Bomb  Hard  Item
+First form
+1    Main body        10000   10000    50  Air A
+2    Tip claw         30000    3000    20  -
+Second form
+3    Main body        50000   50000    50  -
+4    Tip part         50000   50000    40  -
+5    Small turret      5000    5000    15  -
+6    Wing             10000   10000    20  -
+7    Propeller        20000   20000    15  -
+8    Pod turret       30000   30000    30  -
+Third form
+9    Main body            0       0     -  -
+10   Large turret     10000   10000    20  Special
+11   Missile pod      30000   30000    20  Special
+12   Opening turret   10000   10000    20  -
+Fourth form
+13   Main body       100000  100000    70  -
+14   Wheel            20000    2000    20  -
+15   Clawed turret    10000   10000    10  -
+16   Ripper body      50000    5000    70  -
+17   Turret            5000   50000    15  -
+
+Notes: 10 always gives the Burner option. 11 always gives the Napalm option.
+
+@ 56
+## DATABASE: STAGE 2 (CONTINUED)
+
+Enemy                  Part                   Shot   Bomb  Hard  Item
+Lilibet                Main body               200   2000     1  Air A
+Rose Gardens           Main body               500   5000     2  Special
+Friesia                Main body               500   5000     3  Ground
+Friesia                Turret (medium)         100    100     2  -
+Crane (small)          Main body               500   5000     3  -
+Crane (large)          Main body              1000  10000     6  -
+Jubilant               Main body              1000   1000    15  Air A
+Jubilant               Side claws              500   5000    10  -
+Jubilant               Wing                    200   2000     8  Special
+Jubilant               Small propeller         200   2000     3  -
+Jubilant               Large propeller         200   2000     4  -
+Jubilant               Large turret           1000   1000     6  Special
+Solidor                Main body              1000   1000    15  Air B
+Solidor                Wing                   1000   1000     6  Special
+Solidor                Propeller                 x   5000     4  -
+Solidor                Tiny turret            5000    500     3  -
+Solidor                Tail-wing turret        500    500     6  Special
+Solidor                Main turret           10000   1000     6  Air B
+
+Enemy                  Part                   Shot   Bomb  Hard  Item
+Loving Touch           Main body              1000   1000    10  Special
+Loving Touch           Wheel                  5000   5000     5  -
+Loving Touch           Opening turret         1000   1000     4  -
+Loving Touch           Turret (small)          100    100     3  -
+Loving Touch           Turret (large) base     200   2000     8  -
+Loving Touch           Turret (large) tower    500    500     6  -
+Rambling Rector        Main body              1000   1000    10  Ground
+Rambling Rector        Wheel                  5000   5000     5  -
+Rambling Rector        Opening turret         1000   1000     4  -
+Rambling Rector        Turret (small)          100    100     2  -
+Rambling Rector        Turret (large) base    1000   1000     7  -
+Rambling Rector        Turret (large) tower    500    500     5  -
+Tank                   Main body              3000  30000     5  Ground
+Iron Man Gardenia      Upper half              300   3000     3  -
+Iron Man Gardenia      Lower half              200   2000     3  Ground
+Large turrets (types)  Base                   1000   1000     7  Special
+Large turrets (types)  Tower                   500    500     5  Special
+
+Lilibet: only the Lilibet formation that appears midway through the stage always drops a medal when destroyed near the middle of the screen.
+Rose Gardens: drops a small bomb item when destroyed by a bomb.
+Jubilant: destroy the main body after destroying both wings and its item pattern becomes Air B. The wing always drops medals. The large turret always gives the machine gun option.
+Solidor: destroy the main body after destroying both wings and it drops a large shot item. The wing always drops medals. The propeller can only be destroyed by a bomb hit. The tail-wing turret always gives the Gatling option.
+Loving Touch and Rambling Rector: the main body drops one medal for each wheel destroyed. Destroy all the wheels, then the main body, and a large bomb item appears. Destroy 2 wheels and the tank stops moving.
+Tank: 10 medals burst out when it is destroyed by a bomb.
+Large turrets: destroy all the towers, then the base, and medals appear. Destroy one side's tower, then the base, and the Gatling option appears. Only the burner turret gives the Burner option. The burner turret's tower has Hard 7.
+
+## COLUMN: EVEN KMT OF OCHAMANIA BOUGHT IT TO PRACTISE!! THE PLAYSTATION 2 IBARA
+
+The PlayStation 2 Ibara came out on 26 February 2006. The port is so close to perfect that KMT of Ochamania, one of the players on this DVD, treasures it for practice at home. On top of that, the Arrange mode added for the port works like a "prototype Ibara Kuro Black Label", so you get two games in one: a real bargain.
+
+Ibara is one of the hardest of all CAVE's shooting games. Why not take your time with the PlayStation 2 version and practise towards that 1-credit clear?
+
+@ 57
+## DATABASE: STAGE 3
+
+Stage 3 boss: Hana Kasumi
+
+No.  Part                       Shot    Bomb  Hard  Item
+First form
+1    Main body                 30000   30000   100  -
+2    Twin sword turret         10000   10000    20  Special
+3    Large needle turret        1000    1000    10  -
+Second form
+4    Main body                100000  100000   200  -
+5    All-direction turret       1000    1000   100  Special
+6    Tip claw                   1000    1000    15  -
+7    Claw base                  1000    1000    20  -
+8    Kasumi's Seed turret        200    2000    20  Special
+9    Triple turret               200    2000     8  -
+10   Front rapid-fire turret       0       0    50  -
+
+Notes: 2 always gives the Rocket option. 5 always gives the 5-way option. 8 always gives the Homing option.
+
+Stage 3 mid-boss: Brother Cadfael
+
+No.  Part        Shot   Bomb  Hard  Item
+First form
+1    Main body  10000  10000    20     -
+Second form
+2    Main body  10000  10000    20     -
+Third form
+3    Main body  50000  50000    20     -
+
+@ 58
+## DATABASE: STAGE 3 (CONTINUED)
+
+Enemy                    Part                    Shot   Bomb  Hard  Item
+Canterbury               Main body                200   2000     1  Air A
+Majolica                 Main body                200   2000     1  Air A
+Mirabella                Main body                200   2000     1  Air A
+Iron Man Gardenia        Upper half               300   3000     3  -
+Iron Man Gardenia        Lower half               200   2000     3  Ground
+Thorn                    Main body               1000   1000     1  Air A
+Thorny Path              Lead car turret        10000   1000     6  Ground
+Thorny Path              Small turrets (types)    300    300     2  Ground
+Thorny Path              Breakable Gatling       1000   1000     2  Ground
+Thorny Path              Centre turret            500    500     2  Ground
+Thorny Path              Container                100  10000     3  Air B
+Thorny Path              Thorn launch hatch      3000   3000     4  Ground
+Thorny Path              Special turret          5000   5000     6  Special
+Hana Kasumi mooring arm  Main body               3000  30000     8  -
+Kasumi's Seed            Main body                200   2000     1  Air A
+
+Majolica: even when destroyed by a bomb, it drops an item only once for every 5 destroyed.
+Thorn launch hatch: drops 4 small bomb items when destroyed.
+Special turret: always gives the Napalm option.
+
+## COLUMN: RARE PICTURES HIDDEN IN THE CHARACTER TEST, REVEALED!!
+
+This database was made from the numbers shown by the character test built into the arcade Ibara board. The character test also lets you check things like the animation patterns of every character that appears in the game. Here are some rare pictures we found in the character test that have nothing to do with the database itself.
+
+Picture 1: it's hard to make out, but this is the ending screen of the location test version. The ending screen of the 2005 AOU show version (different text) is in there too.
+
+Picture 2: the character at the top of the screen is "your ship", the one below is "an enemy". Push the stick and you can check their animation patterns as well. The arrows shown around them seem to be the "hitboxes".
+
+Picture 3: across generations and makers, there is one character that always turns up in the shooting games people call classics: the cow. Of course, it appears in stage 2 of Ibara too.
+
+Picture 4: the birds in stage 3. Even this background detail has animation patterns in several steps. If you set off a bomb here the first time you got this far, you're quite the maniac.
+
+@ 59
+## DATABASE: STAGE 4
+
+Stage 4 boss: Mount Shasta
+
+No.  Part                         Shot    Bomb  Hard  Item
+1    Main body                  100000  100000   400     -
+2    Wing armour (innermost)      1000    1000    13     -
+3    Wing armour (inner)          1000    1000    12     -
+4    Wing armour (outer)          1000    1000    11     -
+5    Wing armour (outermost)      1000    1000    10     -
+6    Main wing saw                1000   10000    20     -
+7    Claw                            x    5000    10     -
+8    Tail wing base                  x    5000    20     -
+9    Tail wing turrets (types)     500     500    15     -
+10   Propeller turret            30000    3000    20     -
+
+Notes: 2, 3, 4 and 5 break apart in 7 stages. 7 and 8 can only be destroyed by a bomb hit.
+
+Stage 4 mid-boss: Kronenbourg
+
+No.  Part                    Shot   Bomb  Hard  Item
+1    Main body              50000  50000    50  Special
+2    Main wing parts            0      0    20  -
+3    Cutter                  5000  50000    10  Special
+4    Cutter base part         500    500     8  -
+5    Tail tip part           5000  50000    30  -
+6    Main wing turret        1000   1000     6  -
+7    Main wing turret base  10000   1000     8  -
+8    Main wing claw          2000  20000    20  -
+9    Tentacle turret         1000   1000    20  -
+10   Tail turret (inner)     1000   1000    15  Special
+11   Tail turret (outer)     1000   1000    10  Special
+12   Tail wing part          5000   5000     8  -
+
+Notes: destroy every wing part (except the main wing parts) before destroying 1, the main body, and a 1UP item appears. 3 always gives 5 medals and the 5-way option. 10 and 11 always give the Homing option.
+
+@ 60
+## DATABASE: STAGE 4 (CONTINUED)
+
+Enemy               Part              Shot   Bomb  Hard  Item
+Canterbury          Main body          200   2000     1  Air A
+Thorn               Main body         1000   1000     1  Air A
+Handel              Main body          200   2000     1  Air A
+Mirabella           Main body          200   2000     1  Air A
+Rococo              Main body          200   2000     1  Air A
+Shasta's Seed       Main body         5000   5000     3  -
+Destroyer (bg)      Main body            x   1000     2  -
+Heavy cruiser (bg)  Main body            x   3000     3  -
+Battleship (bg)     Main body            x   5000     3  -
+Destroyer           Main body        10000   5000     6  Air B
+Destroyer           Inside the hull      x  10000     3  -
+Destroyer           Engine               x   5000     3  Ground
+Destroyer           Turret            1000   1000     3  Ground
+Destroyer           Rocket launcher   1000   1000     4  Ground
+Heavy cruiser       Main body        20000  10000    15  Air B
+Heavy cruiser       Cover                x  10000     5  -
+Heavy cruiser       Propeller            x   5000     3  -
+Heavy cruiser       Engine               x   5000     3  -
+Heavy cruiser       Vanes                x   5000     3  -
+Heavy cruiser       Lower propeller      x   5000     3  -
+Heavy cruiser       Rocket launcher   1000   1000     5  Ground
+Heavy cruiser       Turret            1000   1000     3  Ground
+Battleship          Main body        40000  20000    15  Air B
+Battleship          Cover                x   5000    15  -
+Battleship          Engine               x   5000     3  -
+Battleship          Vanes                x   5000     3  -
+Battleship          Rocket launcher   1000   1000     5  Ground
+Battleship          Small turret      1000   1000     3  Ground
+Battleship          Turret            1000   1000     4  Ground
+Battleship          Coupling          1000   1000     5  Special
+Battleship          Lower part           x   5000     3  -
+
+The background ships, and every part with an x in the Shot column, can only be destroyed by a bomb hit.
+Battleship coupling: always gives the Rocket option.
+
+## COLUMN: THE STATE OF HIGH SCORES IN IBARA
+
+Ever since Arcadia magazine's first score ranking in summer 2005, people said that in Ibara, the higher the score you aim for, the more it comes down to luck. Yet now, in 2006, about a year after release, a score of 30,000,000 points, more than double the first ranking's, has been set, and once again we were amazed at the dedication and skill of the score players. If we name the two big reasons scores went up this year, they are the "invincible shoot-in scoring on the stage 2 boss" discovered by KMT of Ochamania, and the "more stable rank-control patterns" built by the Kumamoto players.
+
+## COLUMN: WHERE DOES IBARA'S SCORE TOP OUT!?
+
+To give the answer first: "there is no limit", or maybe "nobody knows". In theory, you'd keep raising the rank while doing every bit of scoring in every stage, such as collecting the medals, then reach the last boss and land a "near death" every single time while scoring with the Hadou Gun on her final form. (If you could actually pull that off, a rough calculation says you'd easily pass 50,000,000 points.) Of course, a run like that is only a theory on paper and seems very unlikely to happen, but it's also true that the dedication and skill of score players reach beyond anything we can imagine. Will a fearless player appear who masters forbidden "high-rank play"? We'll be watching.
+
+@ 61
+## DATABASE: STAGE 5
+
+Stage 5 boss: French Lace
+
+No.  Part               Shot    Bomb  Hard  Item
+First form
+1    Main body             0       0   300  -
+2    Tentacle turret   30000   30000    30  Special
+3    Ornament part      5000   50000    50  Special
+Second form
+4    Main body             0       0   300  -
+5    Claw               2000   20000    20  -
+6    Armour             3000   30000    30  -
+Third form
+7    Main body        100000  100000   250  -
+8    Side turrets      10000   10000    10  Special
+
+Notes: 2 always gives the Rocket option. 3 always gives 9 medals. 8 always gives the Napalm option.
+
+@ 62
+## DATABASE: STAGE 5 (CONTINUED)
+
+Enemy                  Part                   Shot   Bomb  Hard  Item
+Eclipse                Main body               200   2000     1  Air A
+Canterbury             Main body               200   2000     1  Air A
+Handel                 Main body               200   2000     1  Air A
+Mirabella              Main body               200   2000     1  Air A
+Lucetta                Main body               200   2000     1  Air A
+Lilibet                Main body               200   2000     1  Special
+Rose Gardens           Main body               500   5000     2  Special
+Hatch                  Main body                 x  10000     8  -
+Lace's Seed            Main body               200    200     1  -
+Iron Man Gardenia      Upper half              300   3000     3  -
+Iron Man Gardenia      Lower half              200   2000     3  Ground
+Rugul                  Main body               200   2000     3  Ground
+Rugul                  Turret (small)          100    100     2  -
+Marinette              Main body               200   2000     2  Ground
+Marinette              Turret (small)          100    100     2  -
+Taranga                Main body               500   5000     3  Ground
+Taranga                Turret (medium)         100    100     2  -
+
+Enemy                  Part                   Shot   Bomb  Hard  Item
+Friesia                Main body               500   5000     3  Ground
+Friesia                Turret (medium)         100    100     2  -
+Loving Touch           Main body              1000   1000    10  Special
+Loving Touch           Wheel                  5000   5000     5  -
+Loving Touch           Opening turret         1000   1000     4  -
+Loving Touch           Turret (small)          100    100     3  -
+Loving Touch           Turret (large) base    1000   1000     8  -
+Loving Touch           Turret (large) tower    500    500     6  -
+Abigail                Main body             10000  10000    12  Air B
+Abigail                Armour                 1000   1000     8  -
+Abigail                Propeller              1000   1000     5  -
+Abigail                Tiny turret            1000  10000     5  -
+Abigail                Main gun               3000  30000    10  Special
+Turret Fact. No.1      Base                   2000   2000    10  Special
+Turret Fact. No.1      Tip                    3000   3000     6  Special
+Small turrets (types)  Main body               100    100     2  -
+
+Lilibet: always drops medals.
+Rose Gardens: drops a small bomb item when destroyed by a bomb.
+Hatch: can only be destroyed by a bomb hit.
+Loving Touch: the main body drops one medal for each wheel destroyed. Destroy all the wheels, then the main body, and a large bomb item appears. If it rams into another medium tank after it has stopped moving, medals burst out. Destroy 2 wheels and it stops moving.
+Abigail main gun: always gives the 5-way option.
+Turret Factory No.1: the base and the tip both always give the Rocket option.
+
+@ 63
+## DATABASE: STAGE 6
+
+Stage 6 boss: Ambridge Rose
+
+No.  Part                      Shot   Bomb  Hard  Item
+1    Main body                    0      0     -     -
+2    Petal                    10000  10000    50     -
+3    Outer petal turret        1000   1000    30     -
+4    Breakable-bullet turret  20000  20000    50     -
+5    Inner petal turret       30000  30000    50     -
+
+Stage 6 true boss: Teresa Rose
+
+No.  Part         Shot    Bomb  Hard  Item
+1    Main body  300000  300000   300     -
+
+Stage 6 mid-boss: Duftzauber
+
+No.  Part              Shot   Bomb  Hard  Item
+1    Main body        50000  50000   100     -
+2    Side propeller   10000  10000    30     -
+3    Front propeller  10000  10000    20     -
+
+@ 64
+## DATABASE: STAGE 6 (CONTINUED)
+
+Enemy                   Part                  Shot   Bomb  Hard  Item
+Eclipse                 Main body              200   2000     1  Air A
+Thorn                   Main body             1000   1000     1  Air A
+Molineux                Main body              200   2000     1  Air A
+Lucetta                 Main body              200   2000     1  Air A
+Majolica                Main body              200   2000     1  Air A
+Rose Gardens            Main body              500   5000     2  Special
+Flower clock hand axle  Main body                x    500     1  -
+Statue                  Main body             1000  10000    20  Special
+Shutter                 Main body                x  10000     3  -
+Iron Man Gardenia       Upper half             300   3000     3  -
+Iron Man Gardenia       Lower half             200   2000     3  Ground
+Rugul                   Main body              200   2000     3  Ground
+Rugul                   Turret (small)         100    100     2  -
+Marinette               Main body              200   2000     2  Ground
+Marinette               Turret (small)         100    100     2  -
+Taranga                 Main body              500   5000     3  Ground
+Taranga                 Turret (medium)        100    100     2  -
+Glamis Castle           Main body             1000   1000     8  Special
+Glamis Castle           Wheel                 5000   5000     5  -
+Glamis Castle           Main gun              1000   1000     3  -
+Glamis Castle           Turret (small)         100    100     2  -
+St. Cecilia             Main body             1000  10000     3  Special
+St. Cecilia             Body cover            1000  10000     3  -
+St. Cecilia             All-direction turret  2000   2000     4  -
+St. Cecilia             Turret (small)         100    100     2  -
+Friesia                 Main body              500   5000     3  Ground
+Friesia                 Turret (medium)        100    100     2  -
+Large turrets (types)   Base                  1000   1000     7  Special
+Large turrets (types)   Tower                  500    500     5  -
+Rose Bud                Main body              100   1000     2  Air A
+
+Majolica: even when destroyed by a bomb, it drops an item only once for every 5 destroyed.
+Rose Gardens: drops a small bomb item when destroyed by a bomb.
+Flower clock hand axle: can only be destroyed by a bomb hit. Once it's destroyed, a swarm of Thorns appears.
+Statue: destroyed by a bomb, it drops a random option item.
+Shutter: can only be destroyed by a bomb hit.
+Glamis Castle: the main body drops one medal for each wheel destroyed. Destroy all the wheels, then the main body, and a large bomb item appears. If it rams into another medium tank after it has stopped moving, medals burst out. Destroy 2 wheels and it stops moving.
+St. Cecilia: destroy the all-direction turret, then the main body, and it drops the 5-way option.
+Large turrets: destroy all the towers, then the base, and medals appear. Destroy one side's tower, then the base, and the Gatling option appears. Only the burner turret gives the Burner option. The burner turret's tower has Hard 7.
+
+@ 65
+## DATABASE: TURRET AND BASE COMBINATIONS
+
+Many ground enemies in this game have their turrets separate from their bodies, and which turret goes on which body changes at random. We've listed every combination that can turn up here, so use it when you plan your strategy.
+
+Turrets placed directly on the ground (with no base) can be any type of turret.
+
+GROUP THAT CARRIES SMALL TURRETS
+Loving Touch (medium tank), Rambling Rector (medium tank), Marinette, St. Cecilia (medium tank), Glamis Castle (medium tank), Rugul.
+Small turrets (types): Shot 100, Bomb 100, Hard 2.
+
+GROUP THAT CARRIES MEDIUM TURRETS
+Friesia, Taranga.
+Medium turrets (types): Shot 100, Bomb 100, Hard 2.
+
+GROUP THAT CARRIES LARGE TURRETS
+Loving Touch (medium tank), Rambling Rector (medium tank).
+Large turret base: Shot 1000, Bomb 1000, Hard 7 (Hard 8 only when mounted on the Loving Touch).
+Large turret tower: Shot 500, Bomb 500, Hard 5. The burner turret's tower alone has Hard 7. When the burner turret is mounted on the Loving Touch, Hard 10; when it is mounted on the Rambling Rector, Hard 5.
+
+@ 66
+## SETTING DATA: MONOCHROME ILLUSTRATIONS
+
+@ 67
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches:
+
+Ibara: Princess Meidi, costume reference 1. Front / side / back.
+
+Princess Meidi, costume reference 2.
+Upper body: how it's put together.
+Head: a big corsage of a rose and ribbons. Tie up the hair on the right, then add the corsage, and she's done.
+Feet: pointed-toe shoes with decorations. Tie them at the back with a ribbon, and done!
+
+@ 68
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten note by the coat design at the bottom: Midi.
+
+@ 69
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches:
+
+Ibara: fourth daughter Midi, costume reference 1. Front / side / back.
+
+Fourth daughter Midi, costume reference 2.
+Upper body: how it's put together.
+Cape: front / back.
+Frilly cuffs with a rose.
+
+@ 70
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches:
+
+Kasumi.
+
+Ibara: third daughter Kasumi, costume reference 1. Sleeves: thin. Skirt: puffs out at the back in a curve; doesn't puff out at the front, falls in a straight line.
+
+Third daughter Kasumi, costume reference 2.
+Upper body: how it's put together. Sleeves: on the thin side.
+The blouse and each part. The line of the skirt. Headdress.
+
+@ 71
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches: "Kasumi Rose, third daughter" (top middle); "second daughter, Shasta Rose" and "Shasta" (bottom).
+
+@ 72
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+@ 73
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches: "Lace" (top left); "eldest daughter, Lace Rose" (bottom left); "Teresa" (bottom middle).
+
+A memo in the middle, by a little rose-wrapping sketch: "Ibara logo sticker for real roses. 6 characters at 150 each, Ibara logo 100 = 1,000."
+
+@ 74
+## SETTING DATA: CHARACTER ROUGHS (ROSE GARDEN)
+
+Handwritten notes on the sketches: "Teresa Rose" (top middle and bottom right), "ver. 1029".
+
+@ 75
+## SETTING DATA: CHARACTER ROUGHS (NEGOTIATORS)
+
+Handwritten notes on the sketches:
+Left: "1P: wood-glue Bond" (a pun: Bond is a famous Japanese brand of wood glue).
+Right, with an arrow to the device in his hand: "1P: the key to his body. It's not a gun!"
+
+@ 76
+## SETTING DATA: CHARACTER ROUGHS (NEGOTIATORS)
+
+Handwritten memo in the middle (name ideas?): "Foletta", "Auvare", "Miche".
+
+@ 77
+## SETTING DATA: CHARACTER ROUGHS (UNUSED CHARACTERS)
+
+Handwritten note by the top middle sketch: "Bodysuit."
+
+@ 78
+## SETTING DATA: CHARACTER ROUGHS (UNUSED CHARACTERS)
+
+@ 79
+## SETTING DATA: POSTER ROUGHS
+
+@ 80
+## SETTING DATA: POSTER ROUGHS
+
+Handwritten note at the top right: "Kazaudo", written with the characters for "wind people".
+
+@ 81
+## SETTING DATA: POSTER ROUGHS
+
+@ 82
+## SETTING DATA: POSTER ROUGHS
+
+Handwritten note under the bottom left sketch: "Ibara poster rough, idea 1".
+
+@ 83
+## SETTING DATA: IMAGE ROUGHS
+
+Top left: the Rose Garden crest, with "Rose Garden" on its banner. Top right: a tulip emblem.
+
+@ 84
+## SETTING DATA: IMAGE ROUGHS
+
+@ 85
+## SETTING DATA: PLAYER FIGHTER ROUGHS
+
+Handwritten notes on the sketches: "A type", "alternative A type".
+
+@ 86
+## SETTING DATA: PLAYER FIGHTER ROUGHS
+
+The sketches are marked "A" and "B" (the two fighters).
+
+@ 87
+## SETTING DATA: ENEMY ROUGHS
+
+Handwritten notes include "medium tank" (middle) and the sound effect "gagi-gagi-gagi" by the crawling tank at the top right.
+
+@ 88
+## SETTING DATA: ENEMY ROUGHS
+
+Handwritten notes: "propellers that turn around the cockpit", "a plain small air enemy" (top right); "small-fry roughs: medium air enemy, small ship turret" (middle right).
+
+@ 89
+## SETTING DATA: ENEMY ROUGHS
+
+Handwritten notes: "robot form" (top right); "the pointed head is actually a missile" (bottom right); "flying Ibara robot", "back view" (bottom).
+
+@ 90
+## SETTING DATA: ENEMY ROUGHS
+
+Handwritten notes: "St 3 boss" (top right); "Stage 5 BOSS" (middle right); "Stage 6 mid-boss, flight form", and "transforms" between its two forms (bottom right).
+
+@ 91
+## PLAYER COMMENTS: THE PLAYERS WHO RECORDED THE VIDEOS
+
+OCHAMANIA-KMT (Ibara 1P, Harder mode)
+
+Everyone, thank you for buying this DVD.
+
+About the runs this time: honestly, I'm not happy with the Normal one (am I allowed to say that?). What I really regret is that the last boss didn't go so well.
+
+As for Harder, I only started playing it seriously about a week before I got the score, so there's still plenty of room to improve. I wanted to put more work into it, but I spent my time on Normal instead, so I couldn't practise it much.
+
+The recording was really tough. How can I put it... it wore me out mentally. I abandoned more runs than usual, I played while getting irritated, and many times I thought, "I never want to play Ibara again!!" My angry shouting echoed around the arcade, and I caused a lot of trouble for people like Y.S., who was playing next to me (laughs). Am I really allowed to write this?? (laughs). Anyway, it reminded me once again that games are meant to be enjoyed.
+
+Finally, from now on I think I'll take Ibara slowly. I'd like to play more of Harder and Extended, too. For Normal, I want to work towards 30,000,000 points.
+
+That's all from me!
+
+Y.S.333 (Ibara 2P)
+
+Ibara first came out in arcades in June last year, didn't it?
+
+To be honest, I hardly played it at first. Back then I was hooked on Garegga, and KMT was pushing his score up as if he was about to take the national number one, so I didn't want to get in his way and watched warmly from a distance.
+
+Well, as I watched, I started thinking it looked fun, and once I started I was hooked in no time. At the same arcade, on the same 1P ship, we played side by side, going "maybe this, maybe that". A lot happened along the way, I moved to the 2P ship, and luckily I managed to take the national number one. It was during my trip to Tokyo in November that I heard from a certain DVD player that INH might put out a DVD.
+
+Magazines only keep the numbers. But a DVD keeps the video! A chance like this won't come twice (laughs).
+
+INH asked me officially a little later, and I said yes without a second thought.
+
+Recording started around February, I think, and at first we were told the deadline was around April or May. That gave us two to three months.
+
+At first I was anxious, wondering what I'd do if I couldn't get a score, so I really wanted to finish it fast and do it perfectly.
+
+Drop even 50,000 points in stage 1: reset. Miss a medal: reset. Mess up a single scoring trick: reset. I played with zero compromise. My resets shot up, and all at once I fell out of form.
+
+My score, which had been climbing steadily until then, stopped dead, and I just got more and more anxious.
+
+I finally managed to record a 26,000,000 "insurance" run and sent it to INH, and they told me, "The picture's too bright. Could you adjust your equipment a bit?" (laughs).
+
+Whaaaaat!! Right after I recorded it I told you it was too bright, and you said "No problem, we can fix it on our end!", didn't you, Mr. Saka-!!!! I shouted. But then, wait: what happens to my insurance tape?? If I can't get a better score, is the bright picture going on the DVD!? Is that OK? No, of course it isn't. At that moment, the insurance tape stopped existing in my mind. That was at the start of April.
+
+I was a bit worn out by then, so from that point on I compromised a little and switched to a plan of finishing it cleanly. That
+
+@ 92
+## PLAYER COMMENTS (CONTINUED)
+
+Y.S.333 (continued)
+...paid off, and I beat my personal best right away. I sent it to INH straight away, they said it was fine, and I could finally relax. That's where I burned out.
+
+My regret is that I couldn't get a score I was happy with. So why couldn't I? Maybe because all I could think about was getting through full runs.
+
+First you build your patterns and practise them, and only at the end do you go for full runs. Jump straight into full runs and of course they won't come together. That's where I went wrong.
+
+I'm not happy with the score, but I finished it cleanly and the footage is worthy of a strategy DVD, so I'd be glad if you watch it and use it to improve!
+
+Finally, one thing I forgot to say in the audio commentary.
+
+In stage 6, fire the Hadou Gun so it only just hits the statue to the right of the flower clock, and with luck, counting the small fry too, you can score over 900,000 points! Do it with the 2P ship and you'll go through hell afterwards, but give it a try!
+
+COMMENTARY KUN RAM (Ibara Kuro Black Label)
+
+Listening to the audio commentary myself, my voice is hard to make out, isn't it? There are parts where you can't tell what I'm saying. Sorry. It was one take with no rehearsal, so I was flustered. Some "Commentary Kun" I am.
+
+The truth is, I dropped a medal at the very, very end of the Teresa fight. If I'd died right at the end there, it would all have been for nothing. If I'd died and the rank dropped, 100-point medals wouldn't have brought the rank back up, the enemy bullets would have thinned out, and no roses would have appeared. It really was a close call. For a moment I fell apart, thinking "it's over, I'm dead". I'd had the opposite happen so many times before, thinking "Yes! I've won!" and then dragging it out until it ended in a game over, so I was desperate.
+In the middle of the fight I had no room to look at the score, but when I beat her and looked, I was just short of 200,000,000. While collecting the last roses I was shouting in my head, "Go to 200 million! Come on! Get there!" And when it was over: waaaaaah, so close. Or rather, those last roses were too cheap (laughs). I'm happy I set a personal best, but having it stop just short makes me smile wryly. It would have been cool to get 200,000,000 points, but it stopped really close.
+
+Watching it back like this, I made quite a lot of mistakes, so it should have come out more easily. The biggest mistake was letting the XTC run out on the stage 3 boss. The boss had little health left, and because I didn't want to destroy it, I held back my shot and let the XTC lapse. Stage 3 was a big failure all round. I also dropped medals and didn't complete my options. If even one of these hadn't gone wrong, it would have made it, which is so frustrating. (The stage 4 mid-boss might have been fine as it was. Maybe it's worth more when it comes at you than when it moves away? It doesn't seem to be worth more just because it's far away.) Since it was so close, I thought I'd get there next time and kept going, but in the end I never did. orz I've left the ticket to the 200,000,000 mark for you, so go for it yourselves! Or so I'll say. That's a total excuse. Ugh.
+
+SPECIAL THANKS
+
+The person on a certain huge message board who wrote about scoring off the triangle bullets in the stage 2 boss's third form: trying that made me understand this game's most important rule for the first time.
+
+The person on a certain huge message board who wrote about scoring from the safe spot in the stage 5 boss's second form: very juicy information.
+
+NMT: I thought the grace time for grazing was short when the rank is low, so I was sure that unless I raised the rank, there was no way to carry the XTC from the stage 2 boss's third form into its fourth. That's why I came up with the "Vacuum Hadou Gun". When I tried the idea in my head a few times and found it actually worked, even I went "Whoa, it carried over!" But back then I couldn't record Black Label on video yet, so after failing again and again I still couldn't carry it over reliably, and I'd given up on recording because I didn't have the equipment, like a converter.
+But NMT said, "Maybe I can do it with the spare stuff I've got. Leave it to me!" and worked hard on it. He pulled off a wild trick, a converter fed into another converter, and made recording possible. Thanks to that I could make the Vacuum Hadou Gun more stable and polished, and with the god absent, I took the national number one in the first ranking. NMT is also one of INH's regular DVD players, so he's the one who got the Black Label recording started. He even lent me a DV camera for the recording.
+
+KHD: In a chat I only told him that the stage 2 boss's third and fourth forms can be linked, and held back the Vacuum Hadou Gun, so KHD went and developed a way to link them without it. I thought the multiplier wouldn't get high at low rank, but when KHD came to Nagoya and showed me how he links into the fourth form and destroys it without the trick, I learned for the first time that a high counter gives a high multiplier even at low rank, and that the grace time for grazing has nothing to do with the rank.
+At that point he linked into the fourth form without firing the Hadou Gun, and I remember the two of us puzzling over it: "The multiplier's high, but without raising the rank there are too few bullets, so you have to fire the Hadou Gun after all." After KHD went home I kept using the Vacuum Hadou Gun, but just before the last day of recording I built a pattern that links without the trick and then fires the Hadou Gun. The Vacuum Hadou Gun in the outtakes scores 8,000,000 in the third form, but that was my best ever; on average it only gets about 5,000,000. The new pattern reliably gets 10,000,000 in the third form, so it's about 5,000,000 higher on average. KHD is also the one who told me that the stage 6 statues give you options you don't already have.
+
+SHIMOSHIMO: I've learned a lot from Shimoshimo's play in the small details. I borrowed his way of grazing through stage 1, and thanks to that my stage 1 score went up by several million. Using the Gatling on the stage 2 boss's third form is his idea too, and it quietly makes a difference. I borrowed his way of grazing the stage 4 boss as well, worth another few million. His later pattern is incredibly cool, but way too risky for me to copy (laughs).
+Please lock it all in and score about N! I tried to copy his way of grazing the stage 1 boss because it looked doable, but I can't get it right. orz How does your counter climb that high? Tell me next time we meet. In the third ranking, losing by about 44,000 points in a game scored in the hundreds of millions was such a close fight it gave me goosebumps. It seems we were very close before that too. I got the first ranking and the close-up! The rest is up to you. Good luck.
+
+GAMEBOX02: Thank you for putting Black Label in! Honestly, seeing how the original Ibara was doing, I never thought Black Label would come in, and I didn't expect much from it anyway, so I never imagined this would happen. For a while all three Ibara games, the original, Black Label and "Pink Sweets: Ibara Sorekara", were running at once, a real Ibara heaven (laughs). Right now (06/07/05), is the original resting in the storeroom? They put in almost every new CAVE game, which as a CAVE fan I'm very grateful for.
+
+Everyone, thank you so much.
+
+NOTES ON LINKING THE STAGE 2 BOSS'S THIRD AND FOURTH FORMS
+If the boss is at the far right when the fourth form begins, firing the Hadou Gun at the right edge of the screen breaks its wheels, so wait for the boss to start moving left before destroying the third form. Right after the fourth form starts, keep the graze going on the pink bullets from the small turret on the right. Once it links, move straight to the bottom right. Get outside the wheels so the Hadou Gun won't hit them, then fire it at the enemy bullets. Collect the medals: rank MAX. Switch to the Rocket and fire 2 or 3 shots that pierce the wheels and hit the main body.
+(You can't destroy it in its first tank mode, so deal enough damage to destroy it in the second.) Keep the graze going without breaking the wheels. In bulldozer mode, don't break the bulldozer parts: if you do, the bulldozer attacks get mixed in when it returns to tank mode. Even if they don't mix in, it's firing as many bullets as it can, so it only gets more dangerous. By the time it returns to tank mode, be on the left of the boss's centre so you don't have to dodge the main gun, and you're safe. After that, just tap away until it's destroyed. Even destroying it far down the screen gets about 13,000,000.
+
+The run recorded on the DVD is actually the first time this pattern worked perfectly. At that point it was 1,000,000 points above my personal best, so I think I got fired up. To be honest, the Vacuum Hadou Gun looks cooler, and I'd thought about keeping this pattern a secret even once it was finished, but I fell just short of 200,000,000 and still beat my best by a lot, so oh well (laughs).
+
+THE VACUUM HADOU GUN
+I didn't call it that when I came up with it. Simply put: before making roses, release medals with the Hadou Gun; then make the roses, collect them, and pick up the medals you released, which keeps the graze going. I designed it for the stage 2 boss, but when it actually worked, I thought it might work in other places too. Since this was the true way to use the Hadou Gun, I named it the "Shin-Kuu" Hadou Gun. "Shin" means "true Hadou Gun", but what's the "kuu" for? (laughs). In practice it doesn't seem very usable anywhere else. If you want to try, maybe in the middle of stage 1. I never imagined the person inside Dyne would say the name I made up on the spot. I'm so moved!
+
+ADDING TO THE AUDIO COMMENTARY (IN ORDER)
+I worked out the multiplier from the points I got when I turned a single enemy bullet into a rose and collected it. In places where no more shoot-in points come in, such as when a boss is destroyed, the difference in score before and after collecting the roses always divides exactly by this number. When I said the enemy bullets on screen top out at around 250, I meant that the calculation says about that many are shown; I didn't actually count them.
+
+The second medium tank in stage 2 drops a large bomb if the Hadou Gun hits it near the centre.
+
+In the last group of turrets in stage 2, the left turret fires blue bullets depending on how it's destroyed. If it fires them, that spot is no longer safe. I wandered off into "but..." there, but this is what I meant to say.
+
+If you don't destroy the two turrets at the tip of the stage 2 boss's third form at the same time, the triangle bullets start coming alternately, so I destroy them together with the aura when the form opens. From a certain huge message board.
+
+I said in the Teresa fight that firing the Hadou Gun doesn't break the graze, but I should have said it when linking the stage 2 boss's third and fourth forms. I was talking about other things and ran out of time.
+
+When you destroy it, the options bounce off the edge of the screen if you're at the edge, so they're easy to collect.
+
+I say I got the medal I dropped, but it appears just as I go to destroy the boss thinking there are no more medals, so dropping it can't be helped. If I'd stopped going in for the kill right away and chipped away with my shot for a moment, I might have got it... I react too slowly!
+
+This run was recorded while INH's people were in Nagoya for a meeting, so I handed them the tape as it was, and I first watched it on the day of the audio commentary. I'd sent several tapes before, every time I beat my score, but I copied those to my PC first, so I checked them many times.
+
+Sakamoto calls it the "invincibility effect", but it isn't invincibility (laughs). It creates an aura with huge attack power and erases enemy bullets, but if an air enemy can't be destroyed by the aura, you crash into it and die.
+
+The bit about the options turning sideways is about the stage 4 mid-boss. They lock onto the enemy; they don't point sideways. The stage 4 mid-boss is beside you, so they turn sideways.
+
+If you tear off both legs of the stage 4 boss during its first or second form, it skips the second form entirely, rams you without the burner attack, and goes into the third form.
+
+The soldiers in stages 5 and 6 drop bomb chips if your options are complete. When I said stage 5 has few bomb chips, I meant that I hadn't completed my options, so the soldiers didn't drop any.
+
+The safe spot in the first form, "if you don't move", obviously means once its aim is fixed.
+
+I wandered onto other things halfway, but the reason you save the boss's health for the second form is to graze more times in the second form.
+
+About the safe spot in the stage 2 boss's second form: originally I destroyed the first form at the top right at a moment when it wasn't firing, carried the rank into the second form, and did something crazy: forcing my way in front of it, grazing and destroying it. But that was far too dangerous and I'd die. Even when it worked, the counter didn't climb much (back then I was still happy that it got 2,000,000 to 3,000,000), so it wasn't worth it. I wondered if there was a better way. The stage 5 boss had a safe spot, so I thought there might be others, and I looked around during abandoned runs.
+
+I say you can't do the stage 5 boss's second form 7 times, but honestly I'm not sure. I did try 7 times once, and I think it failed on the time limit, but I don't remember clearly. In my case the boss's health was cutting it fine too, so I only did it 6 times.
+
+I forgot to say it, but the first group of turrets in stage 6 is fairly safe if you tap them from the left.
+
+Oops. There are 6 statues, not 7. I lied. Sorry. I fail as Commentary Kun. orz
+
+In every boss fight, breaking the boss's parts raises the rank, though by different amounts. Roses raise it a lot.
+
+If you're counting on the 1UP from roses, it's fine to die before breaking the parts. You lose your first graze points, though.
+
+I fight with the 5-way: it hits hard on single shots while you wait for juicy bullets, it doesn't get pushed back easily by breakable bullets, and it's hard to damage the boss's body while you clear them. It doesn't get pushed back easily, but if you get cocky and stop, they'll crush you. Keep moving a bit while you clear them.
+
+Where I trail off with "it looks like...", what I had in mind was "the bullet patterns aren't that dense, are they". Those patterns have gaps, and they overlap in several layers, don't they? I'm also waiting for an answer on that.
+
+I say it's your ship's hitbox, but it may be the bullets' hitbox. I said whatever came into my head, didn't I. Hey.
+
+Someone said somewhere that medals are only a small part of the score, so completing them isn't that important... but if I'd completed them, I'd have hit 200,000,000. orz
+
+More importantly! The person inside Shasta is shouting my score name! I can't take it, I'm going to faint...
+
+Last of all: I'd never won a national number one before, and as a CAVE fan I'm truly happy that my first one came in a CAVE game. If even one god had been playing, it would have been impossible. (Though I'm very curious how far a god would go.) Also, I suddenly got involved in making a DVD like this, which surprised me. To everyone who watched it: I'm really sorry it fell just short.
+
+To change the subject a little: I'm planning to make a shooting game (working title "Score-ion"), though who knows when it will be finished, or if it ever will be. If it is, please play it. Well then, everyone, see you again at an arcade somewhere.
+
+Farewell. Gonburiido!!
+
+@ 93
+## STAFF: THE LUNATIC - IBARA (INDV-0111)
+
+In no particular order; honorifics omitted.
+
+Copyright and supervision: CAVE Co., Ltd.
+Planning and production: INH Co., Ltd.
+Producer: Minoru Ikeda
+Director: Kotaro Akasaka
+Shooters: Ochamania-KMT, Y.S.333, Commentary Kun RAM
+Designers: Hitoshi Sekine (G Ltd.), Yukiko Ishikawa, Kei Kanai
+Video editing: Yuji Kawashima
+Authoring: NSA Co., Ltd.
+Soundtrack production: Tatsuya Uemura, WASi303, Shigeru Nagasaki, Hyakutaro Tsukumo, Xacs Ishikawa, Harumi Shiina, A', Namihei, Kengo Nishimi, nekomata
+
+Audio commentary: Akira Wakabayashi (CAVE Co., Ltd.), Maiko Mori (CAVE Co., Ltd.)
+Booklet writing and editing: Shigeki Sakamoto, Yosuke Ikehata (NO AIR)
+Supervisors: Kenichi Takano (CAVE Co., Ltd.), Toshiaki Tomizawa (CAVE Co., Ltd.)
+Production help: SEGA Corporation, Club Sega Shinjuku Nishiguchi, Game Plaza Showroom, GAME BOX-Q2, Mac Japan, Daigo Hojo, Masashi Kojima, Taibishi, NMT8.2i, Yoshifumi Kato (README Ltd.), Makoto Sekikawa (works at the Hitachi soldering factory), Studio Oribore, BEATNIC80
+Printing: Acsing
+Pressing: KF Business Supply Co., Ltd.
+
+Copying or reproducing the contents of this booklet without permission is prohibited by law. Books with missing or misordered pages will be replaced. For questions about faulty products, contact the e-mail address below or INH user support. Please note that we cannot answer questions about how to play the game or about its contents.
+
+INH Co., Ltd. user support: info@inhgroup.com, 03-3619-9303 (Monday to Friday, except public holidays, 12:00 to 17:00).
+Publisher: INH Co., Ltd., Tachibana 1-23-5-115, Sumida-ku, Tokyo 131-0043. http://www.inhgroup.com/
+
+(c) 2005 CAVE CO., LTD. (c) 2006 INH CO., LTD. ALL RIGHTS RESERVED.
+
+@ 94
+## BACK COVER
+
+INSANITY DVD THE LUNATIC: IBARA. The Rose Garden crest.
+
+(c) 2005 CAVE CO., LTD. (c) 2006 INH CO., LTD. ALL RIGHTS RESERVED.
