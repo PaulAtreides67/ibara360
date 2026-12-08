@@ -216,6 +216,14 @@ The .xex files land in `host/xsdk/ibara360/out`.
 - `tools/web`: builds `ibaraweb.dat` from a mirror of Cave's official Ibara website
 - `tools/book`: builds `ibarabook.dat` from the Insanity DVD booklet ("The Lunatic Ibara Book") scans; `ibarabook_en.txt` is its English translation
 
+## Known Issues
+
+- Website is missing pages, or they're incorrectly ordered
+- Book's TATE translation doesn't rotate
+- Gallery mode doesn't rotate
+- No true 240p support.. yet
+- Skipping the game over screen and restarting training mode very quickly makes the initials entry music play out for a brief moment
+
 ## Credits
 
 - ibara360: written by [Claude](https://claude.ai) (Anthropic); tested on the Xbox 360 by PaulAtreides67
