@@ -25,6 +25,8 @@ void t240_off(const char *why);
 int t240_is_on(void);
 /* every displayed frame, from the same place as achx_kdi_tick (main.c): the scaler resyncs while on */
 void t240_tick(void);
+/* test 187: the pad reader saw GUIDE pressed (any thread; t240_tick acts on it) */
+void t240_guide_button(void);
 /* before a hand-off, exit or fault: t240_off if on (safe any time, any number of times) */
 void t240_restore(const char *why);
 

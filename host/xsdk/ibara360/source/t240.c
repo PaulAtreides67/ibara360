@@ -75,6 +75,16 @@ static int t240_st = T240_KERNEL; /* until t240_probe: never on */
 static int t240_on_now;
 /* test 186: 1 = 240p was on and is off only because the Xbox Guide is open (t240_tick brings it back) */
 static int guide_held;
+/* test 187: the pad reader saw GUIDE pressed (set from any thread, cleared by t240_tick / t240_off_ex); guide_t0 =
+ * tb_read() at the drop to 480i; guide_seen_open = XN_SYS_UI open seen since that drop */
+static volatile int guide_press;
+static uint64_t guide_t0;
+static int guide_seen_open;
+/* test 187 B: our own XAM notification listener (every area, as system_ui.c's), XNOTIFY lines logged while 240p is on,
+ * while the Guide holds it off, and diag_after ticks after it goes off (600), at most 120 lines a session */
+static HANDLE diag_listener;
+static int diag_after;
+static int diag_lines;
 static char t240_text[320];
 static unsigned tick_n, resyncs;
 
@@ -477,6 +487,9 @@ void t240_on(void)
 
 	if (t240_st != T240_OK || t240_on_now)
 		return;
+	/* test 187 B: our own listener, made once (the same call as xsdk's system_ui.c) */
+	if (!diag_listener)
+		diag_listener = XamNotifyCreateListener(UINT64_MAX, 10);
 	t0 = tb_read();
 	t240_dump("BEFORE ON");
 	enable_240p();
@@ -492,12 +505,14 @@ static void t240_off_ex(const char *why, int quiet)
 {
 	/* test 186: any restore cancels a pending return to 240p after the Guide */
 	guide_held = 0;
+	guide_press = 0; /* test 187 */
 	if (!t240_on_now)
 		return;
 	if (!quiet)
 		t240_dump("BEFORE OFF");
 	disable_240p();
 	t240_on_now = 0;
+	diag_after = 600; /* test 187 B: the XNOTIFY lines go on for 600 ticks after 240p is off */
 	if (!quiet)
 		t240_dump("AFTER OFF");
 	xsdk_log_write("TRUE 240P: OFF, %s (EMU %lu)", why, t240_emu);
@@ -515,23 +530,68 @@ int t240_is_on(void)
 	return t240_on_now || guide_held;
 }
 
+/* test 187: the pad reader saw GUIDE pressed (any thread; t240_tick acts on it) */
+void t240_guide_button(void)
+{
+	guide_press = 1;
+}
+
 void t240_tick(void)
 {
 	char tag[24];
 	const int g = xsdk_system_ui_open();
 
+	/* test 187 B: drain our listener every call (XNOTIFY lines only while 240p is on, held or just off) */
+	if (diag_listener) {
+		uint32_t nid = 0, nparam = 0;
+		const int logging = t240_on_now || guide_held || diag_after > 0;
+
+		while (XNotifyGetNext(diag_listener, 0, &nid, &nparam)) {
+			if (logging && diag_lines < 120) {
+				diag_lines++;
+				xsdk_log_write("TRUE 240P: XNOTIFY %08X PARAM %08X (EMU %lu)", (unsigned)nid, (unsigned)nparam,
+				               t240_emu);
+			}
+		}
+	}
+	if (diag_after > 0)
+		diag_after--;
+
+	/* test 187: the Guide's button drops 240p to 480i (XAM holds its Guide until 480i, so the button is ours to see) */
+	if (guide_press) {
+		guide_press = 0;
+		if (t240_on_now) {
+			t240_off_ex("GUIDE BUTTON", 0);
+			guide_held = 1;
+			guide_seen_open = 0;
+			guide_t0 = tb_read();
+			return;
+		}
+	}
 	/* test 186: the Xbox Guide does not show over true 240p: 480i while it is open, 240p again when it closes */
 	if (t240_on_now && g) {
 		t240_off_ex("GUIDE OPEN", 0);
 		guide_held = 1;
+		guide_seen_open = 1;
+		guide_t0 = tb_read();
 		return;
 	}
 	if (guide_held) {
-		if (g)
+		if (g) {
+			if (!guide_seen_open) {
+				guide_seen_open = 1;
+				xsdk_log_write("TRUE 240P: THE GUIDE OPENED %u MS AFTER 480I (EMU %lu)",
+				               tb_us(guide_t0, tb_read()) / 1000u, t240_emu);
+			}
+			return;
+		}
+		/* test 187: wait up to 3 s for XAM's Guide to open after the drop, then go back to 240p anyway */
+		if (!guide_seen_open && tb_us(guide_t0, tb_read()) < 3000000u)
 			return;
 		guide_held = 0;
 		t240_on();
-		xsdk_log_write("TRUE 240P: BACK ON, THE GUIDE CLOSED (EMU %lu)", t240_emu);
+		xsdk_log_write(guide_seen_open ? "TRUE 240P: BACK ON, THE GUIDE CLOSED (EMU %lu)"
+		                               : "TRUE 240P: BACK ON, NO GUIDE CAME IN 3 S (EMU %lu)", t240_emu);
 		return;
 	}
 
