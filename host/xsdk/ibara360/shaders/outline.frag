@@ -12,6 +12,7 @@ layout(push_constant) uniform Look {
 	vec4 b;
 	vec4 t;
 	vec4 s; // s.xy = one screen pixel in uv
+	vec4 a; // test 181: the block's 6th vec4 (a.x = GAMMA); outline.frag's maths does not use the matrix, so unused
 } look;
 
 void main()

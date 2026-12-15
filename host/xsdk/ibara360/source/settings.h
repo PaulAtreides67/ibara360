@@ -61,8 +61,14 @@ enum { PIC_INTEGER, PIC_FULL, PIC_CUSTOM }; /* test 88: CUSTOM = ADJUST PICTURE'
 #define PIC_STRETCH_MIN 500  /* test 89: X SIZE / Y SIZE, thousandths of SIZE's along that axis */
 #define PIC_STRETCH_MAX 2000
 #define PIC_POS_MAX 2000     /* test 89: X / Y POSITION, 720ths of the screen's height either way */
-#define BRIGHT_MIN 50        /* test 91: BRIGHTNESS, percent */
+#define BRIGHT_MIN 50        /* test 181: SCREEN COLOR's BRIGHTNESS, percent (was GENERAL SCREEN's, test 91) */
 #define BRIGHT_MAX 150
+#define GAMMA_MIN 50         /* test 181: SCREEN COLOR's GAMMA, percent (50 = 0.50 .. 200 = 2.00) */
+#define GAMMA_MAX 200
+#define CONT_MIN 50          /* test 181: SCREEN COLOR's CONTRAST, percent */
+#define CONT_MAX 150
+#define SAT_MIN 0            /* test 181: SCREEN COLOR's SATURATION, percent (0 = grey, 100 = as is) */
+#define SAT_MAX 200
 enum { TATE_OFF, TATE_LEFT, TATE_RIGHT };
 enum { ASPECT_AUTO = -1, ASPECT_4_3 = 0, ASPECT_16_9 = 1 }; /* test 48: 0 / 1 = main.c's aspect_wide */
 /* test 124: FILTER = how the game picture is scaled (the field is cfg.smooth, 0..3) */
@@ -124,13 +130,12 @@ struct settings {
 	                                             * axes (tate: X = the game's width, turned on the screen); test 89's
 	                                             * pic_x / pic_y are the player's axes too */
 	int smooth;            /* test 89: SMOOTHING; test 124: FILTER (FILTER_NEAREST .. FILTER_LANCZOS) */
-	int brightness;        /* test 91: BRIGHTNESS, the game picture's, percent (BRIGHT_MIN .. BRIGHT_MAX, 5% steps) */
 	int menu_style;        /* legacy INI field, retained for compatibility and forced to MENU_PS2 */
 	int language;          /* test 98: LANGUAGE: LANG_ENGLISH or LANG_JAPANESE (the helps, under MENU_PS2 only) */
 	int soundtrack;        /* test 99: the SOUND page's SOUNDTRACK: TRACK_ARCADE (the board's music) or TRACK_PS2 (the
 	                        * PS2 port's streams from ps2music.bin: source/ps2music.c) */
 	int tracklist;         /* test 132: SOUND page's TRACKLIST: 0 = ORIGINAL, 1 = ALTERNATIVE (swapped pairs) */
-	int voices;            /* test 160: CD VOICES: 0 = ARCADE, 1 = CD (cdvoice.bin) (default 1 = CD) */
+	int voices;            /* test 160: CD VOICES: 0 = ARCADE, 1 = CD (cdvoice.bin) (default 1 = CD) */
 	int voice_match;       /* test 160: CD VOICES MATCH: 0 = ARCADE (MATCH variant), 1 = CD (CD variant) */
 	int alt_takes;         /* test 160: ALT TAKES: 0 = OFF, 1 = ON */
 	int achievements;      /* test 106 (user: "achievements on/off in the debug menu (off by default), so that one could
@@ -151,6 +156,12 @@ struct settings {
 	                        * MAP only (gadgets.c's stage map); 0 = off, the other gadgets as they are */
 	int low_lag;           /* test 124: LOW LATENCY, the game picture shown with up to 1 frame less lag (may tear) */
 	int color;             /* test 124: SCREEN COLOR (COLOR_STANDARD .. COLOR_NEGATIVE) */
+	/* test 181: SCREEN COLOR's per-style adjustments, one per COLOR_* (its sub-page): BRIGHTNESS and CONTRAST percent,
+	 * GAMMA percent (100 = 1.00), SATURATION percent; all 100 = the style as it is */
+	int col_bright[6];     /* BRIGHT_MIN .. BRIGHT_MAX, 5% steps */
+	int col_gamma[6];      /* GAMMA_MIN .. GAMMA_MAX, 5% steps */
+	int col_contrast[6];   /* CONT_MIN .. CONT_MAX, 5% steps */
+	int col_sat[6];        /* SAT_MIN .. SAT_MAX, 5% steps */
 	int flip;              /* test 124: ROTATION UPSIDE DOWN, the whole 16:9 screen turned half round */
 	int deadzone[2];       /* test 125: STICK DEADZONE per player, percent 0..95 (P1 = pad 0, P2 = pads 1-3), default 50 */
 	int fps_counter;       /* test 125: FPS COUNTER on the OTHER SETTINGS */

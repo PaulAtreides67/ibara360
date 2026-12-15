@@ -13,6 +13,7 @@ layout(push_constant) uniform Look {
 	vec4 b;
 	vec4 t;
 	vec4 s; // unused here (outline.frag's screen pixel)
+	vec4 a; // test 181: a.x = the GAMMA exponent (100 / gamma percent; 1.0 = none), applied after the matrix
 } look;
 
 #define TAP(PX, PY) texture(u_texture, vec2(PX, PY)).rgb
@@ -37,5 +38,5 @@ void main()
 	vec3 c = clamp(s, 0.0, 1.0);
 	vec4 x = vec4(c, 1.0);
 	vec3 m = vec3(dot(look.r, x), dot(look.g, x), dot(look.b, x));
-	o_color = vec4(mix(p.rgb, clamp(m, 0.0, 1.0), p.a), 1.0);
+	o_color = vec4(mix(p.rgb, pow(clamp(m, 0.0, 1.0), vec3(look.a.x)), p.a), 1.0); // test 181: GAMMA
 }

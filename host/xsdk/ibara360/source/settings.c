@@ -40,7 +40,8 @@ struct settings cfg = {.card = 0, .picture = {[0 ... PIC_SHAPES - 1] = PIC_INTEG
                        .vol_attract = 100, .mute = 0, .coop = 1, .arr_bullets = 0, .popups_half = 0,
                        .pic_size = {[0 ... PIC_SHAPES - 1] = 1000}, .xtc_full = 0,
                        .pic_sx = {[0 ... PIC_SHAPES - 1] = 1000}, .pic_sy = {[0 ... PIC_SHAPES - 1] = 1000}, .smooth = FILTER_NEAREST,
-                       .brightness = 100, .menu_style = MENU_PS2, .language = LANG_ENGLISH,
+                       .col_bright = {[0 ... 5] = 100}, .col_gamma = {[0 ... 5] = 100}, .col_contrast = {[0 ... 5] = 100},
+                       .col_sat = {[0 ... 5] = 100}, .menu_style = MENU_PS2, .language = LANG_ENGLISH,
                        .soundtrack = TRACK_ARCADE, .tracklist = 0, .voices = 1, .voice_match = 0, .alt_takes = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
                        .mono = 0, .replay_save = 1, .attract_demo = 1, .stage_map = 0,
                        .low_lag = 1, .color = COLOR_STANDARD, .flip = 0, .deadzone = {50, 50}, .fps_counter = 0, .continues = 1,
@@ -165,6 +166,7 @@ static const char *const arr_bullet_words[3] = {"normal", "color", "colorless"};
 /* test 124 */
 static const char *const filter_words[4] = {"nearest", "bilinear", "bicubic", "lanczos"};
 static const char *const color_words[6] = {"standard", "flat", "monotone", "sepia", "outline", "negative"};
+static const char *const color_caps[6] = {"STANDARD", "FLAT", "MONOTONE", "SEPIA", "OUTLINE", "NEGATIVE"}; /* test 181: logs */
 /* test 88: PICTURE SIZE CUSTOM's per display shape (settings.h PIC_SHAPES) */
 static const char *const pic_keys[PIC_SHAPES] = {"picture_custom_16_9", "picture_custom_4_3", "picture_custom_tate_16_9",
                                                  "picture_custom_tate_4_3"};
@@ -187,6 +189,20 @@ static const char *pic_lines(void)
 		                        cfg.pic_x[i], cfg.pic_y[i], cfg.pic_sx[i], cfg.pic_sy[i]);
 	for (i = 0; i < PIC_SHAPES && n < sizeof(t); i++)
 		n += (unsigned)snprintf(t + n, sizeof(t) - n, "%s = %s\n", picmode_keys[i], picmode_words[cfg.picture[i] % 3]);
+	return t;
+}
+
+/* test 181: color_adjust_<style> = brightness gamma contrast saturation, one line per SCREEN COLOR style */
+static const char *col_adjust_lines(void)
+{
+	static char t[6 * 96];
+	unsigned n = 0;
+	int i;
+
+	t[0] = 0;
+	for (i = 0; i < 6 && n < sizeof(t); i++)
+		n += (unsigned)snprintf(t + n, sizeof(t) - n, "color_adjust_%s = %d %d %d %d\n", color_words[i], cfg.col_bright[i],
+		                        cfg.col_gamma[i], cfg.col_contrast[i], cfg.col_sat[i]);
 	return t;
 }
 
@@ -250,15 +266,15 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"\n"
 		"# color: the SCREEN COLOR filter for the game picture: standard, flat, monotone, sepia, outline, negative\n"
 		"color = %s\n"
+		"# color_adjust_<style> = brightness gamma contrast saturation: SCREEN COLOR's values for each style (its sub-page)\n"
+		"#   (percent: brightness and contrast 50 to 150, gamma 50 to 200 (100 = 1.00), saturation 0 to 200, steps of 5)\n"
+		"%s"
 		"\n"
 		"# low_latency: 1 = up to 1 frame less input lag (default), 0 = off (a tear line may show)\n"
 		"low_latency = %d\n"
 		"\n"
 		"# flip: 1 = the whole 16:9 screen turned upside down (ROTATION UPSIDE DOWN)\n"
 		"flip = %d\n"
-		"\n"
-		"# brightness: the game picture's, in percent, 50 to 150 in steps of 5 (GENERAL SCREEN's BRIGHTNESS)\n"
-		"brightness = %d\n"
 		"\n"
 		"# how far the stick moves before it counts, in percent (0-95)\n"
 		"stick_deadzone_1 = %d\n"
@@ -322,7 +338,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		arr_bullet_words[cfg.arr_bullets >= 0 && cfg.arr_bullets < 3 ? cfg.arr_bullets : 0],
 		cfg.popups_half ? "see-through" : "solid",
 		pic_lines(), filter_words[cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : 0],
-		color_words[cfg.color >= 0 && cfg.color < 6 ? cfg.color : 0], cfg.low_lag, cfg.flip, cfg.brightness,
+		color_words[cfg.color >= 0 && cfg.color < 6 ? cfg.color : 0], col_adjust_lines(), cfg.low_lag, cfg.flip,
 		cfg.deadzone[0], cfg.deadzone[1],
 		cfg.language == LANG_JAPANESE ? "japanese" : "english", cfg.achievements, toast_words[cfg.toast_pos],
 		cfg.staff_keep, cfg.replay_save, cfg.attract_demo, cfg.stage_map, cfg.fps_counter, cfg.continues,
@@ -645,13 +661,39 @@ static void ini_line(char *line, unsigned n)
 		}
 		return;
 	}
-	if (!strcasecmp(k, "brightness")) { /* test 91 */
+	if (!strcasecmp(k, "brightness")) { /* test 91; test 181: the old key sets every style's BRIGHTNESS (a color_adjust_ line after it wins) */
 		l = strtol(v, &end, 10);
 		if (end != v && *trim(end) == 0 && l >= BRIGHT_MIN && l <= BRIGHT_MAX) {
-			cfg.brightness = (int)l;
+			for (i = 0; i < 6; i++)
+				cfg.col_bright[i] = (int)l;
 		} else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: BRIGHTNESS = %.20s? (%d TO %d)", n, v, BRIGHT_MIN, BRIGHT_MAX);
+		}
+		return;
+	}
+	if (!strncasecmp(k, "color_adjust_", 13)) { /* test 181: SCREEN COLOR's BRIGHTNESS GAMMA CONTRAST SATURATION per style */
+		static const long lo[4] = {BRIGHT_MIN, GAMMA_MIN, CONT_MIN, SAT_MIN}, hi[4] = {BRIGHT_MAX, GAMMA_MAX, CONT_MAX, SAT_MAX};
+		long q[4];
+		const char *p = v;
+		int s, j, ok = 1;
+
+		for (s = 0; s < 6 && strcasecmp(k + 13, color_words[s]); s++)
+			;
+		for (j = 0; j < 4 && ok; j++) {
+			q[j] = strtol(p, &end, 10);
+			ok = end != p && q[j] >= lo[j] && q[j] <= hi[j];
+			p = end;
+		}
+		if (s < 6 && ok && *trim(end) == 0) {
+			cfg.col_bright[s] = (int)q[0];
+			cfg.col_gamma[s] = (int)q[1];
+			cfg.col_contrast[s] = (int)q[2];
+			cfg.col_sat[s] = (int)q[3];
+		} else {
+			ini_bad++;
+			log_printf(C_YELLOW, "INI LINE %u: %.20s = %.20s? (BRIGHTNESS 50 TO 150, GAMMA 50 TO 200, CONTRAST 50 TO 150, "
+			           "SATURATION 0 TO 200)", n, k, v);
 		}
 		return;
 	}
@@ -1369,8 +1411,14 @@ void settings_log(const char *head)
 		log_printf(C_GREEN, "%s ROTATION UPSIDE DOWN", head);
 	if (cfg.deadzone[0] != 50 || cfg.deadzone[1] != 50) /* test 125 */
 		log_printf(C_GREEN, "%s STICK DEADZONE P1 %d%% P2 %d%%", head, cfg.deadzone[0], cfg.deadzone[1]);
-	if (cfg.brightness != 100) /* test 91 */
-		log_printf(C_GREEN, "%s BRIGHTNESS %d%%", head, cfg.brightness);
+	{ /* test 181: SCREEN COLOR's adjustments, each style that is not at its default */
+		int s;
+		for (s = 0; s < 6; s++)
+			if (cfg.col_bright[s] != 100 || cfg.col_gamma[s] != 100 || cfg.col_contrast[s] != 100 || cfg.col_sat[s] != 100)
+				log_printf(C_GREEN, "%s SCREEN COLOR %s: BRIGHTNESS %d%% GAMMA %d.%02d CONTRAST %d%% SATURATION %d%%", head,
+				           color_caps[s], cfg.col_bright[s], cfg.col_gamma[s] / 100, cfg.col_gamma[s] % 100,
+				           cfg.col_contrast[s], cfg.col_sat[s]);
+	}
 	log_printf(C_GREEN, "%s ACHIEVEMENTS %s, TOAST %s, STAFF ROLL %s", head, cfg.achievements ? "ON" : "OFF",
 	           toast_words[cfg.toast_pos], cfg.staff_keep ? "PROTECTED" : "SKIPPABLE"); /* test 106; test 109 */
 	if (!cfg.replay_save) /* test 118 */
@@ -1396,7 +1444,7 @@ void settings_log(const char *head)
 	}
 	log_printf(C_GREEN, "%s MENU STYLE %s, LANGUAGE %s", head, cfg.menu_style == MENU_PS2 ? "PS2" : "ARCADE",
 	           cfg.language == LANG_JAPANESE ? "JAPANESE" : "ENGLISH"); /* test 98 */
-	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s, VOICES %s, VOICE MATCH %s, ALT TAKES %s", head,
+	log_printf(C_GREEN, "%s SOUND: MUSIC %d%% SFX %d%% VOICE %d%% ATTRACT %d%%%s, SOUNDTRACK %s, TRACKLIST %s, %s, VOICES %s, VOICE MATCH %s, ALT TAKES %s", head,
 	           cfg.vol_music, cfg.vol_sfx, cfg.vol_voice, cfg.vol_attract, cfg.mute ? ", MUTED" : "",
 	           cfg.soundtrack == TRACK_PS2 ? "PS2" : "ARCADE", cfg.tracklist ? "ALTERNATIVE" : "ORIGINAL",
 	           cfg.mono ? "MONO" : "STEREO", cfg.voices ? "CD" : "ARCADE", cfg.voice_match ? "CD" : "ARCADE",

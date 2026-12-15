@@ -18,6 +18,7 @@ layout(push_constant) uniform Look {
 	vec4 b;
 	vec4 t;
 	vec4 s;
+	vec4 a; // test 181: a.x = the GAMMA exponent (100 / gamma percent; 1.0 = none), applied after the matrix
 } look;
 
 /* the tap at offset K (-2..3) from the texel left of (above) the point, along the axis */
@@ -52,5 +53,5 @@ void main()
 	vec4 p = texture(u_texture, uv);
 	vec4 x = vec4(c, 1.0);
 	vec3 m = vec3(dot(look.r, x), dot(look.g, x), dot(look.b, x));
-	o_color = vec4(mix(p.rgb, clamp(m, 0.0, 1.0), p.a), mix(1.0, p.a, look.s.z));
+	o_color = vec4(mix(p.rgb, pow(clamp(m, 0.0, 1.0), vec3(look.a.x)), p.a), mix(1.0, p.a, look.s.z)); // test 181: GAMMA
 }

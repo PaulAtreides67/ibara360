@@ -566,7 +566,11 @@ static volatile int menu_on, menu_sel;         /* the pad menu is up; the highli
  * toggle (TR_ROW_NONE; test 100: EDIT only), A opens the box on EDIT, X in a box all on / off (FORMATION: the next formation for all three
  * slots, "QUICK SWAP"), a row with none set NONE (until test 100); every game's RANK a start value, the game's own rise and falls after it (tr_rank_vblank), X on RANK holds it all the run
  * (TRR_HELD, a "*") */
-#define XEX_TEST "180"  /* test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
+/* test 181: SCREEN COLOR's sub-menu (A on the SCREEN COLOR row, GENERAL SCREEN and the pause's SCREEN page): BRIGHTNESS,
+ * GAMMA, CONTRAST, SATURATION per style (cfg.col_*, settings.c's color_adjust_<style> lines), RESET; BRIGHTNESS left
+ * GENERAL SCREEN, the picture's brightness blend pass gone (BRIGHTNESS, CONTRAST, SATURATION in the colour matrix, GAMMA
+ * = the look shaders' pow, a.x); the menus keep their colours */
+#define XEX_TEST "181"  /* test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
  * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
  * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
@@ -1841,7 +1845,7 @@ static u8 sm_end_last;
 /* test 70: SM_FULLSEL = FULL RESTART's side and ship (the pause menu) */
 /* test 137 B2: SM_BCOL = BULLET COLOURS sub-menu */
 enum { SM_CLOSED, SM_OPEN, SM_OPTS, SM_SENDING, SM_CTRL, SM_GADG, SM_ZONES, SM_SOUND, SM_PAUSE, SM_FULLSEL, SM_GSEL, SM_DIP,
-       SM_SLOTS, SM_HDD, SM_REPLAYS, SM_RPBOX, SM_RPPAUSE, SM_BCOL, SM_HIST }; /* test 137 C2: SM_HIST = BATTLE HISTORY; test 87: SM_RPPAUSE = a playback's pause menu; test 137: SM_ZONES, SM_BCOL */
+       SM_SLOTS, SM_HDD, SM_REPLAYS, SM_RPBOX, SM_RPPAUSE, SM_BCOL, SM_HIST, SM_COLOR }; /* test 137 C2: SM_HIST = BATTLE HISTORY; test 87: SM_RPPAUSE = a playback's pause menu; test 137: SM_ZONES, SM_BCOL; test 181: SM_COLOR = SCREEN COLOR's sub-menu */
 /* test 178: pic_shape() is in settings.h (settings.c's logs use it); pic_mode() = the current shape's picture mode */
 static int *pic_mode(void);
 static void pic_box_at(int w, int h, int *bx, int *by);
@@ -2126,7 +2130,7 @@ static void special_switch(void)
 enum { OPT_SPECIAL, OPT_PICTURE, OPT_TATE, OPT_ASPECT, OPT_SCANLINES, OPT_STRENGTH, OPT_CARD, OPT_SAVE, OPT_RECORD,
        OPT_FRAMELOG, OPT_NETLOG, OPT_GAME, OPT_AUTOFIRE, OPT_BACK, OPT_CONTROLS, OPT_PLAYER, OPT_GADGETS, OPT_M3,
        OPT_DEBUG, OPT_SOUND, OPT_SCREEN, OPT_CONTROLS2, OPT_GSEL, OPT_PLAY, OPT_BULLETS, OPT_LOAD, OPT_SERVICE, OPT_REPLAYS,
-       OPT_OPTIONS, OPT_PSIZE, OPT_PXSIZE, OPT_PYSIZE, OPT_PXPOS, OPT_PYPOS, OPT_SMOOTH, OPT_TRAIN, OPT_BRIGHT, OPT_STYLE, OPT_LANG, OPT_RANKS, OPT_ACH, OPT_TOAST,
+       OPT_OPTIONS, OPT_PSIZE, OPT_PXSIZE, OPT_PYSIZE, OPT_PXPOS, OPT_PYPOS, OPT_SMOOTH, OPT_TRAIN, OPT_STYLE, OPT_LANG, OPT_RANKS, OPT_ACH, OPT_TOAST,
        OPT_STAFF, OPT_EXINV, OPT_EXINFB, OPT_EXHIT, OPT_EXLIVES, OPT_EXREPLAY, OPT_ATTRACT,
        OPT_LOWLAG, OPT_COLOR, OPT_DEADZONE, /* test 124 */
        OPT_FPS, /* test 125 */
@@ -2161,7 +2165,6 @@ static const char *const opt_names[OPT_N] = { /* "*" = from the next power-on */
 	 * option in "general screen"") */
 	"SIZE", "X SIZE", "Y SIZE", "X POSITION", "Y POSITION", "FILTER", /* test 124: was SMOOTHING */
 	"TRAINING",     /* test 89: the TRAINING page (the PLAY page's rows and the training ones) */
-	"BRIGHTNESS",   /* test 91 (user's todo list: "add a "brightness" setting in 5% increments") */
 	/* test 98 (user 2026-10-28 ideas, approved for test 98: "menu style: arcade / ps2", "language: english /
 	 * japanese"): GENERAL SCREEN's and the pause's SCREEN page's last rows (ps2menu.c) */
 	"MENU STYLE", "LANGUAGE",
@@ -2235,7 +2238,6 @@ static const char *const opt_helps[OPT_N] = { /* a line's 35 characters at most 
 	"SCALING OF THE GAME PICTURE\nNEAREST = SHARP PIXELS", /* test 126 */
 	"PRACTICE AND IMPROVE YOUR SCORE", /* test 89; test 91: the user's (31 letters: the menu's box takes 28, sm_help
 	                                     * wraps it) */
-	"CHANGE BRIGHTNESS",                    /* test 91: the user's */
 	"ARCADE OR PS2 MENU LOOK",              /* test 98: the research's (work/g97/ps2menu/ja_help.tsv) */
 	"HELP TEXT LANGUAGE", /* test 144: arcade menu style gone */
 	"CLEAR EVERY HIGH SCORE TABLE",         /* test 101; armed: "CONFIRM? A = YES, B = NO" (sm_draw) */
@@ -2250,7 +2252,7 @@ static const char *const opt_helps[OPT_N] = { /* a line's 35 characters at most 
 	"ENABLE/DISABLE THE ATTRACT DEMOS\nONLY FROM THE NEXT POWER ON", /* test 121: the user's (ibara, Kuro BL); test 122 (user:
 	                                                                * "indicate it only takes effect after the next power on") */
 	"REMOVES 1 FRAME OF INPUT LAG\n(CAUSES SCREEN TEARING)", /* test 144 */
-	"COLOR STYLE OF THE PICTURE\nMENUS KEEP THEIR COLORS",    /* test 126: SCREEN COLOR */
+	"COLOR STYLE, A = ADJUST\nMENUS KEEP THEIR COLORS", /* test 126: SCREEN COLOR; test 181: A opens its sub-page */
 	"STICK MOVEMENT IGNORED\nAROUND THE CENTER", /* test 126: STICK DEADZONE (enum entry, not shown) */
 	"FRAMES PER SECOND\nSHOWN / EMULATED", /* test 126 */
 	"CHEAT OPTIONS (NO SCORES,\nREPLAYS OR ACHIEVEMENTS)", /* test 138 B3 */
@@ -2307,7 +2309,7 @@ static const char *const opt_helps[OPT_N] = { /* a line's 35 characters at most 
  * choice: both; GENERAL SCREEN without M3 GADGETS, ARRANGE's BULLET DESIGN last).
  * test 124: OPT_GENERAL_ROWS = PICTURE/SIZE rows, ROTATION, SCANLINES, STRENGTH, BRIGHTNESS, FILTER, SCREEN COLOR, LOW
  * LATENCY, ASPECT RATIO (and the pause's SCREEN / GENERAL SCREEN pages use it) */
-#define OPT_GENERAL_ROWS OPT_PIC_ROWS, OPT_TATE, OPT_SCANLINES, OPT_STRENGTH, OPT_BRIGHT, OPT_SMOOTH, OPT_COLOR, OPT_ASPECT, OPT_POPUPS, OPT_BCOL
+#define OPT_GENERAL_ROWS OPT_PIC_ROWS, OPT_TATE, OPT_SCANLINES, OPT_STRENGTH, OPT_SMOOTH, OPT_COLOR, OPT_ASPECT, OPT_POPUPS, OPT_BCOL
 /* test 98: MENU STYLE, LANGUAGE after ASPECT RATIO (the screen's look; the ini keeps them for all four .xex); test 102
  * (user: "language option should be at the bottom of the options page, below debug menu, instead of general screen"):
  * GENERAL SCREEN without LANGUAGE, OPTIONS' last row; the pause's SCREEN page keeps it (the pause has no other place).
@@ -2316,7 +2318,7 @@ static const char *const opt_helps[OPT_N] = { /* a line's 35 characters at most 
  * pause's OPTIONS page ends with it, as OPTIONS does */
 #define OPT_SCREEN_ROWS OPT_GENERAL_ROWS
 /* test 168 (user): ibara (arcade) has no score popups: its GENERAL SCREEN / pause SCREEN without SCORE POPUPS */
-#define OPT_GENERAL_ROWS_IB OPT_PIC_ROWS, OPT_TATE, OPT_SCANLINES, OPT_STRENGTH, OPT_BRIGHT, OPT_SMOOTH, OPT_COLOR, OPT_ASPECT, OPT_BCOL
+#define OPT_GENERAL_ROWS_IB OPT_PIC_ROWS, OPT_TATE, OPT_SCANLINES, OPT_STRENGTH, OPT_SMOOTH, OPT_COLOR, OPT_ASPECT, OPT_BCOL
 /* test 100 (user's list: "all three game's pause menu should have "options" selection with controls, screen, gadgets
  * and sound (in the same order as the main menu's options menu) instead of an extended pause menu") */
 /* test 125: STICK DEADZONE moved to the P1 / P2 CONTROLS pages (per player); test 126: LOW LATENCY above LANGUAGE;
@@ -2590,7 +2592,6 @@ static void opt_value(int i, char *s, size_t n)
 		snprintf(s, n, "%+d", i == OPT_PXPOS ? cfg.pic_x[pic_shape()] : cfg.pic_y[pic_shape()]);
 		break;
 	case OPT_SMOOTH: snprintf(s, n, "%s", filter_names[cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : 0]); break; /* test 124: FILTER */
-	case OPT_BRIGHT: snprintf(s, n, "%d%%", cfg.brightness); break; /* test 91 */
 	case OPT_TATE: /* test 124: UPSIDE DOWN = the whole screen turned half round */
 		snprintf(s, n, "%s", cfg.flip ? "UPSIDE DOWN" : cfg.tate == TATE_LEFT ? "LEFT" : cfg.tate == TATE_RIGHT ? "RIGHT" : "OFF");
 		break;
@@ -2698,7 +2699,6 @@ static int opt_value_maxw(int i)
 	case OPT_PSIZE: case OPT_PXSIZE: case OPT_PYSIZE: return 6; /* "300.0%" */
 	case OPT_PXPOS: case OPT_PYPOS: return 5; /* "-2000" */
 	case OPT_SMOOTH: return 8; /* "BILINEAR" */
-	case OPT_BRIGHT: return 4; /* "150%" */
 	case OPT_TATE: return 11; /* "UPSIDE DOWN" */
 	case OPT_COLOR: return 8; /* "STANDARD" */
 	case OPT_ASPECT: return 10; /* "AUTO (16:9)" */
@@ -2804,10 +2804,6 @@ static void opt_step(int i, int d)
 	case OPT_COLOR: cfg.color = (cfg.color + 6 + d) % 6; break; /* test 124 */
 	case OPT_LOWLAG: cfg.low_lag ^= 1; break; /* test 124 */
 	case OPT_DEADZONE: break; /* test 125: on the CONTROLS pages */
-	case OPT_BRIGHT: /* test 91: 5% steps (an ini's 52 goes to 55 or 50), BRIGHT_MIN .. BRIGHT_MAX; present() reads it */
-		cfg.brightness = d > 0 ? (cfg.brightness / 5 + 1) * 5 : ((cfg.brightness + 4) / 5 - 1) * 5;
-		cfg.brightness = cfg.brightness < BRIGHT_MIN ? BRIGHT_MIN : cfg.brightness > BRIGHT_MAX ? BRIGHT_MAX : cfg.brightness;
-		break;
 	/* test 143: BULLET DESIGN row removed, dead code */
 	case OPT_PLAYER: /* test 55: not an ini setting, kept between games as ibara's start menu's */
 		sm_side ^= 1;
@@ -3409,6 +3405,77 @@ static void zn_step(int r, int d)
 		}
 		break;
 	}
+	opt_changes++;
+}
+
+/* test 181: SCREEN COLOR sub-menu (A on the SCREEN COLOR row: GENERAL SCREEN and the pause's SCREEN page). It edits the
+ * BRIGHTNESS, GAMMA, CONTRAST and SATURATION of the style that is selected (cfg.color), applied at once. Built like NO
+ * ITEM ZONES (SM_ZONES); B / BACK go back to the page it was opened from, the cursor still on SCREEN COLOR. */
+enum { SCOL_BRIGHT, SCOL_GAMMA, SCOL_CONT, SCOL_SAT, SCOL_RESET, SCOL_N };
+static const char *const cs_names[SCOL_N] = {"BRIGHTNESS", "GAMMA", "CONTRAST", "SATURATION", "RESET"};
+static const char *const cs_helps[SCOL_N] = {
+	"THIS STYLE'S BRIGHTNESS", "MID-TONES: ABOVE 1.00 BRIGHTER,\nBELOW 1.00 DARKER", "THIS STYLE'S CONTRAST",
+	"COLOR STRENGTH: 0% IS GREY", "THIS STYLE'S VALUES BACK TO DEFAULT",
+};
+static int cs_sel;
+static int cs_origin; /* the page SCREEN COLOR was opened from (OPT_PAGE_GENERAL or OPT_PAGE_SCREEN) */
+
+static int cs_style(void)
+{
+	return cfg.color >= 0 && cfg.color < 6 ? cfg.color : 0;
+}
+
+static void cs_open(void)
+{
+	cs_sel = 0;
+	cs_origin = opt_page;
+	sm_state = SM_COLOR;
+	log_printf(C_WHITE, "SCREEN COLOR: OPEN %s (EMU %u)", color_names[cs_style()], (unsigned)frame_count);
+}
+
+static void cs_close(void)
+{
+	sm_state = SM_OPTS;
+	opt_page = cs_origin;
+	log_printf(C_WHITE, "SCREEN COLOR: BACK (EMU %u)", (unsigned)frame_count);
+}
+
+static void cs_reset(void)
+{
+	const int s = cs_style();
+
+	cfg.col_bright[s] = 100;
+	cfg.col_gamma[s] = 100;
+	cfg.col_contrast[s] = 100;
+	cfg.col_sat[s] = 100;
+	log_printf(C_YELLOW, "OPTIONS: SCREEN COLOR %s RESET (EMU %u)", color_names[s], (unsigned)frame_count);
+	opt_changes++;
+}
+
+/* one step of 5 (percent; GAMMA 5 = 0.05), held inside its range */
+static void cs_step(int r, int d)
+{
+	const int s = cs_style();
+	int *v = NULL, lo = 0, hi = 0;
+	char t[24];
+
+	switch (r) {
+	case SCOL_BRIGHT: v = &cfg.col_bright[s]; lo = BRIGHT_MIN; hi = BRIGHT_MAX; break;
+	case SCOL_GAMMA: v = &cfg.col_gamma[s]; lo = GAMMA_MIN; hi = GAMMA_MAX; break;
+	case SCOL_CONT: v = &cfg.col_contrast[s]; lo = CONT_MIN; hi = CONT_MAX; break;
+	case SCOL_SAT: v = &cfg.col_sat[s]; lo = SAT_MIN; hi = SAT_MAX; break;
+	default: return; /* RESET is A only (cs_reset) */
+	}
+	*v += 5 * d;
+	if (*v < lo)
+		*v = lo;
+	if (*v > hi)
+		*v = hi;
+	if (r == SCOL_GAMMA)
+		snprintf(t, sizeof(t), "GAMMA %d.%02d", *v / 100, *v % 100);
+	else
+		snprintf(t, sizeof(t), "%s %d%%", cs_names[r], *v);
+	log_printf(C_YELLOW, "OPTIONS: SCREEN COLOR %s %s (EMU %u)", color_names[s], t, (unsigned)frame_count);
 	opt_changes++;
 }
 
@@ -4846,6 +4913,13 @@ static void sm_frame(uint32_t w[2])
 						opt_sels[opt_page] = 0;
 					log_printf(C_WHITE, "%s: OPEN (EMU %u)", opt_names[id], (unsigned)frame_count);
 				}
+			} else if (id == OPT_COLOR) { /* test 181: LEFT / RIGHT the style; A opens its SCREEN COLOR sub-page */
+				if (press & A_LEFT)
+					opt_step(id, -1);
+				if (press & A_RIGHT)
+					opt_step(id, 1);
+				if (press & A_MA)
+					cs_open();
 			} else {
 				if (id == OPT_EXFIXRANK && (press & (A_MLB | A_MRB))) /* test 147: LB/RB 10% */
 					opt_step(id, press & A_MRB ? 10 : -10);
@@ -4892,6 +4966,23 @@ static void sm_frame(uint32_t w[2])
 				sm_state = SM_OPTS;
 				log_printf(C_WHITE, "M3 GADGETS: BACK TO OPTIONS");
 			}
+		} else if (sm_state == SM_COLOR && p == sm_pad) { /* test 181: SCREEN COLOR's sub-menu */
+			if (press & A_UP)
+				cs_sel = (cs_sel + SCOL_N - 1) % SCOL_N;
+			if (press & A_DOWN)
+				cs_sel = (cs_sel + 1) % SCOL_N;
+			if (press & A_LEFT)
+				cs_step(cs_sel, -1);
+			if (press & A_RIGHT)
+				cs_step(cs_sel, 1);
+			if (press & A_MA) {
+				if (cs_sel == SCOL_RESET)
+					cs_reset();
+				else
+					cs_step(cs_sel, 1);
+			}
+			if (press & (A_MB | A_COIN))
+				cs_close();
 		} else if (sm_state == SM_ZONES && p == sm_pad) { /* test 137 */
 			if (press & A_UP)
 				zn_sel = (zn_sel + ZN_N - 1) % ZN_N;
@@ -4995,7 +5086,7 @@ static void sm_frame(uint32_t w[2])
 		}
 	}
 	if ((sm_state == SM_OPEN || sm_state == SM_OPTS || sm_state == SM_CTRL || sm_state == SM_GADG || sm_state == SM_ZONES ||
-	     sm_state == SM_BCOL || sm_state == SM_SOUND || sm_state == SM_DIP || sm_state == SM_SLOTS || sm_state == SM_REPLAYS || sm_state == SM_HIST) && !sm_idle) {
+	     sm_state == SM_COLOR || sm_state == SM_BCOL || sm_state == SM_SOUND || sm_state == SM_DIP || sm_state == SM_SLOTS || sm_state == SM_REPLAYS || sm_state == SM_HIST) && !sm_idle) {
 		opt_leave(0); /* test 81: the PLAY page's settings too */
 		sm_state = SM_CLOSED; /* the other pad started a game, or the service menu came up */
 		log_printf(C_WHITE, "MENU: CLOSED, THE GAME IS NO LONGER IDLE");
@@ -6293,7 +6384,7 @@ static XsdkTexture itex;      /* test 179: pass 1's result, 1280 x 240 tiled, re
 static int tp_ok, tp_logged, tp_say; /* test 179: itex and the quads made; the one-pass log; the two-pass log */
 static XsdkTexture stex;               /* test 37: 256 greys, column g = g / 255 */
 static XsdkSamplerState samp_point, samp_linear;
-static XsdkBlendState blend_mul, blend_none, blend_kmul, blend_kadd; /* test 91: kmul / kadd = BRIGHTNESS */
+static XsdkBlendState blend_mul, blend_none; /* test 91's kmul / kadd (BRIGHTNESS) gone in test 181: the matrix does it */
 static volatile uint32_t *vmem;        /* every quad, one block of GPU memory */
 static unsigned vquads;                /* quads written so far */
 static int fb_w, fb_h;
@@ -8037,6 +8128,64 @@ static int sm_pages(volatile uint32_t *t)
 			sm_text(t, x0, y0 + hy + 22, C_GREEN, "B / BACK = M3 GADGETS, START = RESUME");
 		else
 			sm_text(t, x0, y0 + hy + 22, C_GREEN, "B / BACK = M3 GADGETS");
+	} else if (sm_state == SM_COLOR) { /* test 181: SCREEN COLOR's sub-menu (NO ITEM ZONES' layout) */
+		const int hy = OPT_HELP_Y(SCOL_N), h = BOX_H(hy + 24 + (menu_paused ? 10 : 0));
+		const int bx = (GAME_H - OPT_W) / 2, by = (GAME_W - h) / 2, x0 = bx + 8, y0 = by + 6;
+		const int s = cs_style();
+		char v[32];
+		sm_box(t, bx, by, OPT_W, h);
+		snprintf(v, sizeof(v), "%sSCREEN COLOR: %s", menu_paused ? "PAUSE  " : "", color_names[s]);
+		sm_text(t, x0, y0, C_YELLOW, v);
+		{ /* test 138 D2: fixed value column; test 139: 4-letter gap, shared, valued names only */
+			int mxn = 0, mxv = 4, vc;
+			for (i = 0; i < SCOL_N; i++) {
+				int nl = (int)strlen(cs_names[i]);
+				if (i != SCOL_RESET && nl > mxn) mxn = nl;
+			}
+			vc = 1 + mxn + 4;
+			if (!ps2m_rec) { /* test 140 B */
+				while (6 * (vc + mxv) > OPT_W - 16 && vc > 1 + mxn)
+					vc--;
+				ps2m_val_maxw = mxv;
+			} else {
+				ps2m_val_maxw = 0;
+			}
+			ps2m_val_col = vc;
+			for (i = 0; i < SCOL_N; i++) {
+				const int y = y0 + 14 + PS2M_PITCH * i, sel = i == cs_sel;
+				if (sel)
+					sm_text(t, x0, y, C_YELLOW, ">");
+				sm_text(t, x0 + 6, y, sel ? C_YELLOW : C_WHITE, cs_names[i]);
+				v[0] = 0;
+				switch (i) {
+				case SCOL_BRIGHT:
+					snprintf(v, sizeof(v), "%d%%", cfg.col_bright[s]);
+					break;
+				case SCOL_GAMMA:
+					snprintf(v, sizeof(v), "%d.%02d", cfg.col_gamma[s] / 100, cfg.col_gamma[s] % 100);
+					break;
+				case SCOL_CONT:
+					snprintf(v, sizeof(v), "%d%%", cfg.col_contrast[s]);
+					break;
+				case SCOL_SAT:
+					snprintf(v, sizeof(v), "%d%%", cfg.col_sat[s]);
+					break;
+				case SCOL_RESET:
+					v[0] = 0;
+					break;
+				}
+				if (v[0])
+					sm_text(t, x0 + 6 * vc, y, sel ? C_YELLOW : C_GREEN, v);
+			}
+			ps2m_val_col = 0;
+			ps2m_val_maxw = 0;
+		}
+		sm_help(t, x0, y0 + hy, C_CYAN, cs_sel == SCOL_RESET ? "A = RESTORE DEFAULTS" : cs_helps[cs_sel], 35);
+		sm_text(t, x0, y0 + hy + 12, C_GREEN, "LEFT/RIGHT CHANGE");
+		if (menu_paused)
+			sm_text(t, x0, y0 + hy + 22, C_GREEN, "B / BACK = SCREEN, START = RESUME");
+		else
+			sm_text(t, x0, y0 + hy + 22, C_GREEN, "B / BACK = GENERAL SCREEN");
 	} else if (sm_state == SM_BCOL) { /* test 138 C4; test 139 D; test 141 D: BULLET COLORS sub-menu */
 		const int on = cfg.bullet_colours != 0, edit_h = bcol_edit_harder();
 		const int nr = bcol_nrows();
@@ -8439,9 +8588,37 @@ static int menu_hidden(void)
 /* test 125: the picture uses a ps_look shader (FILTER BICUBIC / LANCZOS, or SCREEN COLOR not STANDARD), so menu pixels
  * in the game texture must be marked (alpha 0) for the shaders to leave them as they are; present() uses this too;
  * test 126: BILINEAR too (menus must not be smoothed) */
+/* test 181: the SCREEN COLOR sub-menu's values of a style are not the defaults (brightness, gamma, contrast, saturation) */
+static int col_adjusted(int s)
+{
+	return cfg.col_bright[s] != 100 || cfg.col_gamma[s] != 100 || cfg.col_contrast[s] != 100 || cfg.col_sat[s] != 100;
+}
+
 static int look_on(void)
 {
-	return cfg.smooth != FILTER_NEAREST || cfg.color != COLOR_STANDARD;
+	return cfg.smooth != FILTER_NEAREST || cfg.color != COLOR_STANDARD || col_adjusted(cfg.color);
+}
+
+/* test 181: the picture's colour matrix M = B * C * S * P, P = the style's rows in look[] (r, g, b: R, G, B, 1; 4 each),
+ * in place: S = saturation (s: mix of the picture and its luma (0.299, 0.587, 0.114)), C = contrast k about 0.5, B =
+ * brightness b. All as fractions (100% = 1.0); the defaults leave the matrix as it is. GAMMA is the shader's pow */
+static void col_adjust(float *look, int bright, int contrast, int sat)
+{
+	static const float lum[3] = {0.299f, 0.587f, 0.114f};
+	const float b = (float)bright / 100.0f, k = (float)contrast / 100.0f, s = (float)sat / 100.0f;
+	float l[4];
+	int r, c, j;
+
+	for (c = 0; c < 4; c++) { /* the luma row: sum over the rows of P, weighted by lum */
+		l[c] = 0.0f;
+		for (j = 0; j < 3; j++)
+			l[c] += lum[j] * look[j * 4 + c];
+	}
+	for (r = 0; r < 3; r++)
+		for (c = 0; c < 4; c++) {
+			const float sp = (1.0f - s) * l[c] + s * look[r * 4 + c]; /* S * P */
+			look[r * 4 + c] = b * (k * sp + (c == 3 ? 0.5f * (1.0f - k) : 0.0f)); /* B * C * S * P */
+		}
 }
 
 /* test 179: the picture's FILTER and SCREEN COLOR this frame (the debug card shown instead of the game is plain) */
@@ -8529,8 +8706,10 @@ static void tp_pass1(int nu, int lanczos, unsigned bank, uint32_t base)
 	const float t[4] = {1.0f, 0.0f, 0.0f, 0.0f}; /* the vertex shader's flip: none */
 	/* rows r, g, b = identity; t = one texel (1 / 320, 1 / 240), the scale 1.0, t.w 0; s = the axis u, alpha kept (s.z),
 	 * s.w = half a row (0.5 / 240: the row's centre) */
-	float look[20] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-	                  1.0f / (float)GAME_W, 1.0f / (float)GAME_H, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.5f / (float)GAME_H};
+	/* test 181: a = (1, 0, 0, 0): pass 1 writes the raw colour (GAMMA a.x 1.0 = none; the matrix is the identity here) */
+	float look[24] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+	                  1.0f / (float)GAME_W, 1.0f / (float)GAME_H, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.5f / (float)GAME_H,
+	                  1.0f, 0.0f, 0.0f, 0.0f};
 
 	if (w1 > TP_W)
 		w1 = TP_W;
@@ -8546,7 +8725,7 @@ static void tp_pass1(int nu, int lanczos, unsigned bank, uint32_t base)
 	xsdk_built_shader_set_literals(&quad_vert);
 	xsdk_built_shader_set_literals(lanczos ? &lanczos_frag : &bicubic_frag);
 	xsdk_gpu_set_vertex_constants(QUAD_VERT_PUSH, t, 1);
-	xsdk_gpu_set_pixel_constants(lanczos ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 5);
+	xsdk_gpu_set_pixel_constants(lanczos ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 6); /* test 181: 6 vec4s */
 	xsdk_gpu_set_texture(lanczos ? LANCZOS_FRAG_SAMPLER_0_0 : BICUBIC_FRAG_SAMPLER_0_0, &gtex[tex_cur], &samp_point);
 	xsdk_gpu_set_vertices(0, addr, QUAD_BYTES);
 	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, QUAD_VERTS);
@@ -8657,7 +8836,7 @@ static void sm_draw(void)
 	if (menu_ps2()) {
 		int drawn;
 		const int varb = sm_state == SM_CTRL || sm_state == SM_GADG || sm_state == SM_ZONES ||
-		                 sm_state == SM_BCOL || sm_state == SM_SOUND || sm_state == SM_HIST ||
+		                 sm_state == SM_COLOR || sm_state == SM_BCOL || sm_state == SM_SOUND || sm_state == SM_HIST ||
 		                 sm_state == SM_OPEN || sm_state == SM_DIP || sm_state == SM_PAUSE ||
 		                 (sm_state == SM_OPTS && opt_page != OPT_PAGE_EXDBG); /* test 140 B; test 141 A */
 		if (varb) {
@@ -8672,6 +8851,7 @@ static void sm_draw(void)
 			case SM_CTRL:  rows = ctl_nrows(); break;
 			case SM_GADG:  rows = gp_nrows(); break;
 			case SM_ZONES: rows = ZN_N; break;
+			case SM_COLOR: rows = SCOL_N; break; /* test 181 */
 			case SM_BCOL:  rows = bcol_nrows(); break;
 			case SM_SOUND: rows = menu_paused ? SR_MTEST : SR_N; break;
 			case SM_HIST:  rows = (hist_pg + 1) * 100; break; /* test 141 A */
@@ -8950,7 +9130,7 @@ static void present(void)
 				                     flt == FILTER_BILINEAR ? &samp_linear : &samp_point);
 			} else {
 				static const float lum[3] = {0.299f, 0.587f, 0.114f};
-				float look[20] = {0}; /* rows r, g, b (times R, G, B, 1), then t, then s = one screen pixel in uv (test 130) */
+				float look[24] = {0}; /* rows r, g, b (times R, G, B, 1), then t, then s = one screen pixel in uv (test 130), then a (test 181: a.x = GAMMA's exponent) */
 				/* test 179: k 0 game.frag, 1 bicubic2d, 2 lanczos2d, 3 outline.frag (OUTLINE ignores the FILTER) */
 				const int k = col == COLOR_OUTLINE ? 3 : flt == FILTER_BICUBIC ? 1 : flt == FILTER_LANCZOS ? 2 : 0;
 				int r, c;
@@ -8973,6 +9153,9 @@ static void present(void)
 				}
 				for (r = 0; r < 3; r++)
 					look[r * 4 + 3] = col == COLOR_FLAT ? 0.04f : col == COLOR_NEGATIVE ? 1.0f : 0.0f;
+				/* test 181: the style's BRIGHTNESS, CONTRAST, SATURATION into the matrix; GAMMA = the shader's exponent */
+				col_adjust(look, cfg.col_bright[col], cfg.col_contrast[col], cfg.col_sat[col]);
+				look[20] = 100.0f / (float)cfg.col_gamma[col];
 				look[12] = 1.0f / (float)GAME_W;
 				look[13] = 1.0f / (float)GAME_H;
 				look[15] = flt == FILTER_BILINEAR ? 1.0f : 0.0f; /* test 126 */
@@ -8995,35 +9178,19 @@ static void present(void)
 					look[19] = 0.0f;
 					xsdk_gpu_set_shaders(&vs, &ps_sep[lz]);
 					xsdk_built_shader_set_literals(lz ? &lanczos_frag : &bicubic_frag);
-					xsdk_gpu_set_pixel_constants(lz ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 5);
+					xsdk_gpu_set_pixel_constants(lz ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 6); /* test 181 */
 					xsdk_gpu_set_texture(lz ? LANCZOS_FRAG_SAMPLER_0_0 : BICUBIC_FRAG_SAMPLER_0_0, &itex, &samp_point);
 				} else {
 					xsdk_gpu_set_shaders(&vs, &ps_look[k]);
 					xsdk_built_shader_set_literals(k == 1 ? &bicubic2d_frag : k == 2 ? &lanczos2d_frag : k == 3 ? &outline_frag : &game_frag);
 					xsdk_gpu_set_pixel_constants(k == 1 ? BICUBIC2D_FRAG_PUSH : k == 2 ? LANCZOS2D_FRAG_PUSH : k == 3 ? OUTLINE_FRAG_PUSH : GAME_FRAG_PUSH,
-					                             look, 5);
+					                             look, 6); /* test 181: 6 vec4s (a) */
 					xsdk_gpu_set_texture(k == 1 ? BICUBIC2D_FRAG_SAMPLER_0_0 : k == 2 ? LANCZOS2D_FRAG_SAMPLER_0_0 : k == 3 ? OUTLINE_FRAG_SAMPLER_0_0 : GAME_FRAG_SAMPLER_0_0,
 					                     &gtex[tex_cur], &samp_point); /* test 126 */
 				}
 			}
 			xsdk_gpu_set_vertices(0, g->address, g->bytes);
-			{
-				const int br = show ? 100 : cfg.brightness; /* test 91: BRIGHTNESS (the game's picture, the menus in it) */
-				if (br < 100) { /* the picture times br% */
-					const float k = (float)br / 100, kc[4] = {k, k, k, 1};
-					xsdk_gpu_set_blend_constants(kc);
-					xsdk_gpu_set_blend(&blend_kmul);
-				}
-				xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, g->verts);
-				if (br > 100) { /* again, times (br - 100)%, added (the target saturates) */
-					const float k = (float)(br - 100) / 100, kc[4] = {k, k, k, 0};
-					xsdk_gpu_set_blend_constants(kc);
-					xsdk_gpu_set_blend(&blend_kadd);
-					xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, g->verts);
-				}
-				if (br != 100)
-					xsdk_gpu_set_blend(&blend_none);
-			}
+			xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, g->verts); /* test 181: BRIGHTNESS is in the matrix now (no blend pass) */
 			if (!(show || !look_on())) { /* test 124b: back to quad.frag */
 				xsdk_gpu_set_shaders(&vs, &ps);
 				xsdk_built_shader_set_literals(&quad_frag);
@@ -9427,6 +9594,13 @@ static int pause_input(uint32_t press, int *done)
 		} else if ((press & A_MA) && id == OPT_BCOL) { /* test 137 B2: A opens BULLET COLOURS (N/A does nothing) */
 			if (bulletcol_ok())
 				bcol_open();
+		} else if (id == OPT_COLOR) { /* test 181: LEFT / RIGHT the style; A opens its SCREEN COLOR sub-page */
+			if (press & A_LEFT)
+				opt_step(id, -1);
+			if (press & A_RIGHT)
+				opt_step(id, 1);
+			if (press & A_MA)
+				cs_open();
 		} else {
 			if (press & A_LEFT)
 				opt_step(id, -1);
@@ -9459,6 +9633,25 @@ static int pause_input(uint32_t press, int *done)
 			pause_options(); /* test 100 */
 			log_printf(C_WHITE, "M3 GADGETS: BACK TO OPTIONS");
 		}
+		return press != 0;
+	}
+	if (sm_state == SM_COLOR) { /* test 181: SCREEN COLOR's sub-menu (the pause) */
+		if (press & A_UP)
+			cs_sel = (cs_sel + SCOL_N - 1) % SCOL_N;
+		if (press & A_DOWN)
+			cs_sel = (cs_sel + 1) % SCOL_N;
+		if (press & A_LEFT)
+			cs_step(cs_sel, -1);
+		if (press & A_RIGHT)
+			cs_step(cs_sel, 1);
+		if (press & A_MA) {
+			if (cs_sel == SCOL_RESET)
+				cs_reset();
+			else
+				cs_step(cs_sel, 1);
+		}
+		if (back)
+			cs_close();
 		return press != 0;
 	}
 	if (sm_state == SM_ZONES) { /* test 137 */
@@ -11742,15 +11935,6 @@ static int video_init(void)
 	                               .color_op = XSDK_BLEND_OP_ADD, .alpha_source = XSDK_BLEND_ONE,
 	                               .alpha_dest = XSDK_BLEND_ZERO, .alpha_op = XSDK_BLEND_OP_ADD,
 	                               .write_mask = XSDK_WRITE_ALL};
-	/* test 91: BRIGHTNESS: the picture times the constant (darker), or the picture plus the picture times it (brighter) */
-	static const XsdkBlend kmul = {.color_source = XSDK_BLEND_CONSTANT_COLOR, .color_dest = XSDK_BLEND_ZERO,
-	                               .color_op = XSDK_BLEND_OP_ADD, .alpha_source = XSDK_BLEND_ONE,
-	                               .alpha_dest = XSDK_BLEND_ZERO, .alpha_op = XSDK_BLEND_OP_ADD,
-	                               .write_mask = XSDK_WRITE_ALL};
-	static const XsdkBlend kadd = {.color_source = XSDK_BLEND_CONSTANT_COLOR, .color_dest = XSDK_BLEND_ONE,
-	                               .color_op = XSDK_BLEND_OP_ADD, .alpha_source = XSDK_BLEND_ZERO,
-	                               .alpha_dest = XSDK_BLEND_ONE, .alpha_op = XSDK_BLEND_OP_ADD,
-	                               .write_mask = XSDK_WRITE_ALL};
 	uint32_t w = 0, h = 0;
 	unsigned hz;
 	char a[16];
@@ -11788,8 +11972,6 @@ static int video_init(void)
 	xsdk_texture_sampler_state(&samp_linear, &linear);
 	xsdk_gpu_blend_state(&blend_mul, &mul);
 	xsdk_gpu_blend_state(&blend_none, &none);
-	xsdk_gpu_blend_state(&blend_kmul, &kmul); /* test 91 */
-	xsdk_gpu_blend_state(&blend_kadd, &kadd);
 	st = xsdk_texture_create(&gtex[0], XSDK_FORMAT_A8R8G8B8, GAME_W, GAME_H, 1, false);
 	if (NT_SUCCESS(st)) /* test 42: two game textures */
 		st = xsdk_texture_create(&gtex[1], XSDK_FORMAT_A8R8G8B8, GAME_W, GAME_H, 1, false);
@@ -15065,7 +15247,7 @@ static uint32_t game_task(void *u)
 		else
 			log_printf(C_YELLOW, "PS2 MENUS: %s: MENU STYLE STAYS ARCADE", ps2menu_why());
 	}
-	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 180: TWO-PASS FILTER ON TEXEL CENTRES; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
+	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 181: SCREEN COLOR SUB-MENU, BRIGHTNESS MOVED THERE; TEST 180: TWO-PASS FILTER ON TEXEL CENTRES; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
 	           "BLACK LABEL TITLES, MUSIC TEST NAMES AT ONE COLUMN, 4:3 GADGETS SPREAD + XTC FULL, ARRANGE: NO SERVICE "
 	           "MENU, ARRANGE VER + TAITO ON THE TITLE; TEST 111: THE TOAST FIX AT THE START, EX-DEBUG VALUES IN ONE COLUMN, "
 	           "START KEPT FROM THE RANKING UNTIL THE CAVE LOGO; TEST 112: AUDIO MONO/STEREO, EX-DEBUG BY LB+RB+A WITH THE INI'S "
