@@ -566,7 +566,7 @@ static volatile int menu_on, menu_sel;         /* the pad menu is up; the highli
  * toggle (TR_ROW_NONE; test 100: EDIT only), A opens the box on EDIT, X in a box all on / off (FORMATION: the next formation for all three
  * slots, "QUICK SWAP"), a row with none set NONE (until test 100); every game's RANK a start value, the game's own rise and falls after it (tr_rank_vblank), X on RANK holds it all the run
  * (TRR_HELD, a "*") */
-#define XEX_TEST "178"  /* test 178: LANCZOS = Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
+#define XEX_TEST "179"  /* test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
  * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
  * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
@@ -6277,14 +6277,20 @@ static void draw_card(void)
 #define LAYOUT_ON 3                       /* test 88: the power-on card layout's quads (+ NOW LOADING) */
 #define BOOK_VQUADS_PER 3                 /* test 138 E: transient book quads per frame (page, message, bottom line) */
 #define BOOK_VQUADS (BOOK_VQUADS_PER * 2) /* two banks: queued frames may still read the other */
-#define VB_QUADS (LAYOUT_ON + 2 * LAYOUT_QUADS + BOOK_VQUADS) /* the power-on card layout, then two layouts used in turn (layout_apply), then book */
+#define TP_VQUADS 2 /* test 179: pass 1's quad of the two-pass FILTER, one per bank (frames_queued & 1), after the book's */
+#define TP_W 1280   /* test 179: the two-pass FILTER's intermediate (itex) and its eDRAM target: TP_W x TP_H, tiled */
+#define TP_H 240
+#define VB_QUADS (LAYOUT_ON + 2 * LAYOUT_QUADS + BOOK_VQUADS + TP_VQUADS) /* the power-on card layout, then two layouts used in turn (layout_apply), then book */
 static const XsdkVertexElement vlayout[] = {
 	{.usage = XSDK_USAGE_POSITION, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 0},
 	{.usage = XSDK_USAGE_TEXCOORD, .format = XSDK_VERTEX_FLOAT2, .offset_bytes = 8},
 };
 
 static XsdkShader vs, ps;
-static XsdkShader ps_look[3]; /* test 124b: the game picture's FILTER: game.frag (NEAREST / BILINEAR), bicubic, lanczos */
+static XsdkShader ps_look[4]; /* test 124b: the game picture's FILTER: game.frag (NEAREST / BILINEAR), bicubic2d, lanczos2d (one pass); test 179: 3 = outline.frag */
+static XsdkShader ps_sep[2];  /* test 179: bicubic.frag, lanczos.frag (1D): pass 1 (along u) and pass 2 (along v) */
+static XsdkTexture itex;      /* test 179: pass 1's result, 1280 x 240 tiled, resolved from eDRAM */
+static int tp_ok, tp_logged, tp_say; /* test 179: itex and the quads made; the one-pass log; the two-pass log */
 static XsdkTexture stex;               /* test 37: 256 greys, column g = g / 255 */
 static XsdkSamplerState samp_point, samp_linear;
 static XsdkBlendState blend_mul, blend_none, blend_kmul, blend_kadd; /* test 91: kmul / kadd = BRIGHTNESS */
@@ -8438,6 +8444,106 @@ static int look_on(void)
 	return cfg.smooth != FILTER_NEAREST || cfg.color != COLOR_STANDARD;
 }
 
+/* test 179: the picture's FILTER and SCREEN COLOR this frame (the debug card shown instead of the game is plain) */
+static int pic_filter(int show)
+{
+	return show ? FILTER_NEAREST : (cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : FILTER_NEAREST);
+}
+
+static int pic_color(int show)
+{
+	return show ? COLOR_STANDARD : (cfg.color >= 0 && cfg.color < 6 ? cfg.color : COLOR_STANDARD);
+}
+
+/* test 179: Nu, the front-buffer pixels across the picture's u range: TATE OFF (uv_rot) runs u down the screen, so its
+ * height, else its width (alone_layout's pic_dh / pic_dw, with the OUTLINE step's fallbacks), clamped to 32..TP_W */
+static int tp_nu(void)
+{
+	const float d = cfg.tate != TATE_OFF ? (pic_dw > 1.0f ? pic_dw : (float)GAME_H) : (pic_dh > 1.0f ? pic_dh : (float)GAME_W);
+	int nu = (int)(d + 0.5f);
+
+	if (nu < 32)
+		nu = 32;
+	if (nu > TP_W)
+		nu = TP_W;
+	return nu;
+}
+
+/* test 179: this frame's picture is filtered in two passes: BICUBIC / LANCZOS, not OUTLINE, the game itself drawn (not
+ * the debug card, NOW LOADING or the book), with itex, and the eDRAM room: the frame's target takes 2 x its colour
+ * tiles, pass 1 takes TP_W x TP_H of colour and as much depth after them; else one pass, logged once when eDRAM is short */
+static int tp_frame(int show, int load_pic, uint32_t w, uint32_t h)
+{
+	const int flt = pic_filter(show);
+	uint32_t need;
+
+	if (show || load_pic || book_is_open() || pic_color(show) == COLOR_OUTLINE || !tp_ok)
+		return 0;
+	if (flt != FILTER_BICUBIC && flt != FILTER_LANCZOS)
+		return 0;
+	need = 2 * xsdk_gpu_target_tiles(w, h) + 2 * xsdk_gpu_target_tiles(TP_W, TP_H);
+	if (need > XSDK_EDRAM_TILES) {
+		if (!tp_logged) {
+			tp_logged = 1;
+			log_printf(C_YELLOW, "FILTER: ONE PASS (EDRAM TILES %u > %u)", (unsigned)need, (unsigned)XSDK_EDRAM_TILES);
+		}
+		return 0;
+	}
+	return 1;
+}
+
+/* test 179: pass 1's quad for nu columns, written into the bank's slot (a queued frame may still read the other):
+ * clip x -1 .. -1 + 2 nu / TP_W, y full; uv u 0..1 across, v 0..1 down (the texture's rows, top first). Returns its
+ * address; the draw is QUAD_VERTS vertices */
+static uint32_t tp_quad(int nu, unsigned bank)
+{
+	const float xr = -1.0f + 2.0f * (float)nu / (float)TP_W;
+	/* x, y, u, v of the top left, top right, bottom left and bottom right corners */
+	const float corner[4][4] = {{-1.0f, 1.0f, 0.0f, 0.0f}, {xr, 1.0f, 1.0f, 0.0f}, {-1.0f, -1.0f, 0.0f, 1.0f},
+	                            {xr, -1.0f, 1.0f, 1.0f}};
+	static const int order[QUAD_VERTS] = {0, 1, 2, 2, 1, 3};
+	float v[QUAD_VERTS][VERT_FLOATS];
+	const uint32_t *src = (const uint32_t *)v;
+	volatile uint32_t *dst = vmem + (LAYOUT_ON + 2 * LAYOUT_QUADS + BOOK_VQUADS + bank) * QUAD_BYTES / 4;
+	unsigned i;
+
+	for (i = 0; i < QUAD_VERTS; i++)
+		memcpy(v[i], corner[order[i]], sizeof(v[i]));
+	for (i = 0; i < QUAD_BYTES / 4; i++)
+		dst[i] = src[i];
+	xsdk_gpu_invalidate(xsdk_gpu_address(dst), QUAD_BYTES);
+	return xsdk_gpu_address(dst);
+}
+
+/* test 179: pass 1 of the two-pass FILTER: the game texture filtered along u (nu columns) into the eDRAM target
+ * TP_W x TP_H at colour tile base (depth at base + its tiles, after the frame's own target), resolved into itex.
+ * The frame's target is set again after it (a resolve undoes the target). No flip: the rows run as the texture's */
+static void tp_pass1(int nu, int lanczos, unsigned bank, uint32_t base)
+{
+	const uint32_t t1 = xsdk_gpu_target_tiles(TP_W, TP_H);
+	const uint32_t addr = tp_quad(nu, bank);
+	const float t[4] = {1.0f, 0.0f, 0.0f, 0.0f}; /* the vertex shader's flip: none */
+	/* rows r, g, b = identity; t = one texel (1 / 320, 1 / 240), the scale 1.0; s = the axis u, alpha kept (s.z) */
+	float look[20] = {1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+	                  1.0f / (float)GAME_W, 1.0f / (float)GAME_H, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f};
+
+	if (!tp_say) {
+		tp_say = 1;
+		log_printf(C_GREEN, "FILTER: TWO PASSES, PASS 1 %dX240 AT EDRAM TILE %u", nu, (unsigned)base);
+	}
+	xsdk_gpu_set_target_at(TP_W, TP_H, base, base + t1);
+	xsdk_gpu_set_blend(&blend_none);
+	xsdk_gpu_set_shaders(&vs, lanczos ? &ps_sep[1] : &ps_sep[0]);
+	xsdk_built_shader_set_literals(&quad_vert);
+	xsdk_built_shader_set_literals(lanczos ? &lanczos_frag : &bicubic_frag);
+	xsdk_gpu_set_vertex_constants(QUAD_VERT_PUSH, t, 1);
+	xsdk_gpu_set_pixel_constants(lanczos ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 5);
+	xsdk_gpu_set_texture(lanczos ? LANCZOS_FRAG_SAMPLER_0_0 : BICUBIC_FRAG_SAMPLER_0_0, &gtex[tex_cur], &samp_point);
+	xsdk_gpu_set_vertices(0, addr, QUAD_BYTES);
+	xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, QUAD_VERTS);
+	xsdk_gpu_resolve_texture_rect(&itex, 0, 0, ((uint32_t)nu + 7) & ~7u, TP_H, 0);
+}
+
 /* test 125: FPS COUNTER (frames handed to the display / game frames emulated, the last whole second) */
 static uint64_t fps_t0;
 static unsigned fps_pres_cnt, fps_shown_n, fps_emu_n;
@@ -8719,7 +8825,7 @@ static void present(void)
 	uint64_t t0 = tb_read(), tw, now;
 	XsdkPresentStats s;
 	uint32_t address, due;
-	int n, vto = 0, show, view, pending, draw = 1, waited = 0;
+	int n, vto = 0, show, view, pending, draw = 1, waited = 0, tp_on = 0, tp_n = 0; /* test 179: two-pass FILTER, its Nu */
 	NTSTATUS st;
 
 	if (cfg.tate != TATE_OFF) /* review: an ini's flip = 1 with tate LEFT / RIGHT: UPSIDE DOWN is ROTATION OFF's only */
@@ -8801,6 +8907,13 @@ static void present(void)
 		 * canvas (FULL 720 / 320, INTEGER its whole number) */
 		gadgets_style(ctl_text_now(), cfg.coop, game_set != SET_IBARA && cfg.xtc_full,
 		              *pic_mode() == PIC_INTEGER ? (float)(fb_h / 320 > 0 ? fb_h / 320 : 1) * 720.0f / fb_h : 720.0f / 320);
+		/* test 179: the two-pass FILTER's pass 1, before the frame's target is set again (a resolve undoes it) */
+		tp_on = tp_frame(show, load_pic, (uint32_t)fb_w, (uint32_t)fb_h);
+		if (tp_on) {
+			tp_n = tp_nu();
+			tp_pass1(tp_n, pic_filter(show) == FILTER_LANCZOS, (unsigned)(frames_queued & 1u),
+			         2 * xsdk_gpu_target_tiles((uint32_t)fb_w, (uint32_t)fb_h));
+		}
 		xsdk_gpu_set_target((uint32_t)fb_w, (uint32_t)fb_h);
 		if (view != GV_NONE)
 			gadgets_draw(0, view, frames_queued, s.flips);
@@ -8821,15 +8934,16 @@ static void present(void)
 			 * the picture's own shaders (quad.frag stays one sample for everything else), the colour as a matrix; test 125:
 			 * look_on() = the same test sm_draw uses to mark menu pixels; test 126: ps_look always point-sampled,
 			 * BILINEAR = k 0 with look[15] 1.0 (game.frag blends a 4-tap bilinear) */
-			const int flt = show ? FILTER_NEAREST : (cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : FILTER_NEAREST);
-			const int col = show ? COLOR_STANDARD : (cfg.color >= 0 && cfg.color < 6 ? cfg.color : COLOR_STANDARD);
+			const int flt = pic_filter(show);
+			const int col = pic_color(show);
 			if (show || !look_on()) {
 				xsdk_gpu_set_texture(QUAD_FRAG_SAMPLER_0_0, &gtex[tex_cur],
 				                     flt == FILTER_BILINEAR ? &samp_linear : &samp_point);
 			} else {
 				static const float lum[3] = {0.299f, 0.587f, 0.114f};
 				float look[20] = {0}; /* rows r, g, b (times R, G, B, 1), then t, then s = one screen pixel in uv (test 130) */
-				const int k = flt == FILTER_BICUBIC ? 1 : flt == FILTER_LANCZOS ? 2 : 0;
+				/* test 179: k 0 game.frag, 1 bicubic2d, 2 lanczos2d, 3 outline.frag (OUTLINE ignores the FILTER) */
+				const int k = col == COLOR_OUTLINE ? 3 : flt == FILTER_BICUBIC ? 1 : flt == FILTER_LANCZOS ? 2 : 0;
 				int r, c;
 				for (r = 0; r < 3; r++)
 					for (c = 0; c < 3; c++) {
@@ -8852,7 +8966,6 @@ static void present(void)
 					look[r * 4 + 3] = col == COLOR_FLAT ? 0.04f : col == COLOR_NEGATIVE ? 1.0f : 0.0f;
 				look[12] = 1.0f / (float)GAME_W;
 				look[13] = 1.0f / (float)GAME_H;
-				look[14] = col == COLOR_OUTLINE ? 1.0f : 0.0f;
 				look[15] = flt == FILTER_BILINEAR ? 1.0f : 0.0f; /* test 126 */
 				/* test 130: OUTLINE's Sobel step = one front-buffer pixel in uv. TATE OFF (uv_rot) shows the 320 texel columns
 				 * (u) down the screen and the 240 rows (v) across it; TATE LEFT / RIGHT show u across, v down */
@@ -8861,11 +8974,28 @@ static void present(void)
 					look[16] = cfg.tate != TATE_OFF ? 1.0f / dw : 1.0f / dh;
 					look[17] = cfg.tate != TATE_OFF ? 1.0f / dh : 1.0f / dw;
 				}
-				xsdk_gpu_set_shaders(&vs, &ps_look[k]);
-				xsdk_built_shader_set_literals(k == 1 ? &bicubic_frag : k == 2 ? &lanczos_frag : &game_frag);
-				xsdk_gpu_set_pixel_constants(k == 1 ? BICUBIC_FRAG_PUSH : k == 2 ? LANCZOS_FRAG_PUSH : GAME_FRAG_PUSH, look, 5);
-				xsdk_gpu_set_texture(k == 1 ? BICUBIC_FRAG_SAMPLER_0_0 : k == 2 ? LANCZOS_FRAG_SAMPLER_0_0 : GAME_FRAG_SAMPLER_0_0,
-				                     &gtex[tex_cur], &samp_point); /* test 126 */
+				if (tp_on) { /* test 179: pass 2 along v, from itex (the colour rows as above; t = one itex texel, the scale nu / TP_W) */
+					const int lz = flt == FILTER_LANCZOS;
+					look[12] = 1.0f / (float)TP_W;
+					look[13] = 1.0f / (float)TP_H;
+					look[14] = (float)tp_n / (float)TP_W;
+					look[15] = 0.0f;
+					look[16] = 0.0f; /* s = the axis v; s.z 0: alpha 1 */
+					look[17] = 1.0f;
+					look[18] = 0.0f;
+					look[19] = 0.0f;
+					xsdk_gpu_set_shaders(&vs, &ps_sep[lz]);
+					xsdk_built_shader_set_literals(lz ? &lanczos_frag : &bicubic_frag);
+					xsdk_gpu_set_pixel_constants(lz ? LANCZOS_FRAG_PUSH : BICUBIC_FRAG_PUSH, look, 5);
+					xsdk_gpu_set_texture(lz ? LANCZOS_FRAG_SAMPLER_0_0 : BICUBIC_FRAG_SAMPLER_0_0, &itex, &samp_point);
+				} else {
+					xsdk_gpu_set_shaders(&vs, &ps_look[k]);
+					xsdk_built_shader_set_literals(k == 1 ? &bicubic2d_frag : k == 2 ? &lanczos2d_frag : k == 3 ? &outline_frag : &game_frag);
+					xsdk_gpu_set_pixel_constants(k == 1 ? BICUBIC2D_FRAG_PUSH : k == 2 ? LANCZOS2D_FRAG_PUSH : k == 3 ? OUTLINE_FRAG_PUSH : GAME_FRAG_PUSH,
+					                             look, 5);
+					xsdk_gpu_set_texture(k == 1 ? BICUBIC2D_FRAG_SAMPLER_0_0 : k == 2 ? LANCZOS2D_FRAG_SAMPLER_0_0 : k == 3 ? OUTLINE_FRAG_SAMPLER_0_0 : GAME_FRAG_SAMPLER_0_0,
+					                     &gtex[tex_cur], &samp_point); /* test 126 */
+				}
 			}
 			xsdk_gpu_set_vertices(0, g->address, g->bytes);
 			{
@@ -11629,9 +11759,15 @@ static int video_init(void)
 	if (NT_SUCCESS(st)) /* test 124b */
 		st = xsdk_shader_load(&ps_look[0], game_frag.container, game_frag.container_bytes);
 	if (NT_SUCCESS(st))
-		st = xsdk_shader_load(&ps_look[1], bicubic_frag.container, bicubic_frag.container_bytes);
+		st = xsdk_shader_load(&ps_look[1], bicubic2d_frag.container, bicubic2d_frag.container_bytes); /* test 179: one pass */
 	if (NT_SUCCESS(st))
-		st = xsdk_shader_load(&ps_look[2], lanczos_frag.container, lanczos_frag.container_bytes);
+		st = xsdk_shader_load(&ps_look[2], lanczos2d_frag.container, lanczos2d_frag.container_bytes);
+	if (NT_SUCCESS(st)) /* test 179: SCREEN COLOR OUTLINE */
+		st = xsdk_shader_load(&ps_look[3], outline_frag.container, outline_frag.container_bytes);
+	if (NT_SUCCESS(st)) /* test 179: the two passes, 1D */
+		st = xsdk_shader_load(&ps_sep[0], bicubic_frag.container, bicubic_frag.container_bytes);
+	if (NT_SUCCESS(st))
+		st = xsdk_shader_load(&ps_sep[1], lanczos_frag.container, lanczos_frag.container_bytes);
 	if (NT_SUCCESS(st))
 		st = xsdk_shader_set_vertex_layout(&vs, vlayout, sizeof(vlayout) / sizeof(vlayout[0]),
 		                                   (const uint32_t[]){VERT_BYTES});
@@ -11669,6 +11805,13 @@ static int video_init(void)
 	if (!vmem) {
 		xsdk_log_write("video: xsdk_gpu_alloc of the quads failed");
 		return -1;
+	}
+	{ /* test 179: the two-pass FILTER's itex (tiled, TP_W x TP_H, resolved from eDRAM); without it the one-pass shaders */
+		const NTSTATUS tst = xsdk_texture_create(&itex, XSDK_FORMAT_A8R8G8B8, TP_W, TP_H, 1, true);
+
+		tp_ok = NT_SUCCESS(tst);
+		if (!tp_ok)
+			xsdk_log_write("video: FILTER ONE PASS (itex: 0x%08X)", (unsigned)tst);
 	}
 	achx_xam_cache_log("START"); /* test 109: when XAM takes its display copies (work/g109/xam) */
 	st = xsdk_present_open(XSDK_DISPLAY_720P, 2, 1, &w, &h);
@@ -14913,7 +15056,7 @@ static uint32_t game_task(void *u)
 		else
 			log_printf(C_YELLOW, "PS2 MENUS: %s: MENU STYLE STAYS ARCADE", ps2menu_why());
 	}
-	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
+	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
 	           "BLACK LABEL TITLES, MUSIC TEST NAMES AT ONE COLUMN, 4:3 GADGETS SPREAD + XTC FULL, ARRANGE: NO SERVICE "
 	           "MENU, ARRANGE VER + TAITO ON THE TITLE; TEST 111: THE TOAST FIX AT THE START, EX-DEBUG VALUES IN ONE COLUMN, "
 	           "START KEPT FROM THE RANKING UNTIL THE CAVE LOGO; TEST 112: AUDIO MONO/STEREO, EX-DEBUG BY LB+RB+A WITH THE INI'S "
