@@ -1,0 +1,515 @@
+/*
+ * t240.c: test 182, TRUE 240P. The analog 480i output is switched to a real 240p scanout (a 15 kHz CRT shows every
+ * line once per frame, no interlace). Only the plain 240p path is ported from the DashLaunch plugin t240.xex (kernel
+ * 2.0.17559): register sequence from t240.xex by tupapa2712 (AGPL v3). Not ported: the 1280x240 .. 2560x240 widened
+ * rasters, 288p / PAL-50, the DIAG and WIDE commands, the dream beacon, the SMC ANA reads and the ruta B v_init.
+ * All calls from the game's menu thread (main.c).
+ */
+
+#include <stdio.h>
+#include <string.h>
+
+#include "xsdk/kernel.h"
+#include "xsdk/log.h"
+
+#include "t240.h"
+
+extern uint64_t tb_read(void);                   /* main.c */
+extern unsigned tb_us(uint64_t a, uint64_t b);   /* main.c */
+
+unsigned long t240_emu;
+
+/* the kernel's helpers (the same addresses the plugin calls, kernel 2.0.17559) */
+typedef uint32_t (*FN_MMIO_RD)(uint32_t addr);
+typedef void (*FN_MMIO_WR)(uint32_t val, uint32_t addr);
+typedef void (*FN_VD_WRITE_ANA)(uint32_t reg, uint32_t val);
+typedef void (*FN_CGPU_WRITE)(uint32_t reg, uint32_t val);
+
+#define VdWriteAna ((FN_VD_WRITE_ANA)0x800BFB10u)
+#define CGpuWrite  ((FN_CGPU_WRITE)0x800C0190u)
+#define GadgetRd   ((FN_MMIO_RD)0x800C8E48u)
+#define GadgetWr   ((FN_MMIO_WR)0x8010B270u)
+#define MMIO_BASE  0x7FC80000u
+
+#define T240_EVERY 3     /* the resync check: every 3rd call while on */
+#define T240_LOG_FIRST 5 /* the first resyncs logged with a register dump */
+#define T240_LOG_EVERY 100
+
+typedef struct {
+	uint32_t addr;
+	uint32_t val;
+} KPATCH;
+
+/* the kernel's words for each mode (the plugin's tables, 7 each) */
+static const KPATCH g_patches_240p[7] = {
+	{0x800582C8u, 0x2601820Cu}, {0x800582CCu, 0x23232323u}, {0x8005968Cu, 0x83814068u}, {0x80059694u, 0x10B420FEu},
+	{0x800D04C0u, 0x392A0000u}, {0x800CF540u, 0x60000000u}, {0x800CF544u, 0x60000000u},
+};
+static const KPATCH g_patches_480i[7] = {
+	{0x800582C8u, 0x2651B20Du}, {0x800582CCu, 0x67672323u}, {0x8005968Cu, 0x8381406Au}, {0x80059694u, 0x10C420FFu},
+	{0x800D04C0u, 0x392A0001u}, {0x800CF540u, 0x81610050u}, {0x800CF544u, 0x556B4B6Cu},
+};
+
+static int t240_st = T240_KERNEL; /* until t240_probe: never on */
+static int t240_on_now;
+static char t240_text[320];
+static unsigned tick_n, resyncs;
+
+static int g_sharp_applied;
+static uint32_t g_sharp_6584, g_sharp_6594;
+
+static int g_saved_480i_valid;
+static uint32_t g_saved_6014 = 0x00260206u;
+static uint32_t g_saved_6018 = 0x00060000u;
+static uint32_t g_saved_6528, g_saved_6538, g_saved_6584, g_saved_6594, g_saved_65c8, g_saved_65dc;
+
+static void sync_op(void)
+{
+	__asm__ volatile("sync" ::: "memory");
+}
+
+static void eieio_op(void)
+{
+	__asm__ volatile("eieio" ::: "memory");
+}
+
+static uint32_t mmio_read(uint32_t off)
+{
+	uint32_t v;
+
+	sync_op();
+	v = GadgetRd(MMIO_BASE + off);
+	eieio_op();
+	return v;
+}
+
+static void mmio_write(uint32_t off, uint32_t val)
+{
+	sync_op();
+	GadgetWr(val, MMIO_BASE + off);
+	eieio_op();
+}
+
+/* the kernel's code: store, then the instruction cache sees the new word (dcbst, sync, icbi, sync, isync) */
+static void patch_word_icache(uint32_t addr, uint32_t val)
+{
+	*(volatile uint32_t *)addr = val;
+	__asm__ volatile("dcbst 0,%0\n\tsync\n\ticbi 0,%0\n\tsync\n\tisync" : : "r"(addr) : "memory");
+}
+
+static void apply_patches(const KPATCH *p, int count)
+{
+	int i;
+
+	for (i = 0; i < count; i++)
+		patch_word_icache(p[i].addr, p[i].val);
+}
+
+static void delay_5ms(void)
+{
+	int64_t d = -50000; /* 100 ns units, relative */
+
+	KeDelayExecutionThread(0, 0, &d);
+}
+
+static void hana_write_both(uint32_t reg, uint32_t val)
+{
+	uint32_t orig7938;
+
+	VdWriteAna(reg, val);
+	delay_5ms();
+	orig7938 = mmio_read(0x7938);
+	mmio_write(0x7938, orig7938 & ~1u);
+	mmio_write(0x7910, 1u);
+	mmio_write(0x7900, 1u);
+	CGpuWrite(reg, val);
+	mmio_write(0x7938, orig7938);
+}
+
+static void hana_write_4(uint32_t v15, uint32_t v16, uint32_t v26, uint32_t v28)
+{
+	uint32_t orig7938;
+
+	hana_write_both(0x15u, v15);
+	hana_write_both(0x16u, v16);
+	hana_write_both(0x26u, v26);
+	hana_write_both(0x28u, v28);
+	orig7938 = mmio_read(0x7938);
+	mmio_write(0x7938, orig7938 & ~1u);
+	mmio_write(0x7910, 1u);
+	mmio_write(0x7900, 1u);
+	CGpuWrite(0x00u, 0x0000005Eu);
+	mmio_write(0x7938, orig7938);
+}
+
+static int is_240p_active(void)
+{
+	return *(volatile uint32_t *)0x800582C8u == 0x2601820Cu ? 1 : 0;
+}
+
+/* Xenos D1SCL nearest-neighbour coefficients (FilterType 7, unity = 512) into coefficient RAM (0x6578 = bank,
+ * 0x657C = data). Bank 0 = vertical, bank 0x00020000 = horizontal. D1SCL locked (0x65CC) and disabled (0x6590 = 0). */
+static void write_nearest_coefs(uint32_t taps, uint32_t bank_index)
+{
+	int total, lo_idx, hi_idx, phase, idx;
+
+	if (taps < 1u || taps > 10u)
+		return;
+	mmio_write(0x6578, bank_index);
+	total = 16 * (int)taps;
+	lo_idx = (total - 16) / 2;
+	hi_idx = (total + 16) / 2;
+	for (phase = 0; phase < 9; phase++) {
+		for (idx = (int)taps - 1; idx >= 0; idx -= 2) {
+			const int tap_lo = idx;
+			const int tap_hi = idx - 1;
+			const uint32_t w_lo = (tap_lo * 16 + phase >= lo_idx && tap_lo * 16 + phase < hi_idx) ? 512u : 0u;
+			const uint32_t w_hi = (tap_hi >= 0 && tap_hi * 16 + phase >= lo_idx && tap_hi * 16 + phase < hi_idx) ? 512u : 0u;
+			const uint32_t hi_valid = tap_hi >= 0 ? 0x80000000u : 0u;
+			const uint32_t word = hi_valid | (w_hi << 19) | 0x00008000u | (w_lo << 3);
+			mmio_write(0x657C, word);
+		}
+	}
+}
+
+/* a 50/50 two-tap vertical deflicker (256 + 256 = 512) into bank 0 when 480i is restored */
+static void write_480i_v_deflicker_coefs(uint32_t v_taps)
+{
+	int phase, idx, center_lo, center_hi;
+
+	if (v_taps < 2u || v_taps > 10u)
+		return;
+	center_lo = (int)v_taps / 2;
+	center_hi = center_lo - 1;
+	mmio_write(0x6578, 0x00000000u);
+	for (phase = 0; phase < 9; phase++) {
+		for (idx = (int)v_taps - 1; idx >= 0; idx -= 2) {
+			const int tap_lo = idx;
+			const int tap_hi = idx - 1;
+			const uint32_t w_lo = (tap_lo == center_lo || tap_lo == center_hi) ? 256u : 0u;
+			const uint32_t w_hi = (tap_hi >= 0 && (tap_hi == center_lo || tap_hi == center_hi)) ? 256u : 0u;
+			const uint32_t hi_valid = tap_hi >= 0 ? 0x80000000u : 0u;
+			const uint32_t word = hi_valid | (w_hi << 19) | 0x00008000u | (w_lo << 3);
+			mmio_write(0x657C, word);
+		}
+	}
+}
+
+/* the V_INIT pair for 240p anti-bounce: even = v_init, odd = v_init - 0x10000 */
+static void calc_v_inits(uint32_t v_init_in, uint32_t *p_even, uint32_t *p_odd)
+{
+	*p_even = v_init_in;
+	*p_odd = v_init_in >= 0x00010000u ? v_init_in - 0x00010000u : v_init_in;
+}
+
+static void sync_240p_mmio(void)
+{
+	uint32_t r6584, r6594, v_inc, src_w, v_taps, h_taps, d;
+	uint32_t cur_even, want_even, want_odd;
+	int need_coefs;
+
+	r6584 = mmio_read(0x6584);
+	r6594 = mmio_read(0x6594);
+	v_inc = mmio_read(0x65C4);
+
+	/* never touch the CRTC / scaler locks while the GPU is mid-reset or blanked */
+	if (r6584 == 0u || r6594 == 0u || v_inc == 0u)
+		return;
+
+	src_w = (r6584 >> 16) & 0xFFFFu;
+	v_taps = (r6594 & 0x7u) + 1u;
+	h_taps = ((r6594 >> 8) & 0xFu) + 1u;
+	need_coefs = (r6594 != 0u && (!g_sharp_applied || r6584 != g_sharp_6584 || r6594 != g_sharp_6594)) ? 1 : 0;
+
+	mmio_write(0x60E8, 1);
+	mmio_write(0x65CC, 0x00010000);
+	mmio_write(0x6010, 0x20B);
+	mmio_write(0x6030, 1);
+	mmio_write(0x6528, 0); /* D1MODE_DATA_FORMAT = 0 (progressive) */
+
+	d = mmio_read(0x6538) & 0xFFFFu;
+	mmio_write(0x6538, (d << 16) | d);
+
+	cur_even = mmio_read(0x65C8);
+	calc_v_inits(cur_even, &want_even, &want_odd);
+	if (cur_even != want_even)
+		mmio_write(0x65C8, want_even);
+	mmio_write(0x65DC, want_odd);
+
+	/* the scaler is disabled and its coefficients reloaded only when the geometry or taps changed */
+	if (need_coefs) {
+		mmio_write(0x6590, 0);
+		write_nearest_coefs(v_taps, 0x00000000u);
+		if (src_w > 0u && src_w <= 640u)
+			write_nearest_coefs(h_taps, 0x00020000u);
+		mmio_write(0x6590, 1);
+		g_sharp_6584 = r6584;
+		g_sharp_6594 = r6594;
+		g_sharp_applied = 1;
+	}
+
+	mmio_write(0x6578, 0);
+	mmio_write(0x65CC, 0);
+	mmio_write(0x60E8, 0);
+}
+
+static int needs_240p_mmio_sync(void)
+{
+	const uint32_t r6538 = mmio_read(0x6538);
+	const uint32_t r65c8 = mmio_read(0x65C8);
+	const uint32_t r65dc = mmio_read(0x65DC);
+	const uint32_t r6584 = mmio_read(0x6584);
+	const uint32_t r6594 = mmio_read(0x6594);
+	uint32_t want_even, want_odd;
+
+	if (r6584 == 0u || r6594 == 0u || mmio_read(0x65C4) == 0u)
+		return 0;
+	calc_v_inits(r65c8, &want_even, &want_odd);
+	if (mmio_read(0x6010) != 0x20Bu || mmio_read(0x6030) != 1u || mmio_read(0x6528) != 0u ||
+	    (r6538 >> 16) != (r6538 & 0xFFFFu) || r65c8 != want_even || r65dc != want_odd || !g_sharp_applied ||
+	    r6584 != g_sharp_6584 || r6594 != g_sharp_6594 || mmio_read(0x6578) != 0u)
+		return 1;
+	return 0;
+}
+
+/* the 480i CRTC / scaler words, kept while 480i is on (before 240p is switched in) */
+static void save_480i_mmio_snapshot(void)
+{
+	if (mmio_read(0x6010) == 0x20Cu && mmio_read(0x6110) != 0u) {
+		g_saved_6014 = mmio_read(0x6014);
+		g_saved_6018 = mmio_read(0x6018);
+		g_saved_6528 = mmio_read(0x6528);
+		g_saved_6538 = mmio_read(0x6538);
+		g_saved_6584 = mmio_read(0x6584);
+		g_saved_6594 = mmio_read(0x6594);
+		g_saved_65c8 = mmio_read(0x65C8);
+		g_saved_65dc = mmio_read(0x65DC);
+		g_saved_480i_valid = 1;
+	}
+}
+
+static void enable_240p(void)
+{
+	if (!is_240p_active())
+		save_480i_mmio_snapshot();
+	apply_patches(g_patches_240p, 7);
+	hana_write_4(0x2601820Cu, 0x23232323u, 0x83814068u, 0x10B420FEu);
+	g_sharp_applied = 0;
+	sync_240p_mmio();
+}
+
+static void disable_240p(void)
+{
+	uint32_t even_cnt, even_v_init, odd_v_init, r6584, r6594, v_taps, cur_surf, orig7938;
+	int snap_matches;
+
+	apply_patches(g_patches_480i, 7);
+	hana_write_4(0x2651B20Du, 0x67672323u, 0x8381406Au, 0x10C420FFu);
+
+	r6584 = mmio_read(0x6584);
+	r6594 = mmio_read(0x6594);
+	v_taps = (r6594 & 0x7u) + 1u;
+	snap_matches = (g_saved_480i_valid && r6584 == g_saved_6584 && r6594 == g_saved_6594) ? 1 : 0;
+
+	/* 1. the CRTC and D1SCL back to the 480i timings */
+	mmio_write(0x60E8, 1);
+	mmio_write(0x65CC, 0x00010000);
+	mmio_write(0x6010, 0x20C);
+	mmio_write(0x6014, g_saved_480i_valid ? g_saved_6014 : 0x00260206u);
+	mmio_write(0x6018, g_saved_480i_valid ? g_saved_6018 : 0x00060000u);
+	mmio_write(0x6030, 1);
+	mmio_write(0x6528, g_saved_480i_valid ? g_saved_6528 : 0u);
+
+	if (snap_matches && g_saved_6538 != 0u) {
+		mmio_write(0x6538, g_saved_6538);
+	} else {
+		even_cnt = mmio_read(0x6538) & 0xFFFFu;
+		mmio_write(0x6538, ((even_cnt + 1u) << 16) | even_cnt);
+	}
+
+	if (snap_matches && (g_saved_65c8 != 0u || g_saved_65dc != 0u)) {
+		mmio_write(0x65C8, g_saved_65c8);
+		mmio_write(0x65DC, g_saved_65dc);
+	} else {
+		even_v_init = mmio_read(0x65C8);
+		odd_v_init = (even_v_init == 0x00040000u) ? 0x00060000u : (even_v_init + 0x00020000u);
+		mmio_write(0x65DC, odd_v_init);
+	}
+
+	if (r6594 != 0u) {
+		mmio_write(0x6590, 0);
+		write_480i_v_deflicker_coefs(v_taps);
+		mmio_write(0x6590, 1);
+	}
+
+	mmio_write(0x6578, 0);
+	mmio_write(0x65CC, 0);
+	mmio_write(0x60E8, 0);
+
+	/* 2. a clean framebuffer present latch (0x6110) and the HANA commit, after one field (20 ms) */
+	{
+		int64_t d = -200000; /* 20 ms */
+
+		KeDelayExecutionThread(0, 0, &d);
+	}
+	cur_surf = mmio_read(0x6110);
+	if (cur_surf != 0u)
+		mmio_write(0x6110, cur_surf);
+	orig7938 = mmio_read(0x7938);
+	mmio_write(0x7938, orig7938 & ~1u);
+	mmio_write(0x7910, 1u);
+	mmio_write(0x7900, 1u);
+	CGpuWrite(0x00u, 0x0000005Eu);
+	mmio_write(0x7938, orig7938);
+
+	g_saved_480i_valid = 0;
+	g_sharp_applied = 0;
+}
+
+/* the registers the log shows, before and after a switch (only with the state OK: the kernel's helpers) */
+static void t240_dump(const char *tag)
+{
+	if (t240_st != T240_OK)
+		return;
+	xsdk_log_write("TRUE 240P %s: 6010=%X 6014=%X 6018=%X 6030=%X 6528=%X 6538=%X 6584=%X 6594=%X 65C4=%X 65C8=%X "
+	               "65DC=%X 6110=%X", tag, (unsigned)mmio_read(0x6010), (unsigned)mmio_read(0x6014),
+	               (unsigned)mmio_read(0x6018), (unsigned)mmio_read(0x6030), (unsigned)mmio_read(0x6528),
+	               (unsigned)mmio_read(0x6538), (unsigned)mmio_read(0x6584), (unsigned)mmio_read(0x6594),
+	               (unsigned)mmio_read(0x65C4), (unsigned)mmio_read(0x65C8), (unsigned)mmio_read(0x65DC),
+	               (unsigned)mmio_read(0x6110));
+}
+
+int t240_probe(const VIDEO_MODE *vm, int kernel_ok)
+{
+	const uint32_t hz100 = (uint32_t)(vm->refresh_rate * 100.0f + 0.5f);
+	char out[64], *reason = "";
+	char words[160];
+	uint32_t w[7], crtc10 = 0, crtc30 = 0;
+	int i, busy = 0, crtc_bad = 0;
+
+	snprintf(out, sizeof(out), "%uX%u%c %u.%02u HZ", (unsigned)vm->display_width, (unsigned)vm->display_height,
+	         vm->is_interlaced ? 'I' : 'P', (unsigned)(hz100 / 100), (unsigned)(hz100 % 100));
+	words[0] = 0;
+
+	if (!kernel_ok) {
+		t240_st = T240_KERNEL;
+		reason = "NOT KERNEL 17559";
+	} else if (!vm->is_interlaced || vm->display_height != 480) {
+		t240_st = T240_NO_480I;
+		reason = "NOT A 480I OUTPUT";
+	} else if (hz100 < 5500) {
+		t240_st = T240_50HZ;
+		reason = "A 50 HZ OUTPUT";
+	} else {
+		for (i = 0; i < 7; i++) {
+			w[i] = *(volatile uint32_t *)g_patches_480i[i].addr;
+			if (w[i] != g_patches_480i[i].val)
+				busy = 1;
+		}
+		if (busy) {
+			t240_st = T240_BUSY;
+			snprintf(words, sizeof(words), "%08X %08X %08X %08X %08X %08X %08X", (unsigned)w[0], (unsigned)w[1],
+			         (unsigned)w[2], (unsigned)w[3], (unsigned)w[4], (unsigned)w[5], (unsigned)w[6]);
+			reason = "THE KERNEL'S VIDEO WORDS ARE NOT 480I'S (ANOTHER 240P TOOL?)";
+		} else {
+			crtc10 = mmio_read(0x6010);
+			crtc30 = mmio_read(0x6030);
+			crtc_bad = crtc10 != 0x20Cu || (crtc30 & 1u) == 0u;
+			t240_st = crtc_bad ? T240_CRTC : T240_OK;
+		}
+	}
+
+	switch (t240_st) {
+	case T240_OK:
+		snprintf(t240_text, sizeof(t240_text), "AVAILABLE (480I %u.%02u HZ, CRTC 6010=%X 6030=%X, KERNEL WORDS 480I)",
+		         (unsigned)(hz100 / 100), (unsigned)(hz100 % 100), (unsigned)crtc10, (unsigned)crtc30);
+		break;
+	case T240_BUSY:
+		snprintf(t240_text, sizeof(t240_text), "NOT AVAILABLE: %s, WORDS %s (OUTPUT %s)", reason, words, out);
+		break;
+	case T240_CRTC:
+		snprintf(t240_text, sizeof(t240_text), "NOT AVAILABLE: THE CRTC IS NOT 480I'S (6010=%X 6030=%X) (OUTPUT %s)",
+		         (unsigned)crtc10, (unsigned)crtc30, out);
+		break;
+	default:
+		snprintf(t240_text, sizeof(t240_text), "NOT AVAILABLE: %s (OUTPUT %s)", reason, out);
+		break;
+	}
+	return t240_st;
+}
+
+int t240_state(void)
+{
+	return t240_st;
+}
+
+const char *t240_msg(void)
+{
+	return t240_text;
+}
+
+void t240_on(void)
+{
+	uint64_t t0;
+
+	if (t240_st != T240_OK || t240_on_now)
+		return;
+	t0 = tb_read();
+	t240_dump("BEFORE ON");
+	enable_240p();
+	t240_on_now = 1;
+	tick_n = 0;
+	resyncs = 0;
+	xsdk_log_write("TRUE 240P: ON (EMU %lu) IN %u US", t240_emu, tb_us(t0, tb_read()));
+	t240_dump("AFTER ON");
+}
+
+/* quiet (the fault handler's): no register dumps, only the one OFF line */
+static void t240_off_ex(const char *why, int quiet)
+{
+	if (!t240_on_now)
+		return;
+	if (!quiet)
+		t240_dump("BEFORE OFF");
+	disable_240p();
+	t240_on_now = 0;
+	if (!quiet)
+		t240_dump("AFTER OFF");
+	xsdk_log_write("TRUE 240P: OFF, %s (EMU %lu)", why, t240_emu);
+}
+
+void t240_off(const char *why)
+{
+	t240_off_ex(why, 0);
+}
+
+int t240_is_on(void)
+{
+	return t240_on_now;
+}
+
+void t240_tick(void)
+{
+	char tag[24];
+
+	if (!t240_on_now || mmio_read(0x6110) == 0u) /* scanout off: nothing to keep */
+		return;
+	if (++tick_n % T240_EVERY)
+		return;
+	if (!needs_240p_mmio_sync())
+		return;
+	sync_240p_mmio();
+	resyncs++;
+	if (resyncs <= T240_LOG_FIRST) {
+		snprintf(tag, sizeof(tag), "RESYNC %u", resyncs);
+		t240_dump(tag);
+	}
+	if (resyncs % T240_LOG_EVERY == 0)
+		xsdk_log_write("TRUE 240P: RESYNC %u", resyncs);
+}
+
+void t240_restore(const char *why)
+{
+	/* the fault handler's call is quiet: reads of the registers there could fault again */
+	t240_off_ex(why, strcmp(why, "FAULT") == 0);
+}

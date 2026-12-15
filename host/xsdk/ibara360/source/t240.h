@@ -1,0 +1,31 @@
+/* t240.h: test 182, TRUE 240P (analog 480i -> real 240p scanout on a CRT; kernel 2.0.17559 only). t240.c.
+ * All calls from the game's menu thread (main.c). */
+#ifndef T240_H
+#define T240_H
+
+#include <stdint.h>
+
+#include "xsdk/kernel.h" /* VIDEO_MODE */
+
+enum { T240_OK, T240_NO_480I, T240_50HZ, T240_KERNEL, T240_BUSY, T240_CRTC };
+
+/* once, after the display's VdQueryVideoMode (main.c, the DISPLAY: OUTPUT line): sets the state and the message.
+ * kernel_ok = achx_krnl_known() (achxam.c: the 17559 stamp) */
+int t240_probe(const VIDEO_MODE *vm, int kernel_ok);
+int t240_state(void);
+/* the probe's words after "TRUE 240P: ", e.g. "AVAILABLE (480I 59.94 HZ, ...)" or "NOT AVAILABLE: ... (OUTPUT ...)" */
+const char *t240_msg(void);
+
+/* the 240p path on / off; t240_on does nothing unless the state is T240_OK, t240_off only when on */
+void t240_on(void);
+void t240_off(const char *why);
+int t240_is_on(void);
+/* every displayed frame, from the same place as achx_kdi_tick (main.c): the scaler resyncs while on */
+void t240_tick(void);
+/* before a hand-off, exit or fault: t240_off if on (safe any time, any number of times) */
+void t240_restore(const char *why);
+
+/* the emulated frame count for the log lines; main.c sets it before each t240_tick */
+extern unsigned long t240_emu;
+
+#endif

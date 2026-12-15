@@ -38,4 +38,7 @@ void achx_xam_cache_restore(void);
  * XAM changed it */
 void achx_kdi_tick(void);
 
+/* test 182: 1 = the kernel is 2.0.17559 (the stamp check above, logged once); t240.c's TRUE 240P needs it */
+int achx_krnl_known(void);
+
 #endif

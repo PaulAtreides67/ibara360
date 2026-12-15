@@ -269,6 +269,12 @@ static int krnl_known(void)
 	return known;
 }
 
+/* test 182: the kernel's 17559 stamp (krnl_known, logged once) for t240.c's TRUE 240P check */
+int achx_krnl_known(void)
+{
+	return krnl_known();
+}
+
 static void log_words(const char *when, const char *what, uint32_t at)
 {
 	const volatile uint32_t *w = (const volatile uint32_t *)at;
