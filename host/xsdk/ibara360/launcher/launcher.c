@@ -112,7 +112,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "178" /* test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "180" /* test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -493,11 +493,17 @@ static void box(float x, float y, float w, float h, col_t c)
 	quad(x, y, x + w, y + h, u, v, u, v, c);
 }
 
-/* the PS2 font (8 x 16 cells, its own shadow), k times, point sampled; returns the width */
+/* the PS2 font (8 x 16 cells, its own shadow), k times, point sampled; returns the width.
+ * test 180: in TATE the rotation mirrors one axis of the glyph quad (TT_LEFT: the text runs along the screen's y, back
+ * to front; TT_RIGHT: the glyph's rows run along the screen's x). Under D3D's pixel centres the mirrored pixel 0 samples
+ * the cell's far edge, one texel past the cell (the next cell's first column / row), so every glyph gets a line on its
+ * leading side. The uv moves back one pixel (1 / k texel) on the mirrored axis only; landscape (rot 0) is unchanged */
 static float text(float x, float y, const char *s, float k, col_t c)
 {
 	const struct la_rect *f = &la_sprites[LS_FONT];
 	const float x0 = x;
+	const float du = rot == TT_LEFT ? -1.0f / k : 0.0f;  /* test 180: texels */
+	const float dv = rot == TT_RIGHT ? -1.0f / k : 0.0f;
 
 	use(&t_atlas, 0);
 	for (; *s; s++, x += LA_FONT_CW * k) {
@@ -507,8 +513,8 @@ static float text(float x, float y, const char *s, float k, col_t c)
 			continue;
 		u = f->x + (float)((ch - 0x20) % 32) * LA_FONT_CW;
 		v = f->y + (float)((ch - 0x20) / 32) * LA_FONT_CH;
-		quad(x, y, x + LA_FONT_CW * k, y + LA_FONT_CH * k, u / LA_ATLAS_W, v / LA_ATLAS_H, (u + LA_FONT_CW) / LA_ATLAS_W,
-		     (v + LA_FONT_CH) / LA_ATLAS_H, c);
+		quad(x, y, x + LA_FONT_CW * k, y + LA_FONT_CH * k, (u + du) / LA_ATLAS_W, (v + dv) / LA_ATLAS_H,
+		     (u + LA_FONT_CW + du) / LA_ATLAS_W, (v + LA_FONT_CH + dv) / LA_ATLAS_H, c);
 	}
 	return x - x0;
 }

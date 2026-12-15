@@ -22,7 +22,9 @@ layout(push_constant) uniform Look {
 
 void main()
 {
-	vec2 uv = vec2(v_uv.x * look.t.z, v_uv.y);
+	/* test 180: the offsets t.w (along u) and s.w (along v) move the sample onto the centre of the input's column / row
+	 * (D3D samples the pixel's whole coordinate, so the uv of a texel boundary picked the column to its left / right) */
+	vec2 uv = vec2(v_uv.x * look.t.z + look.t.w, v_uv.y + look.s.w);
 	vec2 across = uv * (vec2(1.0) - look.s.xy);
 	float ts = dot(look.t.xy, look.s.xy); /* one input texel along the axis */
 	float q = dot(uv, look.s.xy) / ts - 0.5;
