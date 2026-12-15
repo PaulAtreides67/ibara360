@@ -9,8 +9,11 @@
 
 enum { T240_OK, T240_NO_480I, T240_50HZ, T240_KERNEL, T240_BUSY, T240_CRTC };
 
+/* test 183: 1 = the kernel is 2.0.17559 (its stamp, logged once): the one copy of the check (t240.c) */
+int t240_kernel_17559(void);
+
 /* once, after the display's VdQueryVideoMode (main.c, the DISPLAY: OUTPUT line): sets the state and the message.
- * kernel_ok = achx_krnl_known() (achxam.c: the 17559 stamp) */
+ * kernel_ok = t240_kernel_17559() */
 int t240_probe(const VIDEO_MODE *vm, int kernel_ok);
 int t240_state(void);
 /* the probe's words after "TRUE 240P: ", e.g. "AVAILABLE (480I 59.94 HZ, ...)" or "NOT AVAILABLE: ... (OUTPUT ...)" */

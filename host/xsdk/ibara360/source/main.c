@@ -571,7 +571,7 @@ static volatile int menu_on, menu_sel;         /* the pad menu is up; the highli
  * GAMMA, CONTRAST, SATURATION per style (cfg.col_*, settings.c's color_adjust_<style> lines), RESET; BRIGHTNESS left
  * GENERAL SCREEN, the picture's brightness blend pass gone (BRIGHTNESS, CONTRAST, SATURATION in the colour matrix, GAMMA
  * = the look shaders' pow, a.x); the menus keep their colours */
-#define XEX_TEST "182"  /* test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
+#define XEX_TEST "183"  /* test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
  * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
  * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
@@ -2534,6 +2534,7 @@ static uint64_t t240_box_t0;
 static void t240_box_input(uint32_t press);
 static void t240_box_frame(void);
 static void t240_box_draw(volatile uint32_t *t);
+static void t240_switch(int on, const char *why); /* test 183: the quiet switch (sound held, picture rebuilt) */
 static void sm_box(volatile uint32_t *t, int bx, int by, int bw, int bh); /* test 182: defined after the box code */
 static int opt_row_disabled(int r)
 {
@@ -2830,9 +2831,11 @@ static void opt_step(int i, int d)
 		if (t240_state() != T240_OK)
 			break;
 		if (t240_is_on()) {
-			t240_off("MENU");
+			cfg.true240p = 0; /* test 183: the user's choice, kept in the ini */
+			settings_save_request();
+			t240_switch(0, "MENU");
 		} else {
-			t240_on();
+			t240_switch(1, "MENU"); /* test 183: quiet switch, the picture rebuilt */
 			if (t240_is_on()) {
 				t240_box = 1;
 				t240_box_page = opt_page;
@@ -6649,6 +6652,14 @@ static int gadgets_view(void)
 	return !aspect_wide ? GV_NONE : cfg.tate == TATE_LEFT ? GV_TATE_L : GV_TATE_R;
 }
 
+/* test 183 C: TRUE 240P on with the picture TATE LEFT / RIGHT (ROTATION UPSIDE DOWN off): the 240 game lines run down the
+ * front buffer's 480 rows, two rows a line (1:1), so the rect is 480 rows at 0 and the filters sample the lines nearest
+ * (pic_filter), each row pair one line */
+static int t240_1to1(void)
+{
+	return t240_is_on() && cfg.tate != TATE_OFF && !cfg.flip;
+}
+
 static void alone_layout(void)
 {
 	/* test 147: LEFT/RIGHT swapped so LEFT = CCW (game top at screen left), RIGHT = CW */
@@ -6688,6 +6699,11 @@ static void alone_layout(void)
 		rc[2] = cx + hw;
 		rc[3] = cy + hh;
 	}
+	if (t240_1to1()) { /* test 183 C: the 240 lines 1:1 on 480 rows (Y only: the X size and place are the user's). FIX_1:
+	                    * -0.25 .. 479.75, so row 2k and 2k+1 sit inside line k under either pixel-centre convention (test 180) */
+		ri[1] = rf[1] = rc[1] = -0.25f;
+		ri[3] = rf[3] = rc[3] = 479.75f;
+	}
 	if (cfg.gadgets && gadgets_view() == GV_43 && *pic_mode() != PIC_CUSTOM) { /* test 60: the game at the left edge,
 	                                                                          * GADGETS' panel at the right */
 		ri[2] -= ri[0];
@@ -6705,11 +6721,12 @@ static void alone_layout(void)
 	if (cfg.scanlines && cfg.scanline_strength > 0)
 		scan_build(r[0], r[1], r[2], r[3], cfg.tate != TATE_OFF);
 	if (!lay_quiet)
-		log_printf(C_GREEN, "PICTURE: TATE %s, %s %dX%d AT %d,%d, SCANLINES %d%% (%d QUADS)",
+		log_printf(C_GREEN, "PICTURE: TATE %s, %s %dX%d AT %d,%d, SCANLINES %d%% (%d QUADS)%s",
 		           cfg.tate == TATE_LEFT ? "LEFT" : cfg.tate == TATE_RIGHT ? "RIGHT" : "OFF",
 		           *pic_mode() == PIC_FULL ? "FULL" : *pic_mode() == PIC_CUSTOM ? "CUSTOM" : "INTEGER",
 		           (int)(r[2] - r[0] + 0.5f), (int)(r[3] - r[1] + 0.5f), (int)r[0], (int)r[1],
-		           cfg.scanlines ? cfg.scanline_strength : 0, scan_quads);
+		           cfg.scanlines ? cfg.scanline_strength : 0, scan_quads,
+		           t240_1to1() ? " (TRUE 240P: 1:1 LINES, Y 480 AT 0)" : "");
 }
 
 /* both card textures cleared to the card background */
@@ -7369,10 +7386,13 @@ static void t240_big_text(volatile uint32_t *t, int px, int py, const char *s)
 	}
 }
 
+/* test 183 E: the box fits its three lines. ARCADE: 2x letters (12 px a letter, 14 px tall, lines 18 apart), 18 letters
+ * the longest line, one letter of padding each side. PS2 look: its 8 px letters, lines 14 apart, a box
+ * of its own size (ps2m_exact). Drawn last in sm_pages, so no page item is recorded into this box */
 static void t240_box_draw(volatile uint32_t *t)
 {
-	const int bw = 238, bh = 3 * 22 + 16; /* GAME_H is the box's width: 240 */
-	const int bx = (GAME_H - bw) / 2, by = (GAME_W - bh) / 2, tx = bx + 5;
+	const int bw = ps2m_rec ? 160 : 238, bh = ps2m_rec ? 54 : 74; /* GAME_H is the box's width: 240 */
+	const int bx = (GAME_H - bw) / 2, by = (GAME_W - bh) / 2, tx = bx + (ps2m_rec ? 8 : 12);
 	const unsigned us = (unsigned)tb_us(t240_box_t0, tb_read());
 	const int left = us >= 10000000u ? 1 : (int)((10000000u - us + 999999u) / 1000000u);
 	char l3[32];
@@ -7380,31 +7400,74 @@ static void t240_box_draw(volatile uint32_t *t)
 
 	snprintf(l3, sizeof(l3), "BACK TO 480I IN %d", left);
 	if (ps2m_rec) {
+		ps2m_exact = 1; /* test 183: the box is its own width, not the page's */
 		sm_box(t, bx, by, bw, bh);
+		ps2m_exact = 0;
 		sm_text(t, tx, by + 8, C_WHITE, "KEEP TRUE 240P?");
-		sm_text(t, tx, by + 30, C_WHITE, "A = KEEP   B = 480I");
-		sm_text(t, tx, by + 52, C_WHITE, l3);
+		sm_text(t, tx, by + 22, C_WHITE, "A = KEEP  B = 480I");
+		sm_text(t, tx, by + 36, C_WHITE, l3);
 		return;
 	}
 	for (px = bx; px < bx + bw; px++)
 		for (py = by; py < by + bh; py++)
 			t[(size_t)px * gtex_pitch + (GAME_W - 1 - py)] = px == bx || px == bx + bw - 1 || py == by || py == by + bh - 1 ?
 			                                               C_WHITE : 0xFF000000u;
-	t240_big_text(t, tx, by + 8, "KEEP TRUE 240P?");
-	t240_big_text(t, tx, by + 30, "A = KEEP   B = 480I");
-	t240_big_text(t, tx, by + 52, l3);
+	t240_big_text(t, tx, by + 12, "KEEP TRUE 240P?");
+	t240_big_text(t, tx, by + 30, "A = KEEP  B = 480I");
+	t240_big_text(t, tx, by + 48, l3);
 }
 
-/* the box's end: A keeps it (the row shows ON), B / BACK, the page left or 10 s without an answer turns it off */
+/* test 183 D: a TRUE 240P switch made from a menu (the row, the box's answer or its timeout) blocks this thread 25-60 ms
+ * (the 5 / 20 ms sleeps in t240.c): the sound driver keeps its queue meanwhile, as the pause does (sound_paused: its
+ * callback hands over silence and takes no ready frame), so the switch is no underrun; the picture's rect is rebuilt
+ * after it (1:1 lines while on, alone_layout) */
+static void t240_switch(int on, const char *why)
+{
+	const int sp = sound_paused;
+	const uint64_t t0 = tb_read();
+
+	sound_paused = 1;
+	if (on)
+		t240_on();
+	else
+		t240_off(why);
+	sound_paused = sp;
+	log_printf(C_WHITE, "SOUND: QUIET FOR TRUE 240P (%u MS)", tb_us(t0, tb_read()) / 1000);
+	layout_apply("TRUE 240P");
+}
+
+/* the box's end: A keeps it (the row shows ON), B / BACK, the page left or 10 s without an answer turns it off. The
+ * ini's true240p follows the user's answer (test 183 A); the automatic restores never change it */
 static void t240_box_end(int keep, const char *why)
 {
 	const unsigned us = (unsigned)tb_us(t240_box_t0, tb_read());
 
 	t240_box = 0;
+	cfg.true240p = keep;
+	settings_save_request();
 	if (keep)
 		log_printf(C_YELLOW, "TRUE 240P: KEPT (A AFTER %u.%u S)", us / 1000000u, us / 100000u % 10u);
 	else
-		t240_off(why);
+		t240_switch(0, why);
+}
+
+/* test 183 A: the ini's TRUE 240P at the game's boot, after settings_load and before the first layout, on this thread: on
+ * with no box (kept once already) when the state is OK; BACK held at that moment = the ini goes to off instead; when the
+ * state is not OK (HDMI, 50 Hz...) the picture stays 480i and the ini keeps its value */
+static void t240_boot(void)
+{
+	if (!cfg.true240p)
+		return;
+	if (pad_word[0] & A_COIN) {
+		cfg.true240p = 0;
+		settings_save_request();
+		log_printf(C_YELLOW, "TRUE 240P: BACK HELD, INI SET TO OFF");
+	} else if (t240_state() == T240_OK) {
+		t240_on();
+		log_printf(C_GREEN, "TRUE 240P: ON FROM THE INI");
+	} else {
+		log_printf(C_YELLOW, "TRUE 240P: IN THE INI BUT NOT AVAILABLE HERE");
+	}
 }
 
 /* the menu's input while the box is up (the menu's pad only; the rest of the input waits) */
@@ -7945,8 +8008,6 @@ static int sm_pages(volatile uint32_t *t)
 			/* test 136: value at the per-page column (widest name + one gap), not a fixed offset */
 			sm_text(t, x0 + 6 * val_chars, y, sel ? C_YELLOW : dis ? C_DIM : C_GREEN, v); /* test 147 */
 		}
-		if (t240_box && opt_page == t240_box_page) /* test 182: the confirm box over the page (last, so on top) */
-			t240_box_draw(t);
 		ps2m_val_col = 0; /* test 136 */
 		ps2m_val_maxw = 0; /* test 138 D */
 		if (ps2m_rec && opt_page == OPT_PAGE_CHEATS) { /* test 148 FIX_1: fixed window height (tallest help = 3 lines), help at y0+hy */
@@ -8624,6 +8685,10 @@ static int sm_pages(volatile uint32_t *t)
 	} else {
 		return 0;
 	}
+	/* test 183 E: the TRUE 240P box over the option page, drawn after the page's last item (the PS2 look records its
+	 * items into the last box: a box recorded before the page's help and footer lines ran down to them) */
+	if (t240_box && sm_state == SM_OPTS && opt_page == t240_box_page)
+		t240_box_draw(t); /* test 182: the box over the page (last, so on top) */
 	return 1;
 }
 
@@ -8742,9 +8807,14 @@ static void col_adjust(float *look, int bright, int contrast, int sat)
 }
 
 /* test 179: the picture's FILTER and SCREEN COLOR this frame (the debug card shown instead of the game is plain) */
+/* test 183 C: while t240_1to1 the picture is point-sampled whatever FILTER says (BILINEAR / BICUBIC / LANCZOS blend the
+ * neighbouring rows, so a line would show on two row pairs; the 2-D shaders blend across the picture's X as well, so
+ * the X filter goes too) */
 static int pic_filter(int show)
 {
-	return show ? FILTER_NEAREST : (cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : FILTER_NEAREST);
+	if (show || t240_1to1())
+		return FILTER_NEAREST;
+	return cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : FILTER_NEAREST;
 }
 
 static int pic_color(int show)
@@ -15381,7 +15451,7 @@ static uint32_t game_task(void *u)
 		else
 			log_printf(C_YELLOW, "PS2 MENUS: %s: MENU STYLE STAYS ARCADE", ps2menu_why());
 	}
-	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 182: TRUE 240P OPTION (480I ONLY, 10 S CONFIRM); TEST 181: SCREEN COLOR SUB-MENU, BRIGHTNESS MOVED THERE;TEST 180: TWO-PASS FILTER ON TEXEL CENTRES; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
+	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 183: TRUE 240P SAVED IN THE INI, LAUNCHER IN 240P, 1:1 TATE PICTURE, QUIET SWITCH, SMALL CONFIRM BOX; TEST 182: TRUE 240P OPTION (480I ONLY, 10 S CONFIRM);TEST 181: SCREEN COLOR SUB-MENU, BRIGHTNESS MOVED THERE;TEST 180: TWO-PASS FILTER ON TEXEL CENTRES; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
 	           "BLACK LABEL TITLES, MUSIC TEST NAMES AT ONE COLUMN, 4:3 GADGETS SPREAD + XTC FULL, ARRANGE: NO SERVICE "
 	           "MENU, ARRANGE VER + TAITO ON THE TITLE; TEST 111: THE TOAST FIX AT THE START, EX-DEBUG VALUES IN ONE COLUMN, "
 	           "START KEPT FROM THE RANKING UNTIL THE CAVE LOGO; TEST 112: AUDIO MONO/STEREO, EX-DEBUG BY LB+RB+A WITH THE INI'S "
@@ -15422,6 +15492,7 @@ static uint32_t game_task(void *u)
 		log_printf(C_YELLOW, "PS2 MENU RESOURCES UNAVAILABLE (%s)", ps2menu_why());
 	else if (cfg.menu_style == MENU_PS2 && cfg.language == LANG_JAPANESE && !ps2menu_jp_ok())
 		log_printf(C_YELLOW, "LANGUAGE: JAPANESE IN THE INI, ENGLISH HELPS (%s)", ps2menu_why());
+	t240_boot();                          /* test 183 A: the ini's TRUE 240P before the layouts (so the 1:1 rect is the first) */
 	layout_apply("THE INI");              /* test 48: the ini's aspect over the console's; test 53: all the layouts */
 	netlog_start(cfg.netlog, cfg.netlog_port, "IBARA360 " XEX_VERSION XEX_GAME " XEX"); /* test 40: the IO thread listens */
 	netlog_started = cfg.netlog;

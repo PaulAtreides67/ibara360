@@ -98,6 +98,7 @@
 #include "lsound.h"
 #include "netlog.h"
 #include "ps2data.h"
+#include "t240.h"     /* test 183: TRUE 240P in the launcher too (source/t240.c, the games' ini key true240p) */
 #include "tate_art.h" /* backlog 2e: the TATE MODE SELECT's painting (gen/launcher, tools/launcher/mktate.py) */
 #include "webdat.h"   /* test 121: ibaraweb.dat, the site's slides (STORY) */
 #include "book.h"     /* test 172: BOOK (ibarabook.dat), MODE SELECT's BOOK row */
@@ -112,7 +113,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "180" /* test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "183" /* test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -2600,6 +2601,98 @@ static void ini_apply_tate(void)
 	log_printf(C_WHITE, "LAUNCHER: NO INI (%s), UPRIGHT", p);
 }
 
+/* test 183 B: ibara360.ini's true240p line (1 / 0; -1 = no file or no line), the same file as the games' */
+static int ini_read_true240p(const char *path)
+{
+	FILE *f = fopen(path, "r");
+	char line[256];
+	int t = -1;
+
+	if (!f)
+		return -1;
+	while (fgets(line, sizeof(line), f)) {
+		char *k, *v, *e;
+		size_t n = strlen(line);
+
+		if (n == sizeof(line) - 1 && line[n - 1] != '\n') { /* a line longer than the buffer: skip it */
+			int c;
+			while ((c = fgetc(f)) != '\n' && c != EOF)
+				;
+			continue;
+		}
+		while (n > 0 && (line[n - 1] == '\r' || line[n - 1] == '\n' || line[n - 1] == ' ' || line[n - 1] == '\t'))
+			line[--n] = 0;
+		k = line;
+		while (*k == ' ' || *k == '\t')
+			k++;
+		if (!*k || *k == '#')
+			continue;
+		v = strchr(k, '=');
+		if (!v)
+			continue;
+		*v++ = 0;
+		e = k + strlen(k);
+		while (e > k && (e[-1] == ' ' || e[-1] == '\t'))
+			*--e = 0;
+		while (*v == ' ' || *v == '\t')
+			v++;
+		if (!strcasecmp(k, "true240p")) {
+			const int b = ini_bool(v);
+
+			if (b >= 0)
+				t = b;
+		}
+	}
+	fclose(f);
+	return t;
+}
+
+/* test 183 B: the games' ini beside this xex (<device>/ibara360/ibara360.ini), else game:/ibara360/ibara360.ini */
+static int ini_true240p(void)
+{
+	char p[256], dev[128];
+	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
+	size_t dl, i;
+	int t;
+
+	snprintf(p, sizeof(p), "%s", img);
+	for (i = 0; p[i]; i++)
+		if (p[i] == '\\')
+			p[i] = '/';
+	dl = ini_device_len(p);
+	if (dl && dl < sizeof(dev)) {
+		memcpy(dev, p, dl);
+		dev[dl] = 0;
+		snprintf(p, sizeof(p), "%s/ibara360/ibara360.ini", dev);
+		t = ini_read_true240p(p);
+		if (t >= 0)
+			return t;
+	}
+	snprintf(p, sizeof(p), "game:/ibara360/ibara360.ini");
+	return ini_read_true240p(p);
+}
+
+/* test 183 B: the launcher's TRUE 240P at its start, from the ini only (no menu row here): on when the ini says 1 and the
+ * state is OK; BACK held = skipped (the launcher never writes the ini, so the value stays) */
+static void t240_start(void)
+{
+	INPUT_STATE s;
+
+	if (ini_true240p() != 1)
+		return;
+	memset(&s, 0, sizeof(s));
+	if (XamInputGetState(0, 0, &s) == ERROR_SUCCESS && (s.gamepad.buttons & INPUT_GAMEPAD_BACK)) {
+		log_printf(C_YELLOW, "TRUE 240P: BACK HELD, NOT SWITCHED (THE INI STAYS ON)");
+		return;
+	}
+	if (t240_state() == T240_OK) {
+		t240_on();
+		log_printf(C_GREEN, "TRUE 240P: ON FROM THE INI (LAUNCHER)");
+	} else {
+		log_printf(C_YELLOW, "TRUE 240P: IN THE INI BUT NOT AVAILABLE HERE");
+	}
+}
+
 static uint32_t fb_w, fb_h;
 
 /* test 163: title voices from cdvoice.bin (193 IBARA, 133 KAKATTE, 162 KAKATTE (OLD)) */
@@ -2965,6 +3058,9 @@ static int video_init(void)
 	log_printf(C_GREEN, "DISPLAY: OUTPUT %uX%u%s, %s (CONSOLE), FRONT BUFFER %uX%u", (unsigned)vmode.display_width,
 	           (unsigned)vmode.display_height, vmode.is_interlaced ? "I" : "P", wide ? "16:9" : "4:3", (unsigned)fb_w,
 	           (unsigned)fb_h);
+	/* test 183 B: TRUE 240P's check (its one line, as the games' probe) */
+	(void)t240_probe(&vmode, t240_kernel_17559());
+	log_printf(t240_state() == T240_OK ? C_GREEN : C_YELLOW, "TRUE 240P: %s", t240_msg());
 	return 0;
 }
 
@@ -4167,6 +4263,7 @@ static void launch(int g)
 	d.count = launch_in.count + 1;
 	log_printf(C_YELLOW, "LAUNCHER: %s CHOSEN, THE SOUND OFF, THEN %s", it_names[g], launch_xex[g]);
 	lsound_stop();
+	t240_restore("LAUNCH"); /* test 183 B: 480i before the hand-off */
 	launch_go(launch_xex[g], &d, log_out);
 	/* the display is closed: back to the dashboard */
 	log_printf(C_RED, "LAUNCHER: XAM DID NOT START %s, BACK TO THE DASHBOARD", launch_xex[g]);
@@ -4930,6 +5027,7 @@ static void step(unsigned press)
 	case ST_EXIT:
 		if (state_t >= EXIT_FRAMES) {
 			log_printf(C_WHITE, "LAUNCHER: BACK TO THE DASHBOARD");
+			t240_restore("EXIT"); /* test 183 B: 480i before the dashboard (before log_out, so its OFF lines reach the log) */
 			log_out(0);
 			lsound_stop();
 			exit(0); /* xsdk's _exit: the display and the GPU back to XAM, XamLoaderTerminateTitle */
@@ -5185,10 +5283,13 @@ static uint32_t main_task(void *u)
 			go(ps2 ? ST_TITLE : ST_MODE); /* test 97: the plain screen has no title screen */
 		}
 	}
+	t240_start(); /* test 183 B: the ini's TRUE 240P (the launcher's own, no box) */
 	for (;;) {
 		netlog_service();
 		step(pads_press());
 		draw();
+		t240_emu = frame; /* test 183 B: once per displayed frame, the render thread */
+		t240_tick();
 		present();
 	}
 	return 0;

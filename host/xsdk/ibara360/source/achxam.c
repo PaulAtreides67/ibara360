@@ -19,6 +19,7 @@
 
 #include "achieve.h"
 #include "achxam.h"
+#include "t240.h" /* test 183: t240_kernel_17559, the one copy of the kernel stamp check */
 #include "wgate.h"
 
 /* imports/imports.txt (signatures: xenia-canary xam_msg.cc, xam_user.cc) */
@@ -226,7 +227,7 @@ void achx_earned(int id)
  * kernel sends this record to XAM at VdShutdownEngines). The kernel itself never reads these words. Whether a title's
  * store lands in the kernel's .data is unknown until the console runs it: the log says so first */
 enum {
-	XAM_STAMP_AT = 0x815F00F8u, XAM_STAMP = 0x5DAA92A1u, KRNL_STAMP = 0x5DAA916Bu,
+	XAM_STAMP_AT = 0x815F00F8u, XAM_STAMP = 0x5DAA92A1u,
 	KDI_AT = 0x80171054u, DI_BYTES = 0x58, KDI_SRC = 2, KDI_SAVED = 6, /* words +0x08 .. +0x1C */
 	XAM_A_AT = 0x81AA1870u,                                             /* XAM's event-3 copy, logged only */
 	KDI_EVERY = 60,
@@ -260,13 +261,10 @@ static int xam_known(void)
 	return known;
 }
 
+/* test 183: the kernel's 17559 stamp is t240.c's now (t240_kernel_17559, logged once; the launcher's probe uses it too) */
 static int krnl_known(void)
 {
-	static int known = -1;
-
-	if (known < 0)
-		known = module_stamp("xboxkrnl.exe", KRNL_STAMP, "KERNEL BUILD");
-	return known;
+	return t240_kernel_17559();
 }
 
 /* test 182: the kernel's 17559 stamp (krnl_known, logged once) for t240.c's TRUE 240P check */

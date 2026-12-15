@@ -44,7 +44,7 @@ struct settings cfg = {.card = 0, .picture = {[0 ... PIC_SHAPES - 1] = PIC_INTEG
                        .col_sat = {[0 ... 5] = 100}, .menu_style = MENU_PS2, .language = LANG_ENGLISH,
                        .soundtrack = TRACK_ARCADE, .tracklist = 0, .voices = 1, .voice_match = 0, .alt_takes = 0, .achievements = 0, .toast_pos = 6, .staff_keep = 1,
                        .mono = 0, .replay_save = 1, .attract_demo = 1, .stage_map = 0,
-                       .low_lag = 1, .color = COLOR_STANDARD, .flip = 0, .deadzone = {50, 50}, .fps_counter = 0, .continues = 1,
+                       .low_lag = 1, .color = COLOR_STANDARD, .flip = 0, .true240p = 0, .deadzone = {50, 50}, .fps_counter = 0, .continues = 1,
                        .zones_show = 0, .zones_r = 64, .zones_g = 128, .zones_b = 255, .zones_alpha = 30,
                        .bullet_colours = 0, .bullet_purple = 0xA040FF, .bullet_blue = 0x4080FF, .bullet_red = 0xFF4080,
                        .bullet_purple_h = 0xA040FF}; /* test 132: continues, tracklist; test 137: NO ITEM ZONES, BULLET COLOURS; test 138 C1: HARDER purple */
@@ -275,6 +275,9 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"\n"
 		"# flip: 1 = the whole 16:9 screen turned upside down (ROTATION UPSIDE DOWN)\n"
 		"flip = %d\n"
+		"# true240p: 1 = TRUE 240P kept (the GENERAL SCREEN's row, confirmed in its box): the games and the launcher\n"
+		"#            switch the analog 480i to real 240p at the start (only on a 480i CRT with kernel 17559); 0 = off\n"
+		"true240p = %d\n"
 		"\n"
 		"# how far the stick moves before it counts, in percent (0-95)\n"
 		"stick_deadzone_1 = %d\n"
@@ -339,7 +342,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		cfg.popups_half ? "see-through" : "solid",
 		pic_lines(), filter_words[cfg.smooth >= 0 && cfg.smooth < 4 ? cfg.smooth : 0],
 		color_words[cfg.color >= 0 && cfg.color < 6 ? cfg.color : 0], col_adjust_lines(), cfg.low_lag, cfg.flip,
-		cfg.deadzone[0], cfg.deadzone[1],
+		cfg.true240p, cfg.deadzone[0], cfg.deadzone[1],
 		cfg.language == LANG_JAPANESE ? "japanese" : "english", cfg.achievements, toast_words[cfg.toast_pos],
 		cfg.staff_keep, cfg.replay_save, cfg.attract_demo, cfg.stage_map, cfg.fps_counter, cfg.continues,
 		cfg.zones_show, cfg.zones_r & 255, cfg.zones_g & 255, cfg.zones_b & 255, cfg.zones_alpha,
@@ -626,6 +629,16 @@ static void ini_line(char *line, unsigned n)
 			log_printf(C_YELLOW, "INI LINE %u: FLIP = %.20s? (0 OR 1)", n, v);
 		} else {
 			cfg.flip = b;
+		}
+		return;
+	}
+	if (!strcasecmp(k, "true240p")) { /* test 183 */
+		b = boolean(v);
+		if (b < 0) {
+			ini_bad++;
+			log_printf(C_YELLOW, "INI LINE %u: TRUE240P = %.20s? (0 OR 1)", n, v);
+		} else {
+			cfg.true240p = b;
 		}
 		return;
 	}
@@ -1409,6 +1422,8 @@ void settings_log(const char *head)
 		log_printf(C_GREEN, "%s LOW LATENCY ON", head);
 	if (cfg.flip) /* test 124 */
 		log_printf(C_GREEN, "%s ROTATION UPSIDE DOWN", head);
+	if (cfg.true240p) /* test 183 */
+		log_printf(C_GREEN, "%s TRUE 240P IN THE INI", head);
 	if (cfg.deadzone[0] != 50 || cfg.deadzone[1] != 50) /* test 125 */
 		log_printf(C_GREEN, "%s STICK DEADZONE P1 %d%% P2 %d%%", head, cfg.deadzone[0], cfg.deadzone[1]);
 	{ /* test 181: SCREEN COLOR's adjustments, each style that is not at its default */

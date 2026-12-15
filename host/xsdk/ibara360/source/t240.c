@@ -11,13 +11,34 @@
 
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
+#include "xsdk/xam.h"
 
 #include "t240.h"
 
-extern uint64_t tb_read(void);                   /* main.c */
-extern unsigned tb_us(uint64_t a, uint64_t b);   /* main.c */
+extern uint64_t tb_read(void);                   /* main.c, ltime.c (the launcher) */
+extern unsigned tb_us(uint64_t a, uint64_t b);   /* main.c, ltime.c (the launcher) */
 
 unsigned long t240_emu;
+
+/* test 183: the kernel's 17559 stamp, the one copy (achxam.c's achx_krnl_known and the launcher's probe use it):
+ * the loader entry's +0x50 of xboxkrnl.exe, logged once */
+#define T240_KRNL_STAMP 0x5DAA916Bu
+
+int t240_kernel_17559(void)
+{
+	static int known = -1;
+
+	if (known < 0) {
+		HANDLE h = 0;
+		const uint32_t r = XexGetModuleHandle("xboxkrnl.exe", &h);
+		const uint32_t stamp = r == 0 && h ? *(volatile const uint32_t *)((const uint8_t *)h + 0x50) : 0;
+
+		xsdk_log_write("KERNEL BUILD: LOADER ENTRY STAMP %08X (XexGetModuleHandle 0x%08X): %s", (unsigned)stamp,
+		               (unsigned)r, stamp == T240_KRNL_STAMP ? "2.0.17559's, THE ADDRESSES APPLY" : "ANOTHER BUILD");
+		known = stamp == T240_KRNL_STAMP;
+	}
+	return known;
+}
 
 /* the kernel's helpers (the same addresses the plugin calls, kernel 2.0.17559) */
 typedef uint32_t (*FN_MMIO_RD)(uint32_t addr);
