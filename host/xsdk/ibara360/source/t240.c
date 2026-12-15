@@ -73,6 +73,8 @@ static const KPATCH g_patches_480i[7] = {
 
 static int t240_st = T240_KERNEL; /* until t240_probe: never on */
 static int t240_on_now;
+/* test 186: 1 = 240p was on and is off only because the Xbox Guide is open (t240_tick brings it back) */
+static int guide_held;
 static char t240_text[320];
 static unsigned tick_n, resyncs;
 
@@ -488,6 +490,8 @@ void t240_on(void)
 /* quiet (the fault handler's): no register dumps, only the one OFF line */
 static void t240_off_ex(const char *why, int quiet)
 {
+	/* test 186: any restore cancels a pending return to 240p after the Guide */
+	guide_held = 0;
 	if (!t240_on_now)
 		return;
 	if (!quiet)
@@ -504,14 +508,32 @@ void t240_off(const char *why)
 	t240_off_ex(why, 0);
 }
 
+/* test 186: also 1 while the Guide holds 240p off (guide_held): the menus and alone_layout keep the 240p state and
+ * rect then, so the Guide's open/close needs no layout rebuild */
 int t240_is_on(void)
 {
-	return t240_on_now;
+	return t240_on_now || guide_held;
 }
 
 void t240_tick(void)
 {
 	char tag[24];
+	const int g = xsdk_system_ui_open();
+
+	/* test 186: the Xbox Guide does not show over true 240p: 480i while it is open, 240p again when it closes */
+	if (t240_on_now && g) {
+		t240_off_ex("GUIDE OPEN", 0);
+		guide_held = 1;
+		return;
+	}
+	if (guide_held) {
+		if (g)
+			return;
+		guide_held = 0;
+		t240_on();
+		xsdk_log_write("TRUE 240P: BACK ON, THE GUIDE CLOSED (EMU %lu)", t240_emu);
+		return;
+	}
 
 	if (!t240_on_now || mmio_read(0x6110) == 0u) /* scanout off: nothing to keep */
 		return;

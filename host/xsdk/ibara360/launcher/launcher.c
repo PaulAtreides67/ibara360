@@ -56,6 +56,9 @@
  * Backlog 2d / 2e (user, approved 2026-10-31):
  * - 4:3: MODE SELECT's painting full screen with the menu over it (no rose-lattice column over its left: the user's
  *   43_launcher_left_border.png); the title, the GALLERY and NOW LOADING were full screen already;
+ * - test 186: LT / RT turn the launcher (OFF, RIGHT, UPSIDE DOWN, LEFT: RT forward, LT back) and save tate / flip to the
+ *   ini (60 frames after the last press, and before the hand-off and the exit); UPSIDE DOWN = flip, the whole screen
+ *   turned 180 in quad and quad4 (every path that puts vertices down); MODE SELECT's and the title's hints say LT/RT ROTATE
  * - TATE: the launcher follows the games' ROTATION only (test 157: ibara360.ini's tate = left / right / 0, as the games
  *   keep it; no LB / RB). LEFT = CCW, the game's top at the screen's left; RIGHT = CW. The picture is drawn on a
  *   720-wide portrait canvas (as tall as the landscape one is wide), every quad turned as it is put down (quad). Its own
@@ -113,7 +116,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "185" /* test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "186" /* test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -327,6 +330,12 @@ static float clip_x0, clip_x1 = 1e9f; /* test 75: quads cut to these columns (th
  * one */
 enum { TT_OFF, TT_LEFT, TT_RIGHT };
 static int tate, rot;
+/* test 186: flip = the whole screen turned 180 (only with tate OFF: the games' ROTATION UPSIDE DOWN, ini flip = 1); the LT / RT
+ * changes wait rot_dirty until 60 quiet frames (rot_quiet) and go to the ini at ini_used (ini_apply_tate's path) */
+static int flip;
+static int rot_dirty;
+static unsigned rot_quiet;
+static char ini_used[256];
 static XsdkTexture t_title_v, t_mode_v;
 static int title_v_ok, mode_v_ok; /* their pictures in (title: ps2data.bin's la.title_v; MODE SELECT: tate_art.h) */
 static unsigned turn_t = 99;      /* frames since the last turn (a short fade in) */
@@ -395,6 +404,11 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 			k[i][0] = rot == TT_LEFT ? py : canvas_w - py;
 			k[i][1] = rot == TT_LEFT ? 720 - px : px;
 		}
+	else if (flip) /* test 186: UPSIDE DOWN, the landscape canvas turned 180 (the corners keep their uv) */
+		for (i = 0; i < 4; i++) {
+			k[i][0] = canvas_w - k[i][0];
+			k[i][1] = 720 - k[i][1];
+		}
 	for (i = 0; i < 6; i++) {
 		float *v = qv[nq][i];
 		const float *p = k[order[i]];
@@ -416,12 +430,17 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 static void quad4(float x0, float y0, float x1, float y1, const float uv[4][2], col_t c)
 {
 	static const int order[6] = {0, 1, 2, 2, 1, 3};
-	const float k[4][4] = {{x0, y0, uv[0][0], uv[0][1]}, {x1, y0, uv[1][0], uv[1][1]},
-	                       {x0, y1, uv[2][0], uv[2][1]}, {x1, y1, uv[3][0], uv[3][1]}};
+	float k[4][4] = {{x0, y0, uv[0][0], uv[0][1]}, {x1, y0, uv[1][0], uv[1][1]},
+	                 {x0, y1, uv[2][0], uv[2][1]}, {x1, y1, uv[3][0], uv[3][1]}};
 	int i;
 
 	if (nq >= LQ_MAX || !nb || c.a <= 0)
 		return;
+	if (flip) /* test 186: UPSIDE DOWN, as quad (the book's corners turn with their uv) */
+		for (i = 0; i < 4; i++) {
+			k[i][0] = canvas_w - k[i][0];
+			k[i][1] = 720 - k[i][1];
+		}
 	for (i = 0; i < 6; i++) {
 		float *v = qv[nq][i];
 		const float *p = k[order[i]];
@@ -2499,13 +2518,15 @@ static int ini_bool(const char *v)
 	return -1;
 }
 
-/* read ibara360.ini's last tate line: -1 = no file, TT_OFF/TT_LEFT/TT_RIGHT = the rotation */
-static int ini_read_tate(const char *path)
+/* read ibara360.ini's last tate line: -1 = no file, TT_OFF/TT_LEFT/TT_RIGHT = the rotation; test 186: *fl = its last
+ * flip line (1 / 0, 0 when none) */
+static int ini_read_tate(const char *path, int *fl)
 {
 	FILE *f = fopen(path, "r");
 	char line[256];
 	int t = TT_OFF, seen = 0;
 
+	*fl = 0;
 	if (!f)
 		return -1;
 	while (fgets(line, sizeof(line), f)) {
@@ -2545,6 +2566,13 @@ static int ini_read_tate(const char *path)
 				break;
 			}
 		}
+		if (!strcasecmp(k, "flip")) { /* test 186: the games' flip line (1 / 0) */
+			const int b = ini_bool(v);
+
+			if (b >= 0)
+				*fl = b;
+			continue;
+		}
 		if (strcasecmp(k, "tate"))
 			continue;
 		{
@@ -2563,12 +2591,28 @@ static int ini_read_tate(const char *path)
 	return seen ? t : TT_OFF;
 }
 
+/* test 186: the launcher's current turn, as the log and the footers word it */
+static const char *rot_name(void)
+{
+	return tate == TT_RIGHT ? "RIGHT" : tate == TT_LEFT ? "LEFT" : flip ? "UPSIDE DOWN" : "OFF";
+}
+
+/* test 186: a rotation read from the ini at p (tate t, flip f) becomes the launcher's, and p is where a save goes */
+static void ini_take_rot(int t, int f, const char *p)
+{
+	tate = t;
+	flip = t == TT_OFF && f == 1;
+	turn_t = 99;
+	snprintf(ini_used, sizeof(ini_used), "%s", p);
+	log_printf(C_WHITE, "LAUNCHER: INI %s TATE %s (THE GAMES' ROTATION)", p, rot_name());
+}
+
 static void ini_apply_tate(void)
 {
 	char p[256], dev[128];
 	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
 	size_t dl, i;
-	int t;
+	int t, f = 0;
 
 	snprintf(p, sizeof(p), "%s", img);
 	for (i = 0; p[i]; i++)
@@ -2576,29 +2620,156 @@ static void ini_apply_tate(void)
 			p[i] = '/';
 	dl = ini_device_len(p);
 	t = -1;
+	ini_used[0] = 0;
 	if (dl && dl < sizeof(dev)) {
 		memcpy(dev, p, dl);
 		dev[dl] = 0;
 		snprintf(p, sizeof(p), "%s/ibara360/ibara360.ini", dev);
-		t = ini_read_tate(p);
+		snprintf(ini_used, sizeof(ini_used), "%s", p); /* test 186: where a save goes when no ini is read */
+		t = ini_read_tate(p, &f);
 		if (t >= 0) {
-			tate = t;
-			turn_t = 99;
-			log_printf(C_WHITE, "LAUNCHER: INI %s TATE %s (THE GAMES' ROTATION)", p,
-			           tate == TT_LEFT ? "LEFT" : tate == TT_RIGHT ? "RIGHT" : "OFF");
+			ini_take_rot(t, f, p);
 			return;
 		}
 	}
 	snprintf(p, sizeof(p), "game:/ibara360/ibara360.ini");
-	t = ini_read_tate(p);
+	if (!ini_used[0])
+		snprintf(ini_used, sizeof(ini_used), "%s", p);
+	t = ini_read_tate(p, &f);
 	if (t >= 0) {
-		tate = t;
-		turn_t = 99;
-		log_printf(C_WHITE, "LAUNCHER: INI %s TATE %s (THE GAMES' ROTATION)", p,
-		           tate == TT_LEFT ? "LEFT" : tate == TT_RIGHT ? "RIGHT" : "OFF");
+		ini_take_rot(t, f, p);
 		return;
 	}
 	log_printf(C_WHITE, "LAUNCHER: NO INI (%s), UPRIGHT", p);
+}
+
+/* test 186: the first ini path ini_apply_tate would use when no ini has been read (a save with no ini_used) */
+static void ini_first_path(char *p, size_t n)
+{
+	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
+	char dev[128];
+	size_t dl, i;
+
+	snprintf(p, n, "%s", img);
+	for (i = 0; p[i]; i++)
+		if (p[i] == '\\')
+			p[i] = '/';
+	dl = ini_device_len(p);
+	if (dl && dl < sizeof(dev)) {
+		memcpy(dev, p, dl);
+		dev[dl] = 0;
+		snprintf(p, n, "%s/ibara360/ibara360.ini", dev);
+		return;
+	}
+	snprintf(p, n, "game:/ibara360/ibara360.ini");
+}
+
+/* test 186: 1 when the line (n bytes, no line end) has key key (before its '=', trimmed, any case); comments never */
+static int ini_line_is(const char *s, size_t n, const char *key)
+{
+	size_t i = 0, kl;
+	const char *eq;
+
+	while (i < n && (s[i] == ' ' || s[i] == '\t'))
+		i++;
+	if (i >= n || s[i] == '#')
+		return 0;
+	eq = memchr(s + i, '=', n - i);
+	if (!eq)
+		return 0;
+	kl = (size_t)(eq - (s + i));
+	while (kl && (s[i + kl - 1] == ' ' || s[i + kl - 1] == '\t'))
+		kl--;
+	return kl == strlen(key) && !strncasecmp(s + i, key, kl);
+}
+
+/* test 186: the games' ini size (settings.c INI_MAX: the games read this much, no more) */
+#define RINI_MAX 12288
+
+/* test 186: LT / RT's rotation into the ini (ini_used): every line kept with its own line ends, except the old tate and
+ * flip lines; tate and flip appended. A file over RINI_MAX is not written (logged). */
+static void ini_write_rotation(void)
+{
+	static char buf[RINI_MAX + 1], out[RINI_MAX + 160];
+	char path[256];
+	const char *eol;
+	uint64_t t0 = tb_read();
+	size_t len, pos = 0, o = 0, full, cl;
+	FILE *f;
+	int fl, ok = 1;
+
+	rot_dirty = 0;
+	rot_quiet = 0;
+	if (!ini_used[0])
+		ini_first_path(ini_used, sizeof(ini_used));
+	snprintf(path, sizeof(path), "%s", ini_used);
+	fl = flip && tate == TT_OFF;
+	f = fopen(path, "rb");
+	len = f ? fread(buf, 1, RINI_MAX + 1, f) : 0;
+	if (f)
+		fclose(f);
+	if (len > RINI_MAX) {
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (OVER %u BYTES)", path, (unsigned)RINI_MAX);
+		return;
+	}
+	buf[len] = 0;
+	eol = strstr(buf, "\r\n") ? "\r\n" : "\n";
+	while (pos < len) {
+		const char *ls = buf + pos;
+		const char *nl = memchr(ls, '\n', len - pos);
+
+		full = nl ? (size_t)(nl - ls) + 1 : len - pos; /* with its \n */
+		cl = full;
+		if (nl) {
+			cl--;
+			if (cl && ls[cl - 1] == '\r')
+				cl--;
+		}
+		if (!ini_line_is(ls, cl, "tate") && !ini_line_is(ls, cl, "flip")) {
+			memcpy(out + o, ls, full);
+			o += full;
+		}
+		pos += full;
+	}
+	if (o && out[o - 1] != '\n')
+		o += (size_t)snprintf(out + o, sizeof(out) - o, "%s", eol);
+	o += (size_t)snprintf(out + o, sizeof(out) - o, "tate = %s%s",
+	                      tate == TT_LEFT ? "left" : tate == TT_RIGHT ? "right" : "0", eol);
+	o += (size_t)snprintf(out + o, sizeof(out) - o, "flip = %d%s", fl, eol);
+	if (o > RINI_MAX) {
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (%u BYTES, OVER %u)", path, (unsigned)o, (unsigned)RINI_MAX);
+		return;
+	}
+	f = fopen(path, "wb");
+	if (!f) {
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (CANNOT OPEN)", path);
+		return;
+	}
+	if (fwrite(out, 1, o, f) != o)
+		ok = 0;
+	if (fclose(f) != 0)
+		ok = 0;
+	if (!ok) {
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (WRITE FAILED)", path);
+		return;
+	}
+	log_printf(C_GREEN, "LAUNCHER: INI %s SAVED (TATE %s, FLIP %d) IN %u MS", path,
+	           tate == TT_LEFT ? "left" : tate == TT_RIGHT ? "right" : "0", fl, tb_us(t0, tb_read()) / 1000);
+}
+
+/* test 186: LT (dir -1) / RT (dir +1) step the launcher's turn: OFF, RIGHT, UPSIDE DOWN, LEFT, and round again. The ini
+ * follows 60 quiet frames later (step's caller, main) */
+static void launcher_turn(int dir)
+{
+	const int cur = tate == TT_RIGHT ? 1 : tate == TT_LEFT ? 3 : flip ? 2 : 0;
+	const int nx = (cur + dir + 4) % 4;
+
+	tate = nx == 1 ? TT_RIGHT : nx == 3 ? TT_LEFT : TT_OFF;
+	flip = nx == 2;
+	turn_t = 0;
+	rot_dirty = 1;
+	rot_quiet = 0;
+	log_printf(C_WHITE, "LAUNCHER: ROTATION %s (%s)", rot_name(), dir > 0 ? "RT" : "LT");
 }
 
 /* test 183 B: ibara360.ini's true240p line (1 / 0; -1 = no file or no line), the same file as the games' */
@@ -3112,7 +3283,8 @@ static void present(void)
 enum {
 	K_UP = 1, K_DOWN = 2, K_A = 4, K_B = 8, K_START = 16, K_BACK = 32,
 	K_LEFT = 64, K_RIGHT = 128, K_LB = 256, K_RB = 512, K_Y = 1024 /* test 75: the gallery's */,
-	K_X = 2048 /* test 121: STORY's language */
+	K_X = 2048 /* test 121: STORY's language */,
+	K_LT = 4096, K_RT = 8192 /* test 186: the triggers (LT / RT rotate the launcher) */
 };
 static unsigned pad_prev[NPADS];
 static int pad_on[NPADS];
@@ -3159,6 +3331,10 @@ static unsigned pads_press(void)
 				w |= K_LB;
 			if (b & INPUT_GAMEPAD_RIGHT_SHOULDER)
 				w |= K_RB;
+			if (s.gamepad.left_trigger > 30) /* test 186: as main.c's AF_TRIGGER */
+				w |= K_LT;
+			if (s.gamepad.right_trigger > 30)
+				w |= K_RT;
 			if (b & INPUT_GAMEPAD_START)
 				w |= K_START;
 			if (b & INPUT_GAMEPAD_BACK)
@@ -3540,7 +3716,7 @@ static void draw_mode(void)
 		if (it_on(i)) /* test 121: STORY only with ibaraweb.dat */
 			draw_item(i, i == sel);
 	draw_about();
-	text(16, dh() - 30, "A SELECT  B BACK", 1.5f, GREY);
+	text(16, dh() - 30, "A SELECT  B BACK  LT/RT ROTATE", 1.5f, GREY); /* test 186: 30 letters = 360 px at 1.5 (720 wide) */
 }
 
 /* Test 97: the plain screen, without ps2data.bin (or with a damaged one): MODE SELECT's items in ibara's 8 x 8 font
@@ -4263,6 +4439,8 @@ static void launch(int g)
 	d.count = launch_in.count + 1;
 	log_printf(C_YELLOW, "LAUNCHER: %s CHOSEN, THE SOUND OFF, THEN %s", it_names[g], launch_xex[g]);
 	lsound_stop();
+	if (rot_dirty) /* test 186: the LT / RT turn saved before the game takes the ini */
+		ini_write_rotation();
 	t240_restore("LAUNCH"); /* test 183 B: 480i before the hand-off */
 	launch_go(launch_xex[g], &d, log_out);
 	/* the display is closed: back to the dashboard */
@@ -4936,6 +5114,8 @@ static void step(unsigned press)
 
 	state_t++;
 	turn_t++;
+	if ((press & (K_LT | K_RT)) && ps2 && (state == ST_TITLE || state == ST_MODE)) /* test 186: LT / RT turn the launcher */
+		launcher_turn(press & K_RT ? 1 : -1);
 	switch (state) {
 	case ST_TITLE:
 		if (state_t == 1) { /* test 163: CD phrase 193, else the PS2 port's IBARA */
@@ -5027,6 +5207,8 @@ static void step(unsigned press)
 	case ST_EXIT:
 		if (state_t >= EXIT_FRAMES) {
 			log_printf(C_WHITE, "LAUNCHER: BACK TO THE DASHBOARD");
+			if (rot_dirty) /* test 186 */
+				ini_write_rotation();
 			t240_restore("EXIT"); /* test 183 B: 480i before the dashboard (before log_out, so its OFF lines reach the log) */
 			log_out(0);
 			lsound_stop();
@@ -5287,6 +5469,8 @@ static uint32_t main_task(void *u)
 	for (;;) {
 		netlog_service();
 		step(pads_press());
+		if (rot_dirty && ++rot_quiet >= 60) /* test 186: the LT / RT turn to the ini, 60 frames after the last press */
+			ini_write_rotation();
 		draw();
 		t240_emu = frame; /* test 183 B: once per displayed frame, the render thread */
 		t240_tick();
