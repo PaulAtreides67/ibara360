@@ -87,7 +87,8 @@ enum { FN_OFF, FN_B1, FN_B2, FN_B3, FN_B4, FN_AUTO, FN_CARD, FN_LOCK, FN_N };
 
 struct settings {
 	int card;     /* the card shown once the game runs (RB on any pad shows / hides it) */
-	int picture;  /* PIC_INTEGER: the largest whole-number scale; PIC_FULL: the full height (test 69: not smoothed) */
+	int picture[PIC_SHAPES]; /* test 178: per display shape (pic_shape): PIC_INTEGER: the largest whole-number scale;
+	                          * PIC_FULL: the full height (test 69: not smoothed); the ini's picture_16_9 ... keys */
 	int save;     /* the EEPROM read at power-on and saved on changes */
 	int record;   /* input recording recNNNN.txt (source/recorder.c) */
 	int framelog; /* frame log perfNNNN.txt (source/prof.c) */
@@ -196,6 +197,9 @@ int settings_service(void);
 
 /* Test 52: the settings in one log line after head ("INI:", "OPTIONS:") */
 void settings_log(const char *head);
+
+/* test 178: the display shape 0..PIC_SHAPES-1 (16:9, 4:3, TATE 16:9, TATE 4:3) the picture settings are kept for (main.c) */
+int pic_shape(void);
 
 /* Test 38: thread 0, after loading, before the USB thread runs: the EEPROM file of the set
  * ("ibara", "ibarablk": <dev>:/ibara360/nvram/<set>/eeprom) from dev (NULL: blank, no saves). */

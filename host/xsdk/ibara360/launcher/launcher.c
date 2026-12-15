@@ -112,7 +112,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.08" /* test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "177" /* test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "178" /* test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -1196,11 +1196,12 @@ static void en_draw_body(float bx, float by, float bw, float bh)
 /* test 175: the book footer, centred in the PS2 font (TATE uses the portrait width and its own band) */
 static void book_footer(const char *s)
 {
-	float W = (tate != TT_OFF) ? 720.0f : (float)canvas_w;
-	float fy = (tate != TT_OFF) ? (float)canvas_w - 34.0f : 694.0f;
+	/* test 178: dw() / dh() follow rot (set by the caller in TATE): the portrait canvas is 720 x canvas_w */
+	float W = dw();
+	float fy = (tate != TT_OFF) ? dh() - 34.0f : 694.0f;
 
 	if (tate != TT_OFF)
-		box(0, canvas_w - 40, 720, 40, rgba(0, 0, 0, 1));
+		box(0, dh() - 40, dw(), 40, rgba(0, 0, 0, 1));
 	text(W / 2.0f - text_w(s, 1.5f) / 2.0f, fy, s, 1.5f, GREY);
 }
 
@@ -3512,10 +3513,16 @@ static const unsigned char g_pulse[64] = {
 	56, 57, 59, 60, 61, 62, 62, 63, 63, 63, 64, 63, 63, 63, 62, 62, 61, 60, 59, 57, 56, 54,
 	53, 51, 49, 47, 45, 42, 40, 38, 35, 32, 30, 27, 24, 21, 18, 15, 12, 9,  6,  3};
 
-/* the PS2's 640 x 448 on the canvas: at the right of the column (16:9), the whole canvas (4:3) */
+/* the PS2's 640 x 448 on the canvas: at the right of the column (16:9), the whole canvas (4:3); test 178: TATE =
+ * the PS2's 960 x 720 centred on the 720-wide portrait canvas (x -120), and down the middle of its height (gy0) */
 static float gx0(void)
 {
-	return wide ? COL_W : 0;
+	return rot ? (dw() - 960) / 2 : wide ? COL_W : 0;
+}
+
+static float gy0(void)
+{
+	return rot ? (dh() - 720) / 2 : 0;
 }
 
 #define GSX 1.5f
@@ -3524,7 +3531,7 @@ static float gx0(void)
 /* a part of sprite id at the PS2's x, y, k times its size */
 static void gsub(int id, float sx, float sy, float sw, float sh, float x, float y, float k, col_t c)
 {
-	sub(id, sx, sy, sw, sh, gx0() + x * GSX, y * GSY, sw * k * GSX, sh * k * GSY, c);
+	sub(id, sx, sy, sw, sh, gx0() + x * GSX, gy0() + y * GSY, sw * k * GSX, sh * k * GSY, c);
 }
 
 static void gspr(int id, float x, float y, float k, col_t c)
@@ -3588,14 +3595,17 @@ static float gal_scale(const struct gal_entry *e)
 static void gal_pan_limits(const struct gal_entry *e, float *lx, float *ly)
 {
 	const float k = gal_scale(e);
-	*lx = e->whole_w * k > 960 ? (e->whole_w * k - 960) / 2 : 0;
-	*ly = e->whole_h * k > 720 ? (e->whole_h * k - 720) / 2 : 0;
+	/* test 178: the view's size: 960 x 720 (landscape), 720 x canvas_w (TATE: tate is set at step time) */
+	const float pw = tate != TT_OFF ? 720.0f : 960.0f, ph = tate != TT_OFF ? (float)canvas_w : 720.0f;
+	*lx = e->whole_w * k > pw ? (e->whole_w * k - pw) / 2 : 0;
+	*ly = e->whole_h * k > ph ? (e->whole_h * k - ph) / 2 : 0;
 }
 
 static void gal_picture(void)
 {
 	const struct gal_entry *e = &gal_e[GAL_SHEETS + g_pic];
-	const float k = gal_scale(e), cx = gx0() + 480 + (g_zoom ? g_panx : 0), cy = 360 + (g_zoom ? g_pany : 0);
+	/* test 178: TATE's centre = the portrait canvas's (gx0 / gy0 put the PS2's 960 x 720 there) */
+	const float k = gal_scale(e), cx = gx0() + 480 + (g_zoom ? g_panx : 0), cy = 360 + gy0() + (g_zoom ? g_pany : 0);
 	const float x = cx + ((float)e->x - e->whole_w / 2.0f) * k, y = cy + ((float)e->y - e->whole_h / 2.0f) * k;
 
 	clip_x0 = gx0();
@@ -3612,9 +3622,10 @@ static void gal_picture(void)
  * painting (4:3), sliding in by tk_a (0..1) */
 static void gal_ticker(float f)
 {
-	const float w = wide ? 296 : 400, h = 100, ix = 16, iw = w - 2 * ix, ks = 0.75f;
-	const float x = wide ? 12 - (1 - tk_a) * (w + 24) : canvas_w - w - 12;
-	const float y = wide ? 720 - h - 16 : 12 - (1 - tk_a) * (h + 24);
+	/* test 178: TATE (rot) = centred at the foot of the portrait canvas, sliding up from below */
+	const float w = wide && !rot ? 296 : 400, h = 100, ix = 16, iw = w - 2 * ix, ks = 0.75f;
+	const float x = rot ? (dw() - w) / 2 : wide ? 12 - (1 - tk_a) * (w + 24) : canvas_w - w - 12;
+	const float y = rot ? dh() - h - 16 + (1 - tk_a) * (h + 24) : wide ? 720 - h - 16 : 12 - (1 - tk_a) * (h + 24);
 	const float aw = jtext_w(TK_ALBUM, ks), gap = 72, hold = 120;
 	const col_t fc = rgba(f, f, f, 1), gc = rgba(GREY.r * f, GREY.g * f, GREY.b * f, 1);
 	float off = 0;
@@ -3639,6 +3650,26 @@ static void gal_ticker(float f)
 
 /* the gallery's screen at fade f (0..1, the PS2's colour 0x00..0x80): the painting, the header, the box, the six
  * thumbnails with their numbers, the page counter and LB / RB; the help under the box, or the picture and its window */
+/* test 178: TATE's gallery background = MODE SELECT's portrait painting (tate_art.h) between two lattice bands, at
+ * the fade f (the landscape gallery's is the 4:3 painting, its lattice column at the left) */
+static void gal_back_tate(float f)
+{
+	const float h = dh(), y = (h - LA_TATE_H) / 2;
+
+	if (y > 0) {
+		lattice(0, 0, dw(), y, 2, rgba(0.5f * f, 0.5f * f, 0.5f * f, 1));
+		lattice(0, y + LA_TATE_H, dw(), h, 2, rgba(0.5f * f, 0.5f * f, 0.5f * f, 1));
+	}
+	if (mode_v_ok) {
+		use(&t_mode_v, 1);
+		quad(0, y, dw(), y + LA_TATE_H, 0, 0, 1, 1, rgba(f, f, f, 1));
+		if (y > 0) { /* the painting's edges */
+			box(0, y, dw(), 6, rgba(0, 0, 0, 0.45f * f));
+			box(0, y + LA_TATE_H - 6, dw(), 6, rgba(0, 0, 0, 0.45f * f));
+		}
+	}
+}
+
 static void draw_gallery(float f)
 {
 	const col_t fc = rgba(f, f, f, 1);
@@ -3646,18 +3677,23 @@ static void draw_gallery(float f)
 	char t[16];
 	int i;
 
-	if (wide)
-		lattice(0, 0, COL_W, 720, 2, rgba(0.5f * f, 0.5f * f, 0.5f * f, 1));
-	background(&t_mode, gx0(), fc);
-	if (wide)
-		box(COL_W - 6, 0, 6, 720, rgba(0, 0, 0, 0.45f * f));
-	gspr(LS_G_HEAD, 16, 16, 1, fc);
+	if (rot) { /* test 178: TATE, the portrait layout (gx0 / gy0 centre the PS2's 960 x 720 on the canvas) */
+		gal_back_tate(f);
+	} else {
+		if (wide)
+			lattice(0, 0, COL_W, 720, 2, rgba(0.5f * f, 0.5f * f, 0.5f * f, 1));
+		background(&t_mode, gx0(), fc);
+		if (wide)
+			box(COL_W - 6, 0, 6, 720, rgba(0, 0, 0, 0.45f * f));
+	}
+	/* the header at the PS2's x 16 (in TATE moved to the canvas's left edge: gx0 is -120 there) */
+	gspr(LS_G_HEAD, rot ? 16 - gx0() / GSX : 16, 16, 1, fc);
 	gal_box(fc);
 	use(&t_sheet[sheet], 1);
 	for (i = 0; i < 6; i++) {
 		const int c = (g_page * 6 + i) % 18, chosen = i == g_cur && state >= ST_GAL_GRID && state <= ST_GAL_HAND;
 		const float m = (chosen ? (0x60 + g_pulse[g_phase & 63]) : 0x30) / 128.0f * f;
-		const float x = gx0() + (86 + 162 * (i % 3)) * GSX, y = (120 + 88 * (i / 3)) * GSY;
+		const float x = gx0() + (86 + 162 * (i % 3)) * GSX, y = gy0() + (120 + 88 * (i / 3)) * GSY;
 		quad(x, y, x + 140 * GSX, y + 72 * GSY, (float)(140 * (c % 3)) / GAL_SHEET_W, (float)(72 * (c / 3)) / GAL_SHEET_H,
 		     (float)(140 * (c % 3) + 140) / GAL_SHEET_W, (float)(72 * (c / 3) + 72) / GAL_SHEET_H, rgba(m, m, m, 1));
 	}
@@ -3673,7 +3709,7 @@ static void draw_gallery(float f)
 	gnum(86 - (float)g_nudge_l, 296, "LB", fc);
 	gnum(518 + (float)g_nudge_r, 296, "RB", fc);
 	if (!view) {
-		nine(gx0() + 80 * GSX, 360 * GSY, 480 * GSX, 72 * GSY, GSX, GSY, fc);
+		nine(gx0() + 80 * GSX, gy0() + 360 * GSY, 480 * GSX, 72 * GSY, GSX, GSY, fc);
 		/* test 101 (user: the button guide in English, "make it fit elegantly"): the PS2's two lines ("select with
 		 * the d-pad, L1 and R1, view with O, end with X") each centred in the box (80 .. 560) */
 		static const char *const help[2] = {"SELECT WITH THE D-PAD, LB AND RB,", "VIEW WITH A, EXIT WITH B."};
@@ -3684,7 +3720,7 @@ static void draw_gallery(float f)
 		if (g_overlay) {
 			/* the PS2's window; its button column (16-pixel icons at 248, L1 R1 at 240 / 256, the words at 288) to
 			 * the right for ＬＢ ＲＢ's 70 pixels: the buttons end at 296, the words from 304 */
-			nine(gx0() + 208 * GSX, 264 * GSY, 224 * GSX, 120 * GSY, GSX, GSY, WHITE);
+			nine(gx0() + 208 * GSX, gy0() + 264 * GSY, 224 * GSX, 120 * GSY, GSX, GSY, WHITE);
 			gspr(LS_G_KA, 280, 280, 1, WHITE);
 			gtext(304, 280, "ZOOM IN / OUT", WHITE); /* test 101: English (the PS2's words, 15 letters at most) */
 			gspr(LS_G_KB, 280, 304, 1, WHITE);
@@ -3868,20 +3904,22 @@ static void gal_step(unsigned press, unsigned rep)
 /* ---- test 121: STORY, the viewer --------------------------------------------------------------------------------------- */
 
 /* the slide's scale on the canvas: x1 at 16:9 (1280 wide), x0.75 at 4:3 (960 wide, letterboxed), x2 zoomed */
+/* test 178: TATE (tate, at draw and step time alike): the slide fills the 720-wide portrait canvas (x 720 / 1280),
+ * centred up and down; the viewport is then canvas_w tall in the slide's pixels */
 static float sl_k(void)
 {
-	return canvas_w / SL_W * (sl_zoom ? 2 : 1);
+	return (tate != TT_OFF ? 720.0f : canvas_w) / SL_W * (sl_zoom ? 2 : 1);
 }
 
 /* the viewport in the slide's pixels: 1280 x 720 (the whole width, unzoomed), half of each zoomed */
 static float sl_vw(void)
 {
-	return canvas_w / sl_k();
+	return (tate != TT_OFF ? 720.0f : canvas_w) / sl_k();
 }
 
 static float sl_vh(void)
 {
-	return SL_H * (canvas_w / SL_W) / sl_k();
+	return tate != TT_OFF ? canvas_w / sl_k() : SL_H * (canvas_w / SL_W) / sl_k();
 }
 
 /* the viewport kept on the slide (its chunks stacked: n x 720 high) */
@@ -4067,8 +4105,12 @@ static void story_step(unsigned press, unsigned rep)
  * decoded yet */
 static void sl_draw(float f)
 {
-	const float k = sl_k(), vw = sl_vw(), vh = sl_vh(), oy = (720 - 720 * (canvas_w / SL_W)) / 2;
+	const float k = sl_k(), vw = sl_vw(), vh = sl_vh();
 	const int n = sl_idx[sl_cur].chunks;
+	/* test 178: TATE = the whole slide (n chunks of SL_H, zoomed) centred on the portrait canvas's height, never
+	 * above the top; landscape unchanged */
+	const float full = (float)n * SL_H * k, room = rot ? dh() - full : 0;
+	const float oy = rot ? (room > 0 ? room / 2 : 0) : (720 - 720 * (canvas_w / SL_W)) / 2;
 	int c;
 
 	for (c = 0; c < n; c++) {
@@ -4078,7 +4120,7 @@ static void sl_draw(float f)
 		if (y1 <= y0 || t < 0)
 			continue;
 		use(&t_story[t], 1);
-		quad(0, oy + (y0 - sl_vy) * k, canvas_w, oy + (y1 - sl_vy) * k, sl_vx / SL_W, (y0 - top) / SL_H,
+		quad(0, oy + (y0 - sl_vy) * k, dw(), oy + (y1 - sl_vy) * k, sl_vx / SL_W, (y0 - top) / SL_H,
 		     (sl_vx + vw) / SL_W, (y1 - top) / SL_H, rgba(f, f, f, 1));
 	}
 }
@@ -4088,7 +4130,7 @@ static void sl_window(float f)
 {
 	/* test 129 (user: "in the lower left window of story add small instruction LB/RB turn page"): a third
 	 * line, the window 76 px high */
-	const float x = 12, y = 720 - 12 - 76;
+	const float x = 12, y = dh() - 12 - 76; /* test 178: the window at the foot of the portrait canvas in TATE */
 	const char *hint = "LB/RB TURN PAGE";
 	char t[24];
 	float w, w2;
@@ -4601,6 +4643,17 @@ static void intro_draw_quad(const XsdkTexture *tex, float W, float H, float src_
 	quad(0, 0, W, H, -qx / qw, -qy / qh, (W - qx) / qw, (H - qy) / qh, c);
 }
 
+/* test 178 (user: "make sure there's no black bars"): behind the 80% clip in 4:3 YOKO, the whole canvas takes the clip's
+ * corner texel (4.5 / size: pixel 4,4), so the space around it is the clip's own edge colour, white and then its fade
+ * to black, frame by frame. Same texture and colour multiplier as the clip; drawn first, the clip covers the middle */
+static void intro_draw_fill(const XsdkTexture *t, float W, float H, float vid_w, float vid_h, col_t c)
+{
+	const float u = 4.5f / vid_w, v = 4.5f / vid_h;
+
+	use(t, 1);
+	quad(0, 0, W, H, u, v, u, v, c);
+}
+
 /* test 158 FIX 2: landscape rule: cover the canvas, but keep the content (half extents hx, hy) inside 92% of it */
 static float intro_fit(float W, float H, float src_w, float src_h, uint32_t hx, uint32_t hy)
 {
@@ -4619,8 +4672,11 @@ static void intro_pic(int phase, float t, float m, float W, float H, float vs, f
 	intro_get_vid_dims(&vid_w, &vid_h);
 	if (phase == INTRO_PH_XFADE) {
 		/* crossfade = video * (1 - t) + logo * t: video at full alpha, then the logo at alpha t */
-		if (intro_frame >= 0)
+		if (intro_frame >= 0) {
+			if (!tate && !wide) /* test 178: no black bars around the shrunk clip (intro_draw_fill) */
+				intro_draw_fill(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, rgba(m, m, m, 1.0f));
 			intro_draw_quad(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, vs, rgba(m, m, m, 1.0f));
+		}
 		intro_draw_quad(&intro_logo_tex, W, H, 1280.0f, 832.0f, ls, rgba(m, m, m, t));
 	} else { /* INTRO_PH_HOLD: the logo at full alpha */
 		intro_draw_quad(&intro_logo_tex, W, H, 1280.0f, 832.0f, ls, rgba(m, m, m, 1.0f));
@@ -4641,12 +4697,19 @@ static void intro_draw(void)
 	/* track-specific video size; tate video is W / 720, landscape video uses the fit rule */
 	intro_get_vid_dims(&vid_w, &vid_h);
 	vs = tate ? W / 720.0f : intro_fit(W, H, (float)vid_w, (float)vid_h, intro_vid_hx, intro_vid_hy);
+	/* test 178 (user: "the Xbox Live logo intro in 4:3 yoko takes up the entire screen, reduce it by 20%, leave 360clusive
+	 * unaltered"): the XBOX LIVE clip (vs only; ls, the 360clusive logo, is not touched) 20% smaller in 4:3 YOKO */
+	if (!tate && !wide)
+		vs *= 0.8f;
 	/* test 158 TASK 3: logo content = 40% of the canvas width (wide), 60% (tate) */
 	ls = intro_logo_hx ? (tate ? 0.60f : 0.40f) * W / (2.0f * (float)intro_logo_hx) : W / 1280.0f;
 
 	if (state == ST_INTRO_VID) {
-		if (intro_frame >= 0)
+		if (intro_frame >= 0) {
+			if (!tate && !wide) /* test 178: no black bars around the shrunk clip (intro_draw_fill) */
+				intro_draw_fill(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, rgba(1, 1, 1, 1));
 			intro_draw_quad(&intro_tex[intro_tex_cur], W, H, (float)vid_w, (float)vid_h, vs, rgba(1, 1, 1, 1));
+		}
 	} else if (intro_phase == INTRO_PH_BLACK) {
 		/* fade to black of the frozen picture (the normal path freezes the HOLD) */
 		intro_pic(intro_frozen_phase, intro_frozen_t, 1.0f - intro_frac(INTRO_PH_BLACK), W, H, vs, ls);
@@ -4736,6 +4799,8 @@ static void book_step(unsigned press)
 	if (book_input(bp, bh, pad_sx, pad_sy)) {
 		book_close();
 		en_view = 0;
+		lsound_music_stop(); /* test 178: the book's music (Endress Train) ends with the book */
+		log_printf(C_WHITE, "BOOK: MUSIC OFF");
 		lsound_play(LSND_CANCEL);
 		log_printf(C_WHITE, "LAUNCHER: BOOK CLOSED");
 		sel = IT_BOOK;
@@ -4823,6 +4888,12 @@ static void step(unsigned press)
 				book_open();
 				if (book_is_open()) {
 					bk_first = 1;
+					/* test 178 (user: "have endress train play in book as well"): the gallery's music (MUSIC_FILE, source 0) */
+					if (music_ready > 0) {
+						lsound_music_choose(0);
+						lsound_music_play();
+					}
+					log_printf(C_WHITE, "BOOK: MUSIC %s", music_ready > 0 ? "ON" : "OFF");
 					go(ST_BOOK);
 				} else {
 					log_printf(C_YELLOW, "LAUNCHER: BOOK DID NOT OPEN (%s)", book_why());
@@ -4917,7 +4988,8 @@ static void draw_states(void);
 static void draw(void)
 {
 	/* backlog 2e: TATE for the title and MODE SELECT (and their NOW LOADING, EXIT), never the gallery */
-	rot = ps2 && state <= ST_FAIL ? tate : 0;
+	/* test 178 (user: "rotate gallery mode and story"): the GALLERY and STORY states turn with TATE too */
+	rot = (ps2 && state <= ST_FAIL) || (state >= ST_GAL_ENTER && state <= ST_STORY_OUT) ? tate : 0;
 	draw_states();
 	if (turn_t < FADE_IN / 2 && ps2 && state <= ST_FAIL) /* a turn: from black, as MODE SELECT comes in */
 		fade(1.0f - (float)turn_t / (FADE_IN / 2));
@@ -4957,10 +5029,11 @@ static void draw_states(void)
 		const float a = (float)state_t / GAL_FADE;
 		if (state_t == 0)
 			tick_c = 0;
-		rot = ps2 ? tate : 0; /* backlog 2e: MODE SELECT as it was, the gate's NOW LOADING upright as the gallery */
+		/* backlog 2e: MODE SELECT as it was. test 178: the gate turns with TATE like the gallery: rot stays tate for
+		 * draw_mode, fade (covers dw() x dh()) and ticker, so NOW LOADING does not flip into the fade-in */
+		rot = ps2 ? tate : 0;
 		draw_mode();
 		fade(a);
-		rot = 0;
 		ticker((state_t + 1) * 8 / 255.0f); /* test 93 */
 		break;
 	}
@@ -4973,11 +5046,12 @@ static void draw_states(void)
 		const float a = (float)state_t / GAL_FADE;
 		if (state_t == 0)
 			tick_c = 0;
+		/* test 178: with ps2 the gate turns with TATE like the gallery (rot = tate from draw()); without ps2 the
+		 * plain landscape gate as before */
 		if (ps2) {
-			rot = tate;
 			draw_mode();
-			rot = 0;
 		} else {
+			rot = 0;
 			draw_plain();
 		}
 		fade(a);
@@ -5020,10 +5094,15 @@ static void draw_states(void)
 			en_layout(pr, pn);
 			book_set_view_rect(1, pr[0], pr[1], pr[2], pr[3]);
 			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+			rot = tate; /* test 178 (user: "book tate translation on 4:3 doesn't rotate"): the English panel turns with
+			             * TATE, as the pages do (en_layout's rectangles are the portrait canvas's) */
 			en_draw(pn);
+			rot = 0;
 		} else {
 			book_draw((unsigned)canvas_w, 720, 1.0f, book_quad_cb);
+			rot = tate; /* test 178: the footer turns with TATE too */
 			book_footer(book_line());
+			rot = 0;
 		}
 		break;
 	default:

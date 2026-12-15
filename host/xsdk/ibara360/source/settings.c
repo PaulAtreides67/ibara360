@@ -29,7 +29,8 @@
 #define CTL_DEFAULTS_ARR {FN_B1, FN_B2, FN_B3, FN_B4, FN_OFF, FN_LOCK, FN_OFF, FN_AUTO}
 /* test 82 (user: "delete rapid shot and button 4 in the toggles, since they're unused"): ibara's X and Y off */
 #define CTL_DEFAULTS_IB {FN_B1, FN_B2, FN_OFF, FN_OFF, FN_OFF, FN_OFF, FN_OFF, FN_AUTO}
-struct settings cfg = {.card = 0, .picture = PIC_INTEGER, .save = 1, .record = 0, .framelog = 0,
+/* test 178: the picture mode is kept per display shape (.picture[shape]) */
+struct settings cfg = {.card = 0, .picture = {[0 ... PIC_SHAPES - 1] = PIC_INTEGER}, .save = 1, .record = 0, .framelog = 0,
                        .tate = TATE_OFF, .scanlines = 0, .scanline_strength = 50, .game = GAME_ASK,
                        .netlog = 0, .netlog_port = NETLOG_PORT, .aspect = ASPECT_AUTO, .special = 0,
                        .ctl = {[0 ... CTL_PADS - 1] = {[SET_IBARA] = CTL_DEFAULTS_IB, [SET_IBARABLK] = CTL_DEFAULTS,
@@ -168,11 +169,15 @@ static const char *const color_words[6] = {"standard", "flat", "monotone", "sepi
 static const char *const pic_keys[PIC_SHAPES] = {"picture_custom_16_9", "picture_custom_4_3", "picture_custom_tate_16_9",
                                                  "picture_custom_tate_4_3"};
 static const char *const pic_names[PIC_SHAPES] = {"16:9", "4:3", "TATE 16:9", "TATE 4:3"};
+/* test 178: the picture = integer / full / custom mode per display shape (cfg.picture[shape]) */
+static const char *const picmode_keys[PIC_SHAPES] = {"picture_16_9", "picture_4_3", "picture_tate_16_9", "picture_tate_4_3"};
+static const char *const picmode_words[3] = {"integer", "full", "custom"};
 
-/* test 88: the picture_custom_<shape> = size x y lines; test 89: + x size, y size */
+/* test 88: the picture_custom_<shape> = size x y lines; test 89: + x size, y size.
+ * test 178: then picture_<shape> = integer / full / custom, the mode each display shape keeps */
 static const char *pic_lines(void)
 {
-	static char t[PIC_SHAPES * 64];
+	static char t[PIC_SHAPES * 128];
 	unsigned n = 0;
 	int i;
 
@@ -180,6 +185,8 @@ static const char *pic_lines(void)
 	for (i = 0; i < PIC_SHAPES && n < sizeof(t); i++)
 		n += (unsigned)snprintf(t + n, sizeof(t) - n, "%s = %d %d %d %d %d\n", pic_keys[i], cfg.pic_size[i],
 		                        cfg.pic_x[i], cfg.pic_y[i], cfg.pic_sx[i], cfg.pic_sy[i]);
+	for (i = 0; i < PIC_SHAPES && n < sizeof(t); i++)
+		n += (unsigned)snprintf(t + n, sizeof(t) - n, "%s = %s\n", picmode_keys[i], picmode_words[cfg.picture[i] % 3]);
 	return t;
 }
 
@@ -356,9 +363,10 @@ static unsigned ini_text(char *b, unsigned size)
 		"# card: the debug card once the game runs (a button set to card, RB at first, shows or hides it)\n"
 		"card = %d\n"
 		"\n"
-		"# picture: integer = the largest whole-number scale (every pixel the same size),\n"
-		"#          full = the full screen height (test 69: not smoothed)\n"
-		"picture = %s\n"
+		"# picture_16_9, picture_4_3, picture_tate_16_9, picture_tate_4_3 (test 178; below the picture_custom_ lines):\n"
+		"#   integer = the largest whole-number scale (every pixel the same size), full = the full screen height\n"
+		"#   (test 69: not smoothed), custom = ADJUST PICTURE's size and place; each display shape keeps its own.\n"
+		"#   The old line 'picture = integer | full | custom' still sets all four.\n"
 		"\n"
 		"# tate: the TV turned on its side, the game filling the screen:\n"
 		"#       0 = off (the TV stands normally, the game upright between black bars)\n"
@@ -393,7 +401,6 @@ static unsigned ini_text(char *b, unsigned size)
 		"netlog = %d\n"
 		"netlog_port = %u\n",
 		cfg.game == GAME_ASK ? "ask" : romload_set_name(cfg.game), cfg.special, cfg.card,
-		cfg.picture == PIC_FULL ? "full" : cfg.picture == PIC_CUSTOM ? "custom" : "integer",
 		cfg.tate == TATE_LEFT ? "left" : cfg.tate == TATE_RIGHT ? "right" : "0",
 		cfg.aspect == ASPECT_AUTO ? "auto" : cfg.aspect == ASPECT_4_3 ? "4:3" : "16:9", cfg.scanlines,
 		cfg.scanline_strength, cfg.save, cfg.record, cfg.framelog, cfg.netlog, cfg.netlog_port);
@@ -498,18 +505,28 @@ static void ini_line(char *line, unsigned n)
 	*eq = 0;
 	k = trim(line);
 	v = trim(eq + 1);
-	if (!strcasecmp(k, "picture")) {
-		if (!strcasecmp(v, "integer"))
-			cfg.picture = PIC_INTEGER;
-		else if (!strcasecmp(v, "full"))
-			cfg.picture = PIC_FULL;
-		else if (!strcasecmp(v, "custom")) /* test 88 */
-			cfg.picture = PIC_CUSTOM;
-		else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: PICTURE = %.20s? (INTEGER, FULL OR CUSTOM)", n, v);
+	{ /* test 178: picture = x sets all four display shapes; picture_<shape> = x sets that shape (picmode_keys) */
+		int mode = -1, shape = -1;
+		for (i = 0; i < 3; i++)
+			if (!strcasecmp(v, picmode_words[i]))
+				mode = i;
+		if (!strcasecmp(k, "picture"))
+			shape = PIC_SHAPES; /* all of them */
+		for (i = 0; i < PIC_SHAPES && shape < 0; i++)
+			if (!strcasecmp(k, picmode_keys[i]))
+				shape = i;
+		if (shape >= 0) {
+			if (mode < 0) {
+				ini_bad++;
+				log_printf(C_YELLOW, "INI LINE %u: PICTURE = %.20s? (INTEGER, FULL OR CUSTOM)", n, v);
+			} else if (shape == PIC_SHAPES) {
+				for (i = 0; i < PIC_SHAPES; i++)
+					cfg.picture[i] = mode;
+			} else {
+				cfg.picture[shape] = mode;
+			}
+			return;
 		}
-		return;
 	}
 	for (i = 0; i < PIC_SHAPES; i++) /* test 88: picture_custom_<shape> = size x y; test 89: + x size, y size (test
 	                                  * 88's three numbers: 1000 1000) */
@@ -1318,7 +1335,8 @@ void settings_log(const char *head)
 	log_printf(C_GREEN, "%s GAME %s SPECIAL %d CARD %d PICTURE %s TATE %s SCANLINES %d STRENGTH %d SAVE %d RECORD %d"
 	           " FRAMELOG %d NETLOG %d PORT %u ASPECT %s AUTOFIRE %d P2 %d", head,
 	           cfg.game == GAME_ASK ? "ASK" : romload_set_name(cfg.game), cfg.special, cfg.card,
-	           cfg.picture == PIC_FULL ? "FULL" : cfg.picture == PIC_CUSTOM ? "CUSTOM" : "INTEGER", tate_name(), cfg.scanlines,
+	           cfg.picture[pic_shape()] == PIC_FULL ? "FULL" : cfg.picture[pic_shape()] == PIC_CUSTOM ? "CUSTOM" : "INTEGER", /* test 178: this shape's */
+	           tate_name(), cfg.scanlines,
 	           cfg.scanline_strength, cfg.save, cfg.record, cfg.framelog, cfg.netlog, cfg.netlog_port,
 	           cfg.aspect == ASPECT_AUTO ? "AUTO" : cfg.aspect == ASPECT_4_3 ? "4:3" : "16:9", cfg.autofire_hz[0],
 	           cfg.autofire_hz[1]);
@@ -1676,7 +1694,7 @@ void settings_rows(char t[SETTINGS_ROWS][100], uint32_t color[SETTINGS_ROWS])
 	if (cfg.scanlines)
 		snprintf(scan, sizeof(scan), "%d%%", cfg.scanline_strength);
 	snprintf(t[0], 100, "INI %s: CARD %d PIC %s TATE %c%c SCAN %s SAVE %d SPEC %d", ini_state, cfg.card,
-	         cfg.picture == PIC_FULL ? "FULL" : cfg.picture == PIC_CUSTOM ? "CUST" : "INT", "-LR"[cfg.tate],
+	         cfg.picture[pic_shape()] == PIC_FULL ? "FULL" : cfg.picture[pic_shape()] == PIC_CUSTOM ? "CUST" : "INT", "-LR"[cfg.tate], /* test 178: this shape's */
 	         cfg.flip ? 'U' : ' ', scan, cfg.save, cfg.special); /* test 124: U = upside down */
 	color[0] = ini_bad || strstr(ini_state, "DEFAULTS") ? C_YELLOW : C_GREEN;
 	if (!save_on) {
