@@ -37,5 +37,7 @@ void t240_restore(const char *why);
 
 /* the emulated frame count for the log lines; main.c sets it before each t240_tick */
 extern unsigned long t240_emu;
+/* test 190 C: called with 1 before and 0 after each switch t240_tick makes (main.c quiets the sound); NULL = none (launcher) */
+extern void (*t240_quiet_hook)(int begin);
 
 #endif

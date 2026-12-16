@@ -92,6 +92,8 @@ static int guide_held;
 static volatile int guide_press;
 static uint64_t guide_t0;
 static int guide_seen_open;
+/* test 190 C: main.c's quiet hook (sound), 1 before and 0 after each switch t240_tick makes; NULL in the launcher */
+void (*t240_quiet_hook)(int begin) = 0;
 /* test 187 B: our own XAM notification listener (every area, as system_ui.c's), XNOTIFY lines logged while 240p is on,
  * while the Guide holds it off, and diag_after ticks after it goes off (600), at most 120 lines a session */
 static HANDLE diag_listener;
@@ -634,7 +636,9 @@ void t240_tick(void)
 	sysf_prev = sysf;
 	xenon_prev = xenon;
 	if (rising) {
+		if (t240_quiet_hook) t240_quiet_hook(1); /* test 190 C */
 		t240_off_ex(ui ? "UI ACTIVE" : xr ? "XENON BUTTON" : "XAM FRAMES", 0);
+		if (t240_quiet_hook) t240_quiet_hook(0);
 		guide_held = 1;
 		guide_seen_open = 0;
 		guide_t0 = tb_read();
@@ -648,7 +652,9 @@ void t240_tick(void)
 
 		guide_press = 0;
 		if (t240_on_now) {
+			if (t240_quiet_hook) t240_quiet_hook(1); /* test 190 C */
 			t240_off_ex(show >= 0 ? "GUIDE COMBO" : "GUIDE BUTTON", 0); /* also clears guide_show_pad: read above */
+			if (t240_quiet_hook) t240_quiet_hook(0);
 			if (show >= 0) { /* test 189 A: XAM shows the Guide for the combo at 480i; 0 = OK, else pad 0xFF */
 				r = XamShowGuideUI((uint32_t)show);
 				xsdk_log_write("TRUE 240P: XamShowGuideUI(%d) = %08X (EMU %lu)", show, (unsigned)r, t240_emu);
@@ -665,26 +671,31 @@ void t240_tick(void)
 	}
 	/* test 186: the Xbox Guide does not show over true 240p: 480i while it is open, 240p again when it closes */
 	if (t240_on_now && g) {
+		if (t240_quiet_hook) t240_quiet_hook(1); /* test 190 C */
 		t240_off_ex("GUIDE OPEN", 0);
+		if (t240_quiet_hook) t240_quiet_hook(0);
 		guide_held = 1;
 		guide_seen_open = 1;
 		guide_t0 = tb_read();
 		return;
 	}
 	if (guide_held) {
-		if (g) {
-			if (!guide_seen_open) {
-				guide_seen_open = 1;
-				xsdk_log_write("TRUE 240P: THE GUIDE OPENED %u MS AFTER 480I (EMU %lu)",
-				               tb_us(guide_t0, tb_read()) / 1000u, t240_emu);
-			}
-			return;
+		/* test 190 B: the Guide counts as seen on XamIsUIActive (ui) or XN_SYS_UI (g) only: not the XAM frame count
+		 * (XAM can draw before the notify sets g) and not XENON (it stays 1 after the Guide closes) */
+		if (!guide_seen_open && (g || ui)) {
+			guide_seen_open = 1;
+			xsdk_log_write("TRUE 240P: THE GUIDE OPENED %u MS AFTER 480I (EMU %lu)",
+			               tb_us(guide_t0, tb_read()) / 1000u, t240_emu);
 		}
+		if (g || ui)
+			return;
 		/* test 187: wait up to 3 s for XAM's Guide to open after the drop, then go back to 240p anyway */
 		if (!guide_seen_open && tb_us(guide_t0, tb_read()) < 3000000u)
 			return;
 		guide_held = 0;
+		if (t240_quiet_hook) t240_quiet_hook(1); /* test 190 C */
 		t240_on();
+		if (t240_quiet_hook) t240_quiet_hook(0);
 		xsdk_log_write(guide_seen_open ? "TRUE 240P: BACK ON, THE GUIDE CLOSED (EMU %lu)"
 		                               : "TRUE 240P: BACK ON, NO GUIDE CAME IN 3 S (EMU %lu)", t240_emu);
 		return;
