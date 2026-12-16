@@ -2317,7 +2317,7 @@ static const char *const opt_helps[OPT_N] = { /* a line's 35 characters at most 
 	"TOTALS OF ALL YOUR RUNS", /* test 143: BATTLE HISTORY help shortened */
 	"INSANITY DVD BOOK", /* test 138 E */
 	"CLEAR THIS GAME'S\nBATTLE HISTORY", /* test 145 */
-	"REAL 240P ON A CRT (480I)\nA: 10 S TO KEEP IT\nTO OPEN THE GUIDE AT 240P,\nHOLD L3+R3", /* test 182: the confirm box keeps it or B turns it off; test 190: the Guide's limit at 240p and the L3+R3 way */
+	"REAL 240P ON A CRT (480I)\nTO OPEN THE XBOX GUIDE\nAT 240P, HOLD L3+R3", /* test 182: the confirm box keeps it or B turns it off; test 190: the Guide's limit at 240p and the L3+R3 way */
 };
 /* test 67: [0] the options, [1] the debug menu; ending at OPT_N; test 68: SOUND after CONTROLS. Test 69 (user: "gadgets
  * on/off option is obsolete since the M3 gadgets options have an all/off toggle", "back in a run option is obsolete"):
