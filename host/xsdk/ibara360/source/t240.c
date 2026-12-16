@@ -110,6 +110,11 @@ static int probe_lines;
  * test 189 A: the pad whose L3 + R3 asked for the Guide (-1 = the GUIDE button or none), read with guide_press */
 static uint32_t xenon_prev;
 static int guide_show_pad = -1;
+/* test 191: tb_read() at the last tick XAM drew a frame (or a Guide drop); guide_by_frames = 1 when the drop came from XAM's
+ * frames alone (no XAM UI, no Xenon button): the Guide's 3 s wait does not apply; quiet_logged = the WAITING line is logged */
+static uint64_t sysf_t;
+static int guide_by_frames;
+static int quiet_logged;
 
 static int g_sharp_applied;
 static uint32_t g_sharp_6584, g_sharp_6594;
@@ -622,6 +627,8 @@ void t240_tick(void)
 	xenon = XamIsSysUiInvokedByXenonButton(); /* test 189 B: the diagnostic, and a rise drops 240p like the others */
 	xsdk_present_stats(&ps);
 	sysf = ps.system_frames;
+	if (sysf != sysf_prev)
+		sysf_t = tb_read(); /* test 191: the last tick XAM drew a frame (before sysf_prev is overwritten below) */
 	if (t240_on_now || guide_held || diag_after > 0) {
 		if ((ui != ui_prev || sysf != sysf_prev || xenon != xenon_prev) && probe_lines < 80) {
 			probe_lines++;
@@ -640,7 +647,10 @@ void t240_tick(void)
 		t240_off_ex(ui ? "UI ACTIVE" : xr ? "XENON BUTTON" : "XAM FRAMES", 0);
 		if (t240_quiet_hook) t240_quiet_hook(0);
 		guide_held = 1;
+		guide_by_frames = !ui && !xr; /* test 191: the reason is XAM FRAMES */
 		guide_seen_open = 0;
+		quiet_logged = 0;
+		sysf_t = tb_read();
 		guide_t0 = tb_read();
 		return;
 	}
@@ -664,7 +674,10 @@ void t240_tick(void)
 				}
 			}
 			guide_held = 1;
+			guide_by_frames = 0; /* test 191 */
 			guide_seen_open = 0;
+			quiet_logged = 0;
+			sysf_t = tb_read();
 			guide_t0 = tb_read();
 			return;
 		}
@@ -675,7 +688,10 @@ void t240_tick(void)
 		t240_off_ex("GUIDE OPEN", 0);
 		if (t240_quiet_hook) t240_quiet_hook(0);
 		guide_held = 1;
+		guide_by_frames = 0; /* test 191 */
 		guide_seen_open = 1;
+		quiet_logged = 0;
+		sysf_t = tb_read();
 		guide_t0 = tb_read();
 		return;
 	}
@@ -689,15 +705,26 @@ void t240_tick(void)
 		}
 		if (g || ui)
 			return;
-		/* test 187: wait up to 3 s for XAM's Guide to open after the drop, then go back to 240p anyway */
-		if (!guide_seen_open && tb_us(guide_t0, tb_read()) < 3000000u)
+		/* test 191: XAM's closing fade draws its last frames after the Guide's notify: hold 480i until XAM has drawn none
+		 * for 250 ms, so 240p is back right after the Guide closes */
+		if (tb_us(sysf_t, tb_read()) < 250000u) {
+			if (!quiet_logged && guide_seen_open) {
+				quiet_logged = 1;
+				xsdk_log_write("TRUE 240P: THE GUIDE CLOSED, WAITING FOR XAM'S LAST FRAMES (EMU %lu)", t240_emu);
+			}
+			return;
+		}
+		/* test 187: wait up to 3 s for XAM's Guide to open after the drop, then go back to 240p anyway (test 191: not for a
+		 * drop that came from XAM's frames alone) */
+		if (!guide_by_frames && !guide_seen_open && tb_us(guide_t0, tb_read()) < 3000000u)
 			return;
 		guide_held = 0;
 		if (t240_quiet_hook) t240_quiet_hook(1); /* test 190 C */
 		t240_on();
 		if (t240_quiet_hook) t240_quiet_hook(0);
 		xsdk_log_write(guide_seen_open ? "TRUE 240P: BACK ON, THE GUIDE CLOSED (EMU %lu)"
-		                               : "TRUE 240P: BACK ON, NO GUIDE CAME IN 3 S (EMU %lu)", t240_emu);
+		               : guide_by_frames ? "TRUE 240P: BACK ON, XAM STOPPED DRAWING (EMU %lu)"
+		                                 : "TRUE 240P: BACK ON, NO GUIDE CAME IN 3 S (EMU %lu)", t240_emu);
 		return;
 	}
 
