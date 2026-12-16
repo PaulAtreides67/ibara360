@@ -27,6 +27,8 @@ int t240_is_on(void);
 void t240_tick(void);
 /* test 187: the pad reader saw GUIDE pressed (any thread; t240_tick acts on it) */
 void t240_guide_button(void);
+/* test 189: L3 + R3 held 0.5 s on pad p (the pad readers, any thread): at true 240p, 480i and XamShowGuideUI(p) */
+void t240_guide_combo(int pad);
 /* test 188: the ini's t240_kpatch (main.c calls it before t240_boot; the launcher keeps the default): which kernel words
  * TRUE 240P patches. 2 = all 7 (default), 1 = the mode table only (the first 4 words), 0 = none (diagnostic) */
 void t240_set_kpatch(int mode);

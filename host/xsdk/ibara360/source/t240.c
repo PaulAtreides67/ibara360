@@ -18,6 +18,9 @@
 
 extern uint64_t tb_read(void);                   /* main.c, ltime.c (the launcher) */
 extern unsigned tb_us(uint64_t a, uint64_t b);   /* main.c, ltime.c (the launcher) */
+/* test 189: imports/XamShowGuideUI.S (xam.xex 0x304), imports/XamIsSysUiInvokedByXenonButton.S (0x2EA) */
+uint32_t XamShowGuideUI(uint32_t user_index);
+uint32_t XamIsSysUiInvokedByXenonButton(void);
 
 unsigned long t240_emu;
 
@@ -101,6 +104,10 @@ static unsigned tick_n, resyncs;
 static uint32_t ui_prev;
 static uint32_t sysf_prev;
 static int probe_lines;
+/* test 189 B: XamIsSysUiInvokedByXenonButton at the last tick (a rise while 240p is on drops it to 480i, as the others);
+ * test 189 A: the pad whose L3 + R3 asked for the Guide (-1 = the GUIDE button or none), read with guide_press */
+static uint32_t xenon_prev;
+static int guide_show_pad = -1;
 
 static int g_sharp_applied;
 static uint32_t g_sharp_6584, g_sharp_6594;
@@ -530,6 +537,7 @@ static void t240_off_ex(const char *why, int quiet)
 	/* test 186: any restore cancels a pending return to 240p after the Guide */
 	guide_held = 0;
 	guide_press = 0; /* test 187 */
+	guide_show_pad = -1; /* test 189: a combo that is not taken at this off is dropped too */
 	if (!t240_on_now)
 		return;
 	if (!quiet)
@@ -560,6 +568,16 @@ void t240_guide_button(void)
 	guide_press = 1;
 }
 
+/* test 189: L3 + R3 held 0.5 s on pad p (the pad readers): at true 240p the same drop as the GUIDE button, then
+ * XamShowGuideUI(p) in t240_tick (XAM shows nothing for the button over 240p) */
+void t240_guide_combo(int pad)
+{
+	if (t240_on_now) {
+		guide_show_pad = pad;
+		guide_press = 1;
+	}
+}
+
 /* test 188: the ini's t240_kpatch (main.c, before t240_boot); out of range values are clamped to 0..2 */
 void t240_set_kpatch(int mode)
 {
@@ -575,6 +593,8 @@ void t240_tick(void)
 	char tag[24];
 	const int g = xsdk_system_ui_open();
 	uint32_t ui, sysf; /* test 188 */
+	uint32_t xenon;    /* test 189 B */
+	int xr;            /* test 189 B: the Xenon button's rise this tick */
 	XsdkPresentStats ps;
 	int rising;
 
@@ -597,21 +617,24 @@ void t240_tick(void)
 	/* test 188: at true 240p the Guide (or any XAM dialog) shows as XamIsUIActive or as frames XAM draws: a rise of
 	 * either drops 240p to 480i like the GUIDE BUTTON below (its 3 s timeout back to 240p is the same) */
 	ui = XamIsUIActive();
+	xenon = XamIsSysUiInvokedByXenonButton(); /* test 189 B: the diagnostic, and a rise drops 240p like the others */
 	xsdk_present_stats(&ps);
 	sysf = ps.system_frames;
 	if (t240_on_now || guide_held || diag_after > 0) {
-		if ((ui != ui_prev || sysf != sysf_prev) && probe_lines < 80) {
+		if ((ui != ui_prev || sysf != sysf_prev || xenon != xenon_prev) && probe_lines < 80) {
 			probe_lines++;
-			xsdk_log_write("TRUE 240P: UI ACTIVE %u, XAM FRAMES %u (+%u) (%s, EMU %lu)", (unsigned)ui, (unsigned)sysf,
-			               (unsigned)(sysf - sysf_prev), t240_on_now ? "240P" : (guide_held ? "HELD 480I" : "480I"),
-			               t240_emu);
+			xsdk_log_write("TRUE 240P: UI ACTIVE %u, XENON %u, XAM FRAMES %u (+%u) (%s, EMU %lu)", (unsigned)ui,
+			               (unsigned)xenon, (unsigned)sysf, (unsigned)(sysf - sysf_prev),
+			               t240_on_now ? "240P" : (guide_held ? "HELD 480I" : "480I"), t240_emu);
 		}
 	}
-	rising = t240_on_now && ((ui && !ui_prev) || sysf != sysf_prev);
+	xr = t240_on_now && xenon && !xenon_prev;
+	rising = t240_on_now && ((ui && !ui_prev) || sysf != sysf_prev || xr);
 	ui_prev = ui;
 	sysf_prev = sysf;
+	xenon_prev = xenon;
 	if (rising) {
-		t240_off_ex(ui ? "UI ACTIVE" : "XAM FRAMES", 0);
+		t240_off_ex(ui ? "UI ACTIVE" : xr ? "XENON BUTTON" : "XAM FRAMES", 0);
 		guide_held = 1;
 		guide_seen_open = 0;
 		guide_t0 = tb_read();
@@ -620,9 +643,20 @@ void t240_tick(void)
 
 	/* test 187: the Guide's button drops 240p to 480i (XAM holds its Guide until 480i, so the button is ours to see) */
 	if (guide_press) {
+		const int show = guide_show_pad; /* test 189: the L3 + R3 combo's pad, -1 for the GUIDE button */
+		uint32_t r;
+
 		guide_press = 0;
 		if (t240_on_now) {
-			t240_off_ex("GUIDE BUTTON", 0);
+			t240_off_ex(show >= 0 ? "GUIDE COMBO" : "GUIDE BUTTON", 0); /* also clears guide_show_pad: read above */
+			if (show >= 0) { /* test 189 A: XAM shows the Guide for the combo at 480i; 0 = OK, else pad 0xFF */
+				r = XamShowGuideUI((uint32_t)show);
+				xsdk_log_write("TRUE 240P: XamShowGuideUI(%d) = %08X (EMU %lu)", show, (unsigned)r, t240_emu);
+				if (r != 0) {
+					r = XamShowGuideUI(0xFF);
+					xsdk_log_write("TRUE 240P: XamShowGuideUI(%d) = %08X (EMU %lu)", 0xFF, (unsigned)r, t240_emu);
+				}
+			}
 			guide_held = 1;
 			guide_seen_open = 0;
 			guide_t0 = tb_read();
