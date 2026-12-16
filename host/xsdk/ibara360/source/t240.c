@@ -12,6 +12,7 @@
 #include "xsdk/kernel.h"
 #include "xsdk/log.h"
 #include "xsdk/xam.h"
+#include "xsdk/present.h" /* test 188: xsdk_present_stats (system_frames: the frames XAM draws) */
 
 #include "t240.h"
 
@@ -70,6 +71,14 @@ static const KPATCH g_patches_480i[7] = {
 	{0x800582C8u, 0x2651B20Du}, {0x800582CCu, 0x67672323u}, {0x8005968Cu, 0x8381406Au}, {0x80059694u, 0x10C420FFu},
 	{0x800D04C0u, 0x392A0001u}, {0x800CF540u, 0x81610050u}, {0x800CF544u, 0x556B4B6Cu},
 };
+/* test 188: the ini's t240_kpatch (t240_set_kpatch): 2 = all 7 kernel words (default), 1 = the mode table only (the first
+ * 4 words), 0 = none. kpatch_words() is the count the enable and disable paths patch */
+static int g_kpatch = 2;
+
+static int kpatch_words(void)
+{
+	return g_kpatch == 2 ? 7 : (g_kpatch == 1 ? 4 : 0);
+}
 
 static int t240_st = T240_KERNEL; /* until t240_probe: never on */
 static int t240_on_now;
@@ -87,6 +96,11 @@ static int diag_after;
 static int diag_lines;
 static char t240_text[320];
 static unsigned tick_n, resyncs;
+/* test 188: XamIsUIActive and XAM's drawn frames (xsdk_present_stats system_frames) at the last tick; while 240p is on a
+ * rise of either drops it to 480i like the GUIDE BUTTON. probe_lines: the TRUE 240P: UI ACTIVE lines, 80 a session */
+static uint32_t ui_prev;
+static uint32_t sysf_prev;
+static int probe_lines;
 
 static int g_sharp_applied;
 static uint32_t g_sharp_6584, g_sharp_6594;
@@ -325,7 +339,7 @@ static void enable_240p(void)
 {
 	if (!is_240p_active())
 		save_480i_mmio_snapshot();
-	apply_patches(g_patches_240p, 7);
+	apply_patches(g_patches_240p, kpatch_words());
 	hana_write_4(0x2601820Cu, 0x23232323u, 0x83814068u, 0x10B420FEu);
 	g_sharp_applied = 0;
 	sync_240p_mmio();
@@ -336,7 +350,7 @@ static void disable_240p(void)
 	uint32_t even_cnt, even_v_init, odd_v_init, r6584, r6594, v_taps, cur_surf, orig7938;
 	int snap_matches;
 
-	apply_patches(g_patches_480i, 7);
+	apply_patches(g_patches_480i, kpatch_words());
 	hana_write_4(0x2651B20Du, 0x67672323u, 0x8381406Au, 0x10C420FFu);
 
 	r6584 = mmio_read(0x6584);
@@ -497,6 +511,16 @@ void t240_on(void)
 	tick_n = 0;
 	resyncs = 0;
 	xsdk_log_write("TRUE 240P: ON (EMU %lu) IN %u US", t240_emu, tb_us(t0, tb_read()));
+	xsdk_log_write("TRUE 240P: KERNEL WORDS %d OF 7 (INI t240_kpatch %d)", kpatch_words(), g_kpatch);
+	/* test 188: the Guide signs' baseline for this ON (a count that grew while 240p was off is not a rise) */
+	{
+		XsdkPresentStats ps;
+
+		xsdk_present_stats(&ps);
+		ui_prev = XamIsUIActive();
+		sysf_prev = ps.system_frames;
+		xsdk_log_write("TRUE 240P: UI ACTIVE %u, XAM FRAMES %u AT ON", (unsigned)ui_prev, (unsigned)sysf_prev);
+	}
 	t240_dump("AFTER ON");
 }
 
@@ -536,10 +560,23 @@ void t240_guide_button(void)
 	guide_press = 1;
 }
 
+/* test 188: the ini's t240_kpatch (main.c, before t240_boot); out of range values are clamped to 0..2 */
+void t240_set_kpatch(int mode)
+{
+	if (mode < 0)
+		mode = 0;
+	else if (mode > 2)
+		mode = 2;
+	g_kpatch = mode;
+}
+
 void t240_tick(void)
 {
 	char tag[24];
 	const int g = xsdk_system_ui_open();
+	uint32_t ui, sysf; /* test 188 */
+	XsdkPresentStats ps;
+	int rising;
 
 	/* test 187 B: drain our listener every call (XNOTIFY lines only while 240p is on, held or just off) */
 	if (diag_listener) {
@@ -556,6 +593,30 @@ void t240_tick(void)
 	}
 	if (diag_after > 0)
 		diag_after--;
+
+	/* test 188: at true 240p the Guide (or any XAM dialog) shows as XamIsUIActive or as frames XAM draws: a rise of
+	 * either drops 240p to 480i like the GUIDE BUTTON below (its 3 s timeout back to 240p is the same) */
+	ui = XamIsUIActive();
+	xsdk_present_stats(&ps);
+	sysf = ps.system_frames;
+	if (t240_on_now || guide_held || diag_after > 0) {
+		if ((ui != ui_prev || sysf != sysf_prev) && probe_lines < 80) {
+			probe_lines++;
+			xsdk_log_write("TRUE 240P: UI ACTIVE %u, XAM FRAMES %u (+%u) (%s, EMU %lu)", (unsigned)ui, (unsigned)sysf,
+			               (unsigned)(sysf - sysf_prev), t240_on_now ? "240P" : (guide_held ? "HELD 480I" : "480I"),
+			               t240_emu);
+		}
+	}
+	rising = t240_on_now && ((ui && !ui_prev) || sysf != sysf_prev);
+	ui_prev = ui;
+	sysf_prev = sysf;
+	if (rising) {
+		t240_off_ex(ui ? "UI ACTIVE" : "XAM FRAMES", 0);
+		guide_held = 1;
+		guide_seen_open = 0;
+		guide_t0 = tb_read();
+		return;
+	}
 
 	/* test 187: the Guide's button drops 240p to 480i (XAM holds its Guide until 480i, so the button is ours to see) */
 	if (guide_press) {

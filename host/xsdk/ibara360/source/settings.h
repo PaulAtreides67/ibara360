@@ -165,6 +165,7 @@ struct settings {
 	int flip;              /* test 124: ROTATION UPSIDE DOWN, the whole 16:9 screen turned half round */
 	int true240p;          /* test 183: TRUE 240P kept in the ini: 1 = the user kept it (confirm box A); 0 = off by the
 	                        * user (row, B, the box's timeout or the page left). Automatic restores do not change it */
+	int t240_kpatch;       /* test 188: TRUE 240P kernel words: 2 all 7, 1 mode table only, 0 none (diagnostic) */
 	int deadzone[2];       /* test 125: STICK DEADZONE per player, percent 0..95 (P1 = pad 0, P2 = pads 1-3), default 50 */
 	int fps_counter;       /* test 125: FPS COUNTER on the OTHER SETTINGS */
 	int continues;         /* test 132: CONTINUES on OTHER SETTINGS (1 = DIP switch's CONTINUE PLAY, 0 = no continue) */
