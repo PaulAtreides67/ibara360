@@ -208,7 +208,6 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 ## Known issues
 
 - The STORY website is missing some pages, and some are in the wrong order.
-- Skipping the GAME OVER screen and restarting TRAINING very quickly plays a moment of the name entry music.
 
 ## Building (for developers)
 
