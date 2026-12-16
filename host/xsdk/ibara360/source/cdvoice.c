@@ -68,7 +68,9 @@ static struct cdv_alt m_alt_take[CDV_ALT_N];
 struct voice {
 	uint8_t on, is_test, ch;
 	uint8_t cat, att;              /* latched at key-on (chip_sample: (ga&&att==1 ? ga : g)[cat]) */
-	uint8_t phrase;                /* keyed phrase p: ymz_phrase_k[p] read live (hush follows ymz_hush_keyed) */
+	uint8_t phrase;                /* keyed phrase p: ymz_phrase_k[p] latched at key-on (see gk), not read live */
+	uint16_t gk;                   /* factor taken at key-on; 0 once ymz_phrase_k[phrase] reads 0 (as the chip's c->gk with
+	                                * ymz_hush_keyed), never back up for this key-on (test 195) */
 	uint8_t vol2, pan;             /* current (followed live) */
 	uint8_t src16;                 /* 1 = 16 kHz arcade take (1:3 polyphase), 0 = 44.1 kHz CD clip (sinc) */
 	uint8_t g_init;                /* 0 until the first mixed output sample snaps v->g to the gain (no attack ramp) */
@@ -171,8 +173,8 @@ void cdvoice_slot_hook(int load, int slot, uint64_t time)
  *   final_stage: if (mute) return 0; mixr *= vlma; mixr >>= 7 - bsl;
  * CD clips are level-matched to ymz_decode_phrase raw samples (= smpl), so:
  *   gain = (vol2/128) * (pan/128) * (cat_gain/32768) * (gk/256) * (vlma / 2^(7-bsl)), 0 when muted.
- * cat/att latched at key-on (spec); gk = ymz_phrase_k[keyed phrase p] read live so ymz_hush_keyed/attract hush
- * (factor 0) silences host voices like the chip. board voices take the chip's ramped gain (test 164: faded out while
+ * cat/att latched at key-on (spec); gk = ymz_phrase_k[keyed phrase p] latched at key-on, 0 for good once hushed
+ * (test 195), so ymz_hush_keyed/attract hush (factor 0) silences host voices like the chip. board voices take the chip's ramped gain (test 164: faded out while
  * the sound test chip plays, like the chip's own voices); the is_test branch stays on ymz_gain_test. */
 static float voice_gain(struct voice *v)
 {
@@ -189,7 +191,9 @@ static float voice_gain(struct voice *v)
 		cg = ymz_gain_test[v->cat < YMZ_CATS ? v->cat : 0];
 	else
 		cg = ymz_board_gain(v->att == 1, v->cat < YMZ_CATS ? v->cat : 0);
-	gk = ymz_phrase_k[v->phrase]; /* keyed phrase p, live */
+	if (!ymz_phrase_k[v->phrase])
+		v->gk = 0; /* test 195: a hush sticks for this key-on (the chip: ymz_hush_keyed) */
+	gk = v->gk;
 	return (float)vol2 * (1.0f / 128.0f) * (float)pan * (1.0f / 128.0f) *
 	       (float)cg * (1.0f / 32768.0f) * (float)gk * (1.0f / 256.0f) *
 	       (float)vlma / (float)(1 << (7 - (bsl & 7)));
@@ -234,7 +238,8 @@ static void start_voice(int is_test, int ch, int phrase, int q, int variant, con
 	v->ch = (uint8_t)ch;
 	v->cat = ymz_phrase_cat[phrase & 0xFF]; /* chip sets c->cat at block start, after this hook: latch the new phrase's */
 	v->att = att;                            /* chip sets c->att in the key-on branch before the hook: already the new one */
-	v->phrase = (uint8_t)phrase; /* keyed phrase p, for live ymz_phrase_k[p] */
+	v->phrase = (uint8_t)phrase; /* keyed phrase p, for ymz_phrase_k[p] at key-on (gk) */
+	v->gk = ymz_phrase_k[phrase & 0xFF];
 	v->vol2 = vol2;
 	v->pan = pan;
 	v->src16 = (uint8_t)src16;

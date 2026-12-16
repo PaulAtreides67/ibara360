@@ -10,7 +10,7 @@
  * voice_hush, applied to the new phrase's gk at block start - output only, never chip state/status) and starts a host
  * voice on a slot tied to (chip, channel) at the key-on's chip time + 16 chip samples (sndout.c: output lags the chip by
  * 16 input samples). The host voice's gain mirrors ymz770.c chip_sample+final_stage: (vol2/128)*(pan/128)*
- * (cat_gain/32768)*(gk/256)*(vlma/2^(7-bsl)), mute -> 0; gk = ymz_phrase_k[keyed p] read live so attract hush applies;
+ * (cat_gain/32768)*(gk/256)*(vlma/2^(7-bsl)), mute -> 0; gk = ymz_phrase_k[keyed p] latched at key-on, 0 for good once hushed (test 195) so attract hush applies;
  * cat/att latched at key-on (ymz_gain_main/ymz_gain_att board, ymz_gain_test test). Stops at clip end, key-off
  * (ymz_keyoff_hook, not IKUZE key-off), new key-on/stop of same channel, sound_cut, state load, game change; no save
  * state. Mix: sound.c sound thread after sndout take, like ps2music_mix (44.1 kHz CD through ps2music 32-tap sinc
