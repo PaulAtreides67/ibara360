@@ -137,6 +137,7 @@ extern u8 ymz_phrase_force_main[256];
 extern volatile u32 ymz_phrase_starts[256]; /* test 97 */
 int ymz_phrase_active(int phrase);           /* host: wait for an attract voice before starting a run */
 void ymz_hush_keyed(void);                    /* test 101: playing phrases whose factor is 0 hushed at once */
+int ymz_phrase_hushed(int phrase);            /* test 196: a channel plays the phrase hushed (factor not 0) */
 extern volatile s32 ymz_gain_main[YMZ_CATS], ymz_gain_test[YMZ_CATS];
 extern volatile s32 ymz_gain_att[YMZ_CATS]; /* test 100: phrases keyed while ymz_attract */
 extern volatile int ymz_attract;

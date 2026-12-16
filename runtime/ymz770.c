@@ -937,6 +937,19 @@ void ymz_hush_keyed(void)
 	}
 }
 
+/* test 196: 1 if a channel plays `phrase` hushed (gk 0) while its factor is not 0 (a hush, not the volume) */
+int ymz_phrase_hushed(int phrase)
+{
+	if (!ymz_phrase_k[phrase & 0xFF])
+		return 0;
+	for (int k = 0; k < YMZ_CHANNELS; k++) {
+		const ymz_channel *c = &zm.ch[k];
+		if (c->is_playing && (c->phrase & 0xFF) == (phrase & 0xFF) && !c->gk)
+			return 1;
+	}
+	return 0;
+}
+
 /* test 160: CD VOICES. Hush one channel's output for its current key-on (output only: chip state and the sink's
  * sample are untouched). Only voice_hush[][] is set; chip_sample applies it to the new phrase's gk at block start.
  * Do not clear gk here: at the key-on hook the channel may still be playing the previous phrase's remaining output. */
