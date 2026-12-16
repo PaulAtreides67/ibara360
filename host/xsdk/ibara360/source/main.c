@@ -571,7 +571,7 @@ static volatile int menu_on, menu_sel;         /* the pad menu is up; the highli
  * GAMMA, CONTRAST, SATURATION per style (cfg.col_*, settings.c's color_adjust_<style> lines), RESET; BRIGHTNESS left
  * GENERAL SCREEN, the picture's brightness blend pass gone (BRIGHTNESS, CONTRAST, SATURATION in the colour matrix, GAMMA
  * = the look shaders' pow, a.x); the menus keep their colours */
-#define XEX_TEST "193"  /* test 193: no attract snap while a load is due (training GAME OVER skip brought the initials song back); test 192: the 1.09 release; test 191: THE L3+R3 GUIDE: TRUE 240P BACK ~0.3 S AFTER IT CLOSES; test 190: THE L3+R3 GUIDE AT TRUE 240P BACK ON AT ONCE ON CLOSE (t240_tick in guide_hold_loop), SOUND QUIET FOR THE GUIDE'S 240P SWITCHES, TRUE 240P HELP NAMES L3+R3 FOR THE GUIDE; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P (XamShowGuideUI), XENON BUTTON DIAG, EMULATION + SOUND HELD WHILE THE GUIDE IS OPEN OUTSIDE A RUN; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES TRIGGER, INI t240_kpatch); test 187: GUIDE BUTTON DROPS TRUE 240P TO 480I (the pad's GUIDE bit, t240.c guide_press); test 186: SIZE scales the rotated 240p height too, 480i while the Guide is open; test 185: tate X SIZE at true 240p again, in whole lines; test 184: tate X POSITION in whole lines and X SIZE locked (1:1) at true 240p; test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
+#define XEX_TEST "194"  /* test 194: TRAINING mutes IBARA and KAKATTE at a run's start and end; test 193: no attract snap while a load is due (training GAME OVER skip brought the initials song back); test 192: the 1.09 release; test 191: THE L3+R3 GUIDE: TRUE 240P BACK ~0.3 S AFTER IT CLOSES; test 190: THE L3+R3 GUIDE AT TRUE 240P BACK ON AT ONCE ON CLOSE (t240_tick in guide_hold_loop), SOUND QUIET FOR THE GUIDE'S 240P SWITCHES, TRUE 240P HELP NAMES L3+R3 FOR THE GUIDE; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P (XamShowGuideUI), XENON BUTTON DIAG, EMULATION + SOUND HELD WHILE THE GUIDE IS OPEN OUTSIDE A RUN; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES TRIGGER, INI t240_kpatch); test 187: GUIDE BUTTON DROPS TRUE 240P TO 480I (the pad's GUIDE bit, t240.c guide_press); test 186: SIZE scales the rotated 240p height too, 480i while the Guide is open; test 185: tate X SIZE at true 240p again, in whole lines; test 184: tate X POSITION in whole lines and X SIZE locked (1:1) at true 240p; test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
  * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
  * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
 #define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
@@ -4040,7 +4040,9 @@ static void snd_step(int k, int d, int a)
  * the voices' factors are 0, so the next IBARA and the next KAKATTE (or its old take) the chip starts are silent (a
  * channel takes the factor when the phrase starts: ymz_phrase_starts tells it has, and the factor goes back for the
  * later ones); a run starting first ends the hush. snd_hush: vblanks muted after any load back to the attract (the
- * chip writes of the run not yet played when the queue was cut) */
+ * chip writes of the run not yet played when the queue was cut)
+ * test 194: HOLD: every IBARA / KAKATTE muted while a training run is armed or on (its start through the title, its GAME
+ * OVER), then until the attract load (VH_GRACE vblanks at most) */
 static const int vh_phrase[] = {SND_VOICE0 + 65 /* IBARA */, SND_VOICE0 + 5 /* KAKATTE */,
                                 SND_VOICE0 + 34 /* KAKATTE (OLD) */};
 static const int vh_group[] = {0, 1, 1}; /* the old take is the same line */
@@ -4053,6 +4055,9 @@ static int snd_hush;
 static unsigned vh_left; /* vblanks the hush may still last (an attract slot taken with a muted IBARA playing has no
                           * start of it to wait for) */
 #define VH_MAX 900
+static int vh_hold;      /* test 194: 1 = the training hold is on (a training run armed or on) */
+static unsigned vh_grace; /* test 194: vblanks left after the hold ends, waiting for the attract load */
+#define VH_GRACE 30
 
 static void vh_end(int g, const char *why)
 {
@@ -4072,6 +4077,8 @@ static void vh_start(void)
 {
 	int k;
 
+	vh_hold = 0; /* test 194 */
+	vh_grace = 0;
 	vh_end(-1, NULL);
 	for (k = 0; k < VH_N; k++) {
 		vh_k[k] = ymz_phrase_k[vh_phrase[k]];
@@ -4083,10 +4090,59 @@ static void vh_start(void)
 	log_printf(C_WHITE, "SOUND: THE ATTRACT'S FIRST IBARA AND KAKATTE MUTED (EMU %u)", (unsigned)frame_count);
 }
 
+/* test 194: the training hold (a training run armed or on): every IBARA / KAKATTE muted, the factors saved as vh_start does
+ * (a k already muted keeps its saved factor) */
+static void vh_hold_start(void)
+{
+	int k;
+
+	for (k = 0; k < VH_N; k++) {
+		if (!vh_on[k]) {
+			vh_k[k] = ymz_phrase_k[vh_phrase[k]];
+			ymz_phrase_k[vh_phrase[k]] = 0;
+			vh_on[k] = 1;
+		}
+		vh_seen[k] = ymz_phrase_starts[vh_phrase[k]];
+	}
+	vh_hold = 1;
+	vh_grace = 0;
+	log_printf(C_WHITE, "SOUND: TRAINING: IBARA AND KAKATTE MUTED (A TRAINING RUN %s, EMU %u)", tr_armed ? "ARMED" : "ON",
+	           (unsigned)frame_count);
+}
+
 static void vh_frame(void)
 {
 	int k;
 
+	if (tr_armed || tr_run) {
+		if (!vh_hold)
+			vh_hold_start();
+		ymz_hush_keyed(); /* one already keyed when the hold began */
+		for (k = 0; k < VH_N; k++)
+			if (ymz_phrase_starts[vh_phrase[k]] != vh_seen[k]) {
+				vh_seen[k] = ymz_phrase_starts[vh_phrase[k]];
+				log_printf(C_WHITE, "SOUND: %s PLAYED MUTED (TRAINING, EMU %u)",
+				           snd_voices[vh_phrase[k] - SND_VOICE0], (unsigned)frame_count);
+			}
+		return; /* no vh_left countdown, no "RUN STARTED" end while held */
+	}
+	if (vh_hold) { /* the training run just ended */
+		vh_hold = 0;
+		if (sm_idle < SM_IDLE) { /* the attract is not up yet: stay muted until it loads */
+			vh_grace = VH_GRACE;
+			log_printf(C_WHITE, "SOUND: TRAINING: THE RUN OVER, IBARA AND KAKATTE MUTED UNTIL THE ATTRACT LOADS (EMU %u)",
+			           (unsigned)frame_count);
+		} else { /* a stage clear loaded the attract (vh_start) while tr_run was still 1: its own hush goes on */
+			log_printf(C_WHITE, "SOUND: TRAINING: THE RUN OVER, THE ATTRACT ALREADY LOADED: ITS FIRST IBARA AND KAKATTE MUTED (EMU %u)",
+			           (unsigned)frame_count);
+		}
+	}
+	if (vh_grace) {
+		ymz_hush_keyed();
+		if (!--vh_grace)
+			vh_end(-1, "UNMUTED: TRAINING OVER, NO ATTRACT LOAD");
+		return;
+	}
 	if (sm_idle < SM_IDLE || tr_run) {
 		vh_end(-1, "UNMUTED: A RUN STARTED");
 		return;
@@ -10301,6 +10357,11 @@ static void state_load_now(void)
 		snd_hush = SND_HUSH;
 		if (tr_page)
 			vh_start();
+		else if (vh_hold || vh_grace) { /* test 194: no mute leaks into normal play */
+			vh_hold = 0;
+			vh_grace = 0;
+			vh_end(-1, "UNMUTED: NOT THE TRAINING PAGE");
+		}
 	}
 	for (p = 0; p < 2; p++) {
 		ct_state[p] = CT_IDLE;
