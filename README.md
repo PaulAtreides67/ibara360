@@ -9,7 +9,7 @@
 Press Back during a run to pause the game.
 If the continue screen appears, press start to resume your run**
 
-**Version 1.08** (December 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
+**Version 1.09** (December 2026), see [PATCH_NOTES.md](PATCH_NOTES.md)
 
 **Video preview:**
 
@@ -109,6 +109,8 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 
 ### Picture
 - 720p output (scaled to 1080p), 16:9 or 4:3. integer scaling, scanline support, TATE support, picture is fully customizable like a retail Cave port.
+- **TRUE 240P** for CRTs on an analog 480i output (hold L3+R3 to open the Xbox Guide while it is on).
+- FILTER (including BICUBIC and LANCZOS) and SCREEN COLOR (brightness, gamma, contrast, saturation per screen style).
 
 ### M3 GADGETS
 - Inspired by M2 ShotTriggers. Info panels beside the game, in 16:9 and 4:3 layouts, can be individually enabled or disabled
@@ -139,8 +141,8 @@ graphics, sound and slowdown. one could technically even run it as it's own MAME
 
 ### Launcher
 - Uses the PS2 port's front end: its title, mode select and NOW LOADING screen, in 16:9, 4:3 and TATE (the launcher
-  follows the games' ROTATION setting).
-- PS2 port's GALLERY mode (horizontal orientation only), fully restored: 78 pictures and 5 sheets, with "Endress Train" from "Ibara Remix Tracks" playing in the background.
+  follows the games' ROTATION setting; LT / RT rotate it).
+- PS2 port's GALLERY mode, fully restored: 78 pictures and 5 sheets, with "Endress Train" from "Ibara Remix Tracks" playing in the background.
 - **STORY**: the story, system, stages and characters from Cave's official Ibara website, in English or Japanese.
 - Each game is its own .xex; the launcher and the games hand over to each other directly.
 
@@ -219,9 +221,6 @@ The .xex files land in `host/xsdk/ibara360/out`.
 ## Known Issues
 
 - Website is missing pages, or they're incorrectly ordered
-- Book's TATE translation doesn't rotate
-- Gallery mode doesn't rotate
-- No true 240p support.. yet
 - Skipping the game over screen and restarting training mode very quickly makes the initials entry music play out for a brief moment
 
 ## Credits

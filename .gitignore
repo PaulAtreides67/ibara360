@@ -158,6 +158,8 @@
 !/host/xsdk/ibara360/imports/XNotifyPositionUI.S
 !/host/xsdk/ibara360/imports/XNotifyQueueUI.S
 !/host/xsdk/ibara360/imports/XamShowAchievementsUI.S
+!/host/xsdk/ibara360/imports/XamShowGuideUI.S
+!/host/xsdk/ibara360/imports/XamIsSysUiInvokedByXenonButton.S
 !/host/xsdk/ibara360/imports/XamUserCreateAchievementEnumerator.S
 !/host/xsdk/ibara360/launcher/gallery_mp3.S
 !/host/xsdk/ibara360/launcher/intro.S

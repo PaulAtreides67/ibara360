@@ -1,5 +1,29 @@
 # ibara360 patch notes
 
+## 1.09 (December 2026)
+
+### New
+- **TRUE 240P** (GENERAL SCREEN and the pause's SCREEN page): real 240p for CRTs on an analog 480i 60 Hz output.
+  A 10 second confirm box keeps it on A and drops back to 480i otherwise. The setting is saved: the games and the
+  launcher start in 240p on their own (hold BACK at boot to turn it off). In TATE LEFT / RIGHT the picture keeps whole
+  240p lines; SIZE, X SIZE and X POSITION still work, in whole lines.
+- **Xbox Guide at 240p**: the GUIDE button does nothing while 240p is on, so hold **L3+R3** instead. The console
+  switches to 480i, opens the Guide and returns to 240p when it closes.
+- **SCREEN COLOR sub-menu** (A on the SCREEN COLOR row): BRIGHTNESS, GAMMA, CONTRAST and SATURATION for each screen
+  style, plus RESET. BRIGHTNESS moved here from GENERAL SCREEN.
+- Launcher: LT / RT rotate it (OFF, RIGHT, UPSIDE DOWN, LEFT), saved for the games too.
+
+### Changes
+- PICTURE SIZE is kept per display shape: 16:9, 4:3 and each TATE rotation remember their own size and position.
+- LANCZOS is now a true Lanczos-3 filter.
+- The BOOK's English panel and footer, GALLERY and STORY turn with TATE.
+- The BOOK plays "Endress Train" in the background.
+- Outside a run, the game holds while the Xbox Guide is open.
+
+### Fixes
+- BICUBIC and LANCZOS no longer slow the game down, shift the picture or draw a dark line at its edge.
+- Launcher in TATE: no stray lines after the title screen's words.
+
 ## 1.08 (December 2026)
 
 ### New
