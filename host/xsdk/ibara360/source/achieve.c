@@ -192,6 +192,12 @@ void ach_init(int g)
 	run_ok = 0;
 }
 
+/* test 197 */
+void ach_forget(void)
+{
+	earned = 0;
+}
+
 void ach_have(int id)
 {
 	if (id >= 1 && id <= ACH_COUNT)

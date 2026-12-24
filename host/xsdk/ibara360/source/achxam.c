@@ -78,7 +78,8 @@ static int queue[QUEUE], queued;
  * each a ring with one writer; lwsync between the data and the index */
 static int in_ring[QUEUE];
 static volatile unsigned in_head, in_tail;
-static int have_ring[LIST_MAX];
+#define HAVE_MAX (LIST_MAX + 1) /* test 197: a profile's list and the 0 before it (another profile: ach_forget) */
+static int have_ring[HAVE_MAX];
 static volatile unsigned have_n, have_taken;
 static volatile unsigned vblanks; /* achx_frame's count, the worker's clock */
 static volatile int worker_on, worker_quit;
@@ -87,6 +88,18 @@ static uint8_t list[LIST_MAX * (DETAIL_BYTES + DETAIL_STRING_BYTES)];
 static uint32_t be32(const uint8_t *p)
 {
 	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+}
+
+/* test 110: ach_have on the game thread (achx_frame); 0 = the profile changed */
+static void give_game(int id)
+{
+	if (have_n - have_taken >= HAVE_MAX) {
+		xsdk_log_write("ACHIEVEMENTS: THE PROFILE'S LIST CUT SHORT (THE GAME THREAD HAS NOT TAKEN THE LAST)");
+		return;
+	}
+	have_ring[have_n % HAVE_MAX] = id;
+	__asm__ volatile("lwsync" ::: "memory");
+	have_n = have_n + 1;
 }
 
 /* what the profile already has for ibara360: never written again (ach_have) */
@@ -105,11 +118,7 @@ static void read_profile(void)
 	for (uint32_t i = 0; result == ERROR_SUCCESS && i < items && i < LIST_MAX; i++) {
 		const uint8_t *d = list + i * DETAIL_BYTES;
 		if (be32(d + 32) & EARNED) {
-			if (have_n < LIST_MAX) { /* test 110: ach_have on the game thread (achx_frame) */
-				have_ring[have_n] = (int)be32(d);
-				__asm__ volatile("lwsync" ::: "memory");
-				have_n = have_n + 1;
-			}
+			give_game((int)be32(d));
 			have++;
 		}
 	}
@@ -120,16 +129,20 @@ static void read_profile(void)
 
 static void find_user(void)
 {
+	static char last_tag[XSDK_XAM_GAMERTAG_BYTES]; /* the last profile signed in, this session */
 	const uint32_t was = user;
 
 	(void)xsdk_xam_signed_in_user(&user, gamertag);
-	if (user == was)
+	if (user == was && (user == XSDK_XAM_USER_NONE || !strcmp(gamertag, last_tag))) /* test 197: another on the same pad */
 		return;
 	if (user == XSDK_XAM_USER_NONE) {
 		xsdk_log_write("ACHIEVEMENTS: NOBODY SIGNED IN (THEY WAIT FOR A PROFILE)");
 		return;
 	}
 	xsdk_log_write("ACHIEVEMENTS: USER %u '%s' SIGNED IN", (unsigned)user, gamertag);
+	if (last_tag[0]) /* test 197: maybe not the same one */
+		give_game(0);
+	memcpy(last_tag, gamertag, sizeof(last_tag));
 	read_profile();
 }
 
@@ -456,7 +469,12 @@ void achx_frame(void)
 {
 	while (have_taken != have_n) { /* the profile's list, read by the worker */
 		__asm__ volatile("lwsync" ::: "memory");
-		ach_have(have_ring[have_taken]);
+		const int id = have_ring[have_taken % HAVE_MAX];
+		if (id)
+			ach_have(id);
+		else
+			ach_forget();
+		__asm__ volatile("lwsync" ::: "memory"); /* read before the worker may write it again */
 		have_taken = have_taken + 1;
 	}
 	if (worker_on) {

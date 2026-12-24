@@ -116,7 +116,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "196" /* test 196: launcher unchanged; test 195: launcher unchanged;test 194: launcher unchanged; test 193: launcher unchanged; test 192: version 1.09; test 191: launcher true 240p back ~0.3 s after the Guide closes; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES trigger in t240.c; the launcher keeps t240_kpatch 2); test 187: the GUIDE button drops true 240p to 480i (pads_press, t240.c guide_press); test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "197" /* test 197: fixes from the code review: STORY in TATE (6 textures), the BOOK's last lines, the ini after a failed read, LT / RT without the TATE painting; test 196: launcher unchanged; test 195: launcher unchanged;test 194: launcher unchanged; test 193: launcher unchanged; test 192: version 1.09; test 191: launcher true 240p back ~0.3 s after the Guide closes; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES trigger in t240.c; the launcher keeps t240_kpatch 2); test 187: the GUIDE button drops true 240p to 480i (pads_press, t240.c guide_press); test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -1160,17 +1160,14 @@ static int en_fit(int from, float lim)
 	return c;
 }
 
-/* test 174: the largest scroll (rows): the last rows fill the body, MORE takes a line at the bottom */
+/* test 174: the largest scroll (rows); test 197: the first row from which all the rest fit (the rows' heights differ) */
 static int en_max_scroll(float bh)
 {
-	int m;
+	int from = 0;
 
-	if (en_fit(0, bh) >= en_nrow)
-		return 0;
-	m = en_fit(0, bh - EN_PITCH);
-	if (m < 1)
-		m = 1;
-	return en_nrow - m;
+	while (from < en_nrow - 1 && from + en_fit(from, bh) < en_nrow)
+		from++;
+	return from;
 }
 
 /* test 174: the page's layout kept for the page (made again on a page turn), the scroll kept inside the body */
@@ -1885,13 +1882,14 @@ static volatile unsigned slot_used[2]; /* the frame each picture texture was las
  * highlighting story on the launcher menu, play the unused PS2 track 17 Unlisted)"): STORY. The site's slides from
  * ibaraweb.dat beside this .xex (webdat.c, tools/web/mkweb.py): 1280 x 720 each, a tall one as 720-high chunks; the
  * music is UNLISTED (SEQ 11-12) from ps2music.bin's bgm.05, decoded here as ps2music.c's reader plays it.
- * Textures: four 1280 x 720 (a tall slide's two chunks in view, and the next slide's two while it loads); the load
+ * Textures: 1280 x 720, SL_SLOTS of them, or as many as memory gives, down to SL_SLOTS_MIN (sl_slots); the load
  * thread decodes one request at a time into a texture the main thread has tagged free (sl_tag). */
 #define STORY_FILE "ibaraweb.dat"
 #define PS2N_MUSIC "ps2music.bin"
 #define SL_W 1280
 #define SL_H 720
-#define SL_SLOTS 4
+#define SL_SLOTS 6              /* test 197: 16:9 TATE reads up to 5 chunks, one more for the next slide */
+#define SL_SLOTS_MIN 4         /* enough for the wide view */
 #define SL_LOOK 256            /* chunks read this far (source pixels) before the view reaches them */
 #define SL_STEP 12             /* UP / DOWN unzoomed, a frame (source pixels, held) */
 #define SL_PAN 4               /* the d-pad zoomed, a frame */
@@ -1915,6 +1913,7 @@ static volatile int story_ready; /* 1 = the index in (MODE SELECT's STORY row), 
 static volatile int sm_ready;    /* 1 = UNLISTED in lsound, -1 = none (a silent viewer), 0 = not yet */
 static int story_lang;           /* 0 = English, 1 = Japanese (X on STORY; the session's) */
 static XsdkTexture t_story[SL_SLOTS];
+static int sl_slots;           /* test 197: the textures there are (video_init) */
 static volatile unsigned sl_used[SL_SLOTS]; /* the frame each texture was last drawn in */
 struct sl_tag {
 	int slide, chunk, lang;      /* what the texture holds; slide -1 = none (or being decoded) */
@@ -2706,8 +2705,13 @@ static void ini_write_rotation(void)
 	fl = flip && tate == TT_OFF;
 	f = fopen(path, "rb");
 	len = f ? fread(buf, 1, RINI_MAX + 1, f) : 0;
+	ok = !f || !ferror(f);
 	if (f)
 		fclose(f);
+	if (!ok) { /* test 197: part of the file: writing it back would lose the rest */
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (READ FAILED)", path);
+		return;
+	}
 	if (len > RINI_MAX) {
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (OVER %u BYTES)", path, (unsigned)RINI_MAX);
 		return;
@@ -3203,10 +3207,13 @@ static int video_init(void)
 		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE GALLERY'S TEXTURES");
 		return -1;
 	}
-	for (i = 0; i < SL_SLOTS; i++) /* test 121: the STORY's four 1280 x 720 textures */
+	for (i = 0; i < SL_SLOTS; i++) /* test 121: the STORY's 1280 x 720 textures */
 		if (!NT_SUCCESS(xsdk_texture_create(&t_story[i], XSDK_FORMAT_A8R8G8B8, SL_W, SL_H, 1, false)))
 			break;
-	if (i < SL_SLOTS) {
+	sl_slots = i;
+	if (i < SL_SLOTS)
+		log_printf(C_YELLOW, "VIDEO: %d OF %d STORY TEXTURES", i, SL_SLOTS);
+	if (i < SL_SLOTS_MIN) {
 		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE STORY'S TEXTURES");
 		return -1;
 	}
@@ -3264,7 +3271,7 @@ static void present(void)
 				continue;
 			if (bt[k].t == &t_pic[0] || bt[k].t == &t_pic[1])
 				slot_used[bt[k].t == &t_pic[1]] = frame;
-			for (q = 0; q < SL_SLOTS; q++) /* test 121: the STORY textures' last frame */
+			for (q = 0; q < sl_slots; q++) /* test 121: the STORY textures' last frame */
 				if (bt[k].t == &t_story[q])
 					sl_used[q] = frame;
 			xsdk_gpu_set_texture(CARD_FRAG_SAMPLER_0_0, bt[k].t, bt[k].lin ? &s_linear : &s_point);
@@ -4256,7 +4263,7 @@ static int sl_find(int s, int c)
 {
 	int k;
 
-	for (k = 0; k < SL_SLOTS; k++)
+	for (k = 0; k < sl_slots; k++)
 		if (sl_tab[k].slide == s && sl_tab[k].chunk == c && sl_tab[k].lang == story_lang)
 			return k;
 	return -1;
@@ -4286,7 +4293,7 @@ static int sl_pick(void)
 	int k, c0, c1;
 
 	sl_range(&c0, &c1);
-	for (k = 0; k < SL_SLOTS; k++) {
+	for (k = 0; k < sl_slots; k++) {
 		const struct sl_tag *t = &sl_tab[k];
 		if (t->slide == sl_cur && t->lang == story_lang && t->chunk >= c0 && t->chunk <= c1)
 			continue;
@@ -5154,7 +5161,7 @@ static void step(unsigned press)
 
 	state_t++;
 	turn_t++;
-	if ((press & (K_LT | K_RT)) && ps2 && (state == ST_TITLE || state == ST_MODE)) /* test 186: LT / RT turn the launcher */
+	if ((press & (K_LT | K_RT)) && mode_v_ok && (state == ST_TITLE || state == ST_MODE)) /* test 186: LT / RT turn the launcher */
 		launcher_turn(press & K_RT ? 1 : -1);
 	switch (state) {
 	case ST_TITLE:

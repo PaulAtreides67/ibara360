@@ -345,8 +345,11 @@ static void detect(int live, int c)
 		const int cs = c && sd[p].in;
 
 		/* in play (achieve.c:700-701: the record's state bits 0xCC000000) */
-		if (live && (rec & 0xCC000000u) == 0xCC000000u)
+		if (live && (rec & 0xCC000000u) == 0xCC000000u) {
+			if (!sd[p].in) /* test 197: a side that joins later has its ship from now */
+				sd[p].ship = rd8(r + SHIP_OFF);
 			sd[p].in = 1;
+		}
 		if (live)
 			sd[p].score_last = rd32(M->score + (uint32_t)p * M->p2);
 

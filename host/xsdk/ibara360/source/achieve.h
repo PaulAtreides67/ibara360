@@ -64,6 +64,9 @@ int ach_frame(const struct ach_input *in, int *out, int max);
 /* the profile already has achievement id (main.c's enumeration): never told again */
 void ach_have(int id);
 
+/* another profile signed in: all may be told again (its own list follows, ach_have) */
+void ach_forget(void);
+
 /* a new run starts (the credit's state taken, FULL RESTART): every per-run record cleared */
 void ach_run_start(void);
 

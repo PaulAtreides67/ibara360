@@ -751,6 +751,7 @@ void pcb_state(rt_sbuf *b)
 	pcb.n_miss = miss;
 	pcb.n_ifetch_slow = ifs;
 	pcb.n_idle = idle;
+	timing_update(); /* test 197: tm follows the registers a load puts back */
 }
 
 #endif

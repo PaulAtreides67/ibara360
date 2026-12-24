@@ -20,8 +20,8 @@
 static s16 kern[PHASES + 1][TAPS];
 static s32 in_v[HIST];
 static u64 in_t[HIST];           /* cycle << 16 */
-static u32 n_in;                 /* inputs so far */
-static u32 p_idx;                /* t[p_idx] <= next output time < t[p_idx + 1] */
+static u64 n_in;                 /* inputs so far (test 197: u64, a u32 stopped the sound after 74 hours) */
+static u64 p_idx;                /* t[p_idx] <= next output time < t[p_idx + 1] */
 static u64 out_t, out_step;      /* cycle << 16 */
 static s16 out_buf[8192 * 2];
 static u32 out_n;
@@ -83,7 +83,7 @@ void snd_out_sink(s32 v, u32 rate, u64 time, void *u)
 	n_in++;
 	/* output points up to input (n_in - 1 - TAPS/2) have all their taps */
 	while (n_in > TAPS / 2 + 1 && out_n < sizeof out_buf / sizeof out_buf[0] / 2) {
-		u32 last = n_in - 1 - TAPS / 2;           /* need t[p] <= out_t < t[p+1] with p + 1 <= last */
+		u64 last = n_in - 1 - TAPS / 2;           /* need t[p] <= out_t < t[p+1] with p + 1 <= last */
 		while (p_idx + 1 <= last && in_t[(p_idx + 1) & (HIST - 1)] <= out_t)
 			p_idx++;
 		if (p_idx + 1 > last)
@@ -93,7 +93,7 @@ void snd_out_sink(s32 v, u32 rate, u64 time, void *u)
 		const s16 *k = kern[ph];
 		s64 acc = 0;
 		for (int i = 0; i < TAPS; i++) {
-			u32 idx = p_idx - (TAPS / 2 - 1) + (u32)i;     /* wraps below 0 at the start: zeros */
+			u64 idx = p_idx - (TAPS / 2 - 1) + (u64)i;     /* wraps below 0 at the start: zeros */
 			acc += (s64)in_v[idx & (HIST - 1)] * k[i];
 		}
 		s32 o = (s32)((acc + 8192) >> 14);

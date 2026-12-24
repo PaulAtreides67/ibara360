@@ -452,6 +452,7 @@ static volatile uint32_t snap_frame; /* the frame of the snapshot in out[] */
 /* game thread -> USB thread */
 static uint8_t out[EEP_BYTES];
 static volatile unsigned seq, taken;
+static volatile unsigned written; /* USB thread -> game thread: the last snapshot whose write succeeded (test 197) */
 
 /* USB thread */
 static unsigned done_seq;
@@ -1170,6 +1171,9 @@ static void ini_read(FILE *f)
 	char *p = buf, *nl;
 	unsigned n = 1;
 
+	if (len == INI_MAX && fgetc(f) != EOF) /* test 197 */
+		log_printf(C_YELLOW, "INI: OVER %u BYTES, THE REST NOT READ", (unsigned)INI_MAX);
+
 	buf[len] = 0;
 	for (; p && *p; n++) {
 		nl = strchr(p, '\n');
@@ -1231,9 +1235,13 @@ static int ini_write(const char *path)
 {
 	static char b[INI_MAX];
 	const unsigned n = ini_text(b, sizeof(b));
-	FILE *f = fopen(path, "wb");
-	int ok = f && fwrite(b, 1, n, f) == n;
+	FILE *f;
+	int ok;
 
+	if (n >= sizeof(b) - 1) /* test 197: cut short: the old file stays */
+		return -1;
+	f = fopen(path, "wb");
+	ok = f && fwrite(b, 1, n, f) == n;
 	if (f && fclose(f) != 0)
 		ok = 0;
 	return ok ? 0 : -1;
@@ -1280,6 +1288,7 @@ void settings_save_request(void)
 		log_printf(C_RED, "INI: NOT SAVED, NO STORAGE DEVICE");
 		return;
 	}
+	__sync_synchronize(); /* test 197: cfg before the number */
 	ini_seq = ini_seq + 1;
 }
 
@@ -1378,6 +1387,8 @@ void settings_load(const char *dev)
 			cfg.record = cfg.framelog = cfg.netlog = 0;
 			log_printf(C_WHITE, "INI: FROM BEFORE 1.07: RECORD, FRAME LOG, NETWORK LOG OFF (ONCE)");
 		}
+		if (defaults_seen < DEFAULTS_VER) /* test 197: "once" is written down, or the next power-on does it again */
+			settings_save_request();
 		if (!af2_seen) {
 			cfg.autofire_hz[1] = cfg.autofire_hz[0];
 			log_printf(C_WHITE, "INI: NO AUTOFIRE_P2: P2'S AUTO SHOT RATE AS P1'S");
@@ -1678,7 +1689,7 @@ void eeprom_frame(uint32_t frame, const uint16_t w[256])
 	if (!pending || frame - changed_at < EEP_SETTLE_FRAMES || taken != seq)
 		return;
 	pending = 0;
-	if (!memcmp(seen, saved, sizeof(saved))) /* changed and changed back */
+	if (written == seq && !memcmp(seen, saved, sizeof(saved))) /* changed and changed back, saved in the file */
 		return;
 	memcpy(saved, seen, sizeof(saved));
 	for (i = 0; i < 256; i++) {
@@ -1749,6 +1760,7 @@ int eeprom_service(void)
 		log_printf(C_RED, "SAVE: %s, TRIED AGAIN AT THE NEXT CHANGE", fail_why);
 		return 1;
 	}
+	written = s;
 	us = tb_us(t0, tb_read());
 	save_us = us;
 	if (us > save_us_max)

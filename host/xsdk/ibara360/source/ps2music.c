@@ -297,6 +297,8 @@ static int dec_seek(struct dec *d, int k, uint32_t p)
 
 	if (p - s < 1024 && s >= BLK)
 		s -= BLK;
+	if (d->k != k) /* test 197: its blocks are the last stream's */
+		d->nb = 0;
 	d->k = k;
 	memset(d->h, 0, sizeof(d->h));
 	d->p = s;
@@ -727,7 +729,7 @@ static void wr_hook(u64 sample, u8 reg, u8 data)
 			cs.on = 0;
 			ev_push(EV_STOP, 0, ymz_chip_time());
 		}
-	} else if (reg == 0x41 && data != cs.vol0) {
+	} else if (reg == 0x41) { /* test 197: also the same level again: a start has set the player's to the base */
 		cs.vol0 = data;
 		ev_push(EV_VOL, data, ymz_chip_time());
 	}
@@ -1096,8 +1098,13 @@ static void pl_one(float *l, float *r)
 			sr = (float)ar * (1.0f / 16384.0f);
 		}
 		if (pend_now != ~0u && pl.v >= pend_now + RS_HALF) { /* GAME OVER's end */
+			const int test = pl.test;
 			lr_push(LR_END, pl.k, pl.test, 0, pl.v, 0, (uint32_t)frame_count);
 			pl_idle();
+			if (test) { /* test 197: as at a MUSIC TEST's stop */
+				board_resume(1);
+				ring_look();
+			}
 			return;
 		}
 	}

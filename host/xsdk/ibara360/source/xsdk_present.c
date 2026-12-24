@@ -170,9 +170,10 @@ static void on_interrupt(uint32_t source, void *context)
 	if (present.flipped && vblank - present.last_flip_vblank < present.swap_interval)
 		return;
 	const uint32_t next = present.flipped;
+	const uint32_t queued = present.queued;
 	// Order the fence's read after the count that published it.
 	__asm__ volatile("lwsync" ::: "memory");
-	if (next == present.queued || !xsdk_gpu_fence_done(present.fences[next % QUEUE_SLOTS])) {
+	if (next == queued || !xsdk_gpu_fence_done(present.fences[next % QUEUE_SLOTS])) {
 		if (next && !present.stopping)
 			present.missed = present.missed + 1;
 		return;

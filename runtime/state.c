@@ -163,19 +163,15 @@ static void need_rebuild(void)
 	rt_vsnap_on = any;
 }
 
-/* the pool is empty: the live slots are dropped in slot order (the host numbers them least needed first) until a block
- * is free; s = the slot asking (kept while another one can go). 1 = a block is free */
-static int make_room(int s)
+/* the pool is empty: the live slots are dropped in slot order (the host numbers them least needed first; test 197: the
+ * slot asking too) until a block is free, never the one being loaded. 1 = a block is free */
+static int make_room(void)
 {
 	for (int v = 0; v < RT_SLOTS && !nfree; v++)
-		if (slot[v].live && v != s && v != pinned) {
+		if (slot[v].live && v != pinned) {
 			slot_clear(v);
 			rt_state_stats.overflows++;
 		}
-	if (!nfree && slot[s].live) {
-		slot_clear(s);
-		rt_state_stats.overflows++;
-	}
 	return nfree != 0;
 }
 
@@ -192,7 +188,7 @@ static void cow(int b)
 		if (!copy) {
 			if (!nfree) {
 				lost = 1;
-				if (!make_room(s) || !slot[s].live)
+				if (!make_room() || !slot[s].live)
 					continue;
 			}
 			copy = freel[--nfree] + 1u;
@@ -236,7 +232,7 @@ int rt_state_ready(int s)
 
 void rt_state_drop(int s)
 {
-	if (s < 0 || s >= RT_SLOTS || !slot[s].live)
+	if (s < 0 || s >= RT_SLOTS || (!slot[s].live && !slot[s].nblk)) /* test 197: one opened and never closed too */
 		return;
 	slot_clear(s);
 	need_rebuild();
@@ -263,8 +259,7 @@ static void take_one(int s)
 	const u64 t0 = blitter_clock ? blitter_clock() : 0;
 	rt_sbuf b = {NULL, 0, 0, 0};
 
-	if (slot[s].live)
-		slot_clear(s);
+	slot_clear(s); /* test 197: also when not live: an opened slot's blocks */
 	rt_copy(slot[s].ram, cv1k_ram, RAM_SIZE);
 	b.p = slot[s].dev;
 	b.cap = dev_bytes;
