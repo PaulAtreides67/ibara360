@@ -372,6 +372,8 @@ static void reader_seek(uint32_t v)
 	if (dec_seek(&dA, r_k, p) || (s->P && p >= s->n - XFADE && (r_xf = 1, dec_seek(&dB, r_k, p - s->P)))) {
 		prod_fail = 1;
 		r_end = 1;
+		log_printf(C_RED, "PS2 MUSIC: STREAM %d (%s) DID NOT READ AT SAMPLE %u: SILENT UNTIL THE NEXT TRACK", r_k,
+		           s->name, (unsigned)p); /* test 199: its first read or one after an underrun */
 	}
 }
 
@@ -558,6 +560,8 @@ static uint32_t reader_main(void *u)
 	(void)u;
 	st = reader_check(why, sizeof(why));
 	if (st != PS2M_OK) {
+		if (st == PS2M_BAD) /* test 199: opened, but not used */
+			NtClose(fh);
 		snprintf(m_why, sizeof(m_why), "%s", why);
 		__sync_synchronize();
 		m_state = st;

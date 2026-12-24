@@ -278,7 +278,7 @@ static int zip_parse(struct romset *s, const struct set_def *d)
 	uint8_t *tail, *cd = NULL, *e = NULL, *p;
 	long size, tlen, i;
 	uint32_t n, cd_size, cd_off, k;
-	int r, ok = 0;
+	int r, by_crc, ok = 0;
 
 	if (fseek(zf, 0, SEEK_END) || (size = ftell(zf)) < 22)
 		return 0;
@@ -315,9 +315,11 @@ static int zip_parse(struct romset *s, const struct set_def *d)
 		for (r = 0; r < NROLES; r++)
 			if (crc == d->crc[r])
 				break;
-		if (r == NROLES)
+		by_crc = r < NROLES;
+		if (!by_crc)
 			r = role_by_name(name);
-		if (r >= 0 && s->m[r].state == M_MISSING) {
+		/* test 199: the right dump also takes the place of another version's file that came first by its name */
+		if (r >= 0 && (s->m[r].state == M_MISSING || (by_crc && s->m[r].crc_zip != crc))) {
 			struct member *m = &s->m[r];
 			m->state = M_WAIT;
 			strcpy(m->name, name);
@@ -1302,7 +1304,7 @@ int romload_finished(void)
 /* test 14: where recordings go (xsdk port: the data root) */
 const char *romload_device(void)
 {
-	if (!finished || cs < 0 || sets[cs].state != S_OK)
+	if (!romload_finished() || cs < 0 || sets[cs].state != S_OK) /* test 199: with its barrier */
 		return NULL;
 	return data_root;
 }
@@ -1311,7 +1313,7 @@ const uint8_t *romload_member(int role, uint32_t *size)
 {
 	const struct member *m;
 
-	if (!finished || cs < 0)
+	if (!romload_finished() || cs < 0)
 		return NULL;
 	m = &sets[cs].m[role];
 	if (m->state != M_OK)

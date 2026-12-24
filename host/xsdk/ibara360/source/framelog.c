@@ -140,7 +140,7 @@ static int tf_create(struct tfile *t, const char *prefix, const char *hdr)
 	return 0;
 }
 
-/* one open, append, close; a failed open is retried (5 times), a failed write stops the file */
+/* one open, append, close; a failed open is retried (test 199: 5 in a row stop the file), a failed write stops it */
 static int tf_append(struct tfile *t, const char *buf, unsigned len)
 {
 	FILE *fp;
@@ -166,6 +166,7 @@ static int tf_append(struct tfile *t, const char *buf, unsigned len)
 		t->err = 1;
 		return -1;
 	}
+	t->fails = 0;
 	t->writes++;
 	t->bytes += len;
 	return 0;

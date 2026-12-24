@@ -265,13 +265,13 @@ unsigned hdd_scan(void)
 		slot_path(p, sizeof(p), k, "sta");
 		memset(i, 0, sizeof(*i));
 		/* test 85: an empty slot by its stat (xsdk logs a failed open as "open: NtCreateFile(...) failed: 0xC0000034") */
-		f = stat(p, &st) == 0 ? fopen(p, "rb") : NULL;
-		if (!f) {
+		if (stat(p, &st) != 0) {
 			i->state = HDD_EMPTY;
 			continue;
 		}
+		f = fopen(p, "rb");
 		memset(&h, 0, sizeof(h));
-		if (fread(&h, 1, sizeof(h), f) != sizeof(h) || fseek(f, HEAD_BYTES, SEEK_SET) != 0 ||
+		if (!f || fread(&h, 1, sizeof(h), f) != sizeof(h) || fseek(f, HEAD_BYTES, SEEK_SET) != 0 ||
 		    fread(i->thumb, 1, THUMB_BYTES, f) != THUMB_BYTES) {
 			i->state = HDD_REFUSED;
 			i->why = "UNREADABLE";
@@ -285,7 +285,8 @@ unsigned hdd_scan(void)
 		}
 		if (i->state == HDD_OK || h.magic == HDD_MAGIC)
 			info_from(i, &h);
-		fclose(f);
+		if (f) /* test 199: a file that does not open is UNREADABLE, not EMPTY */
+			fclose(f);
 	}
 	return tb_us(t0, tb_read()) / 1000;
 }

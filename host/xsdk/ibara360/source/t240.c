@@ -520,8 +520,9 @@ void t240_on(void)
 		diag_listener = XamNotifyCreateListener(UINT64_MAX, 10);
 	t0 = tb_read();
 	t240_dump("BEFORE ON");
+	t240_on_now = 1; /* test 199: before the switch: a fault inside it is undone too (t240_restore) */
+	__sync_synchronize();
 	enable_240p();
-	t240_on_now = 1;
 	tick_n = 0;
 	resyncs = 0;
 	xsdk_log_write("TRUE 240P: ON (EMU %lu) IN %u US", t240_emu, tb_us(t0, tb_read()));
@@ -533,6 +534,7 @@ void t240_on(void)
 		xsdk_present_stats(&ps);
 		ui_prev = XamIsUIActive();
 		sysf_prev = ps.system_frames;
+		xenon_prev = XamIsSysUiInvokedByXenonButton(); /* test 199 */
 		xsdk_log_write("TRUE 240P: UI ACTIVE %u, XAM FRAMES %u AT ON", (unsigned)ui_prev, (unsigned)sysf_prev);
 	}
 	t240_dump("AFTER ON");
@@ -581,7 +583,7 @@ void t240_guide_combo(int pad)
 {
 	if (t240_on_now) {
 		guide_show_pad = pad;
-		guide_press = 1;
+		__atomic_store_n(&guide_press, 1, __ATOMIC_RELEASE); /* test 199: the pad's number first */
 	}
 }
 
@@ -656,7 +658,7 @@ void t240_tick(void)
 	}
 
 	/* test 187: the Guide's button drops 240p to 480i (XAM holds its Guide until 480i, so the button is ours to see) */
-	if (guide_press) {
+	if (__atomic_load_n(&guide_press, __ATOMIC_ACQUIRE)) {
 		const int show = guide_show_pad; /* test 189: the L3 + R3 combo's pad, -1 for the GUIDE button */
 		uint32_t r;
 

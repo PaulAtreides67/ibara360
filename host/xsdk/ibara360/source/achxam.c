@@ -241,7 +241,7 @@ void achx_earned(int id)
  * store lands in the kernel's .data is unknown until the console runs it: the log says so first */
 enum {
 	XAM_STAMP_AT = 0x815F00F8u, XAM_STAMP = 0x5DAA92A1u,
-	KDI_AT = 0x80171054u, DI_BYTES = 0x58, KDI_SRC = 2, KDI_SAVED = 6, /* words +0x08 .. +0x1C */
+	KDI_AT = 0x80171054u, DI_BYTES = 0x58, KDI_SRC = 2, KDI_SAVED = 4, /* words +0x08 .. +0x14: the four kdi_write changes (test 199: not the output size) */
 	XAM_A_AT = 0x81AA1870u,                                             /* XAM's event-3 copy, logged only */
 	KDI_EVERY = 60,
 };

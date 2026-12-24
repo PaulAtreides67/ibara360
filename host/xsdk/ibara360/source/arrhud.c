@@ -453,6 +453,7 @@ static int side(void)                    /* the side ARRANGE plays, -1 none in p
  * menu, the warning and the logos until the title (main.c sm_frame's sm_svc), so the HUD is off from the menu's first
  * vblank until that byte is 0 again */
 static int svc;
+static int reset_due; /* test 199: a state was loaded: reset_now at the next arrhud_frame, with the loaded RAM in place */
 
 static int hud_on(void)
 {
@@ -472,13 +473,28 @@ void arrhud_set_half(int on)
 	popups_half = on ? 1 : 0;
 }
 
-void arrhud_reset(void)
+/* from the RAM as it is now */
+static void reset_now(void)
 {
+	int k;
+
+	reset_due = 0;
 	memset(pop, 0, sizeof(pop));
-	memset(rose_seen, 0, sizeof(rose_seen));
+	for (k = 0; k < N_ITEMS; k++) { /* test 199: the roses already out had their popup */
+		const uint32_t it = A_ITEM0 + 0x54u * (uint32_t)k;
+		rose_seen[k] = be32(it) && be32(it + 4) == 7;
+	}
 	gx = be32(ARRANGE_GAUGE_ON) ? 0x114 : 0x124;
 	b74 = 0;
 	have_frame = 0;
+}
+
+/* a state load is due: main.c calls this before the slot's RAM is in (rt_state_load comes last) */
+void arrhud_reset(void)
+{
+	memset(pop, 0, sizeof(pop));
+	have_frame = 0;
+	reset_due = 1;
 }
 
 int arrhud_popups(void)
@@ -550,8 +566,13 @@ static void step(void)
 void arrhud_frame(void)
 {
 	const uint32_t f = be32(A_FRAME);
-	unsigned n = have_frame ? f - last_frame : 0;
+	unsigned n;
 
+	if (reset_due) { /* test 199 */
+		svc = 0; /* the service menu's was the RAM before the load: hud_on looks again */
+		reset_now();
+	}
+	n = have_frame ? f - last_frame : 0;
 	last_frame = f;
 	have_frame = 1;
 	if (!hud_on()) {
@@ -560,7 +581,7 @@ void arrhud_frame(void)
 	}
 	if (!was_on) { /* a run starts (Kuro BL's game start: gx 0x124, no slide in) */
 		was_on = 1;
-		arrhud_reset();
+		reset_now();
 		have_frame = 1;
 		n = 0;
 	}

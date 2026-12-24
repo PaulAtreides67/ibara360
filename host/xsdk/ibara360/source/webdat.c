@@ -188,13 +188,14 @@ uint32_t *webdat_jpeg_argb(const void *jpg, uint32_t n, int *w, int *h)
 
 uint32_t *webdat_zlib_argb(const struct webdat_entry *e)
 {
-	const size_t n = e ? (size_t)e->w * e->h * 4 : 0;
+	const uint64_t size = e ? (uint64_t)e->w * e->h * 4 : 0; /* test 199: 65535 x 65535 does not wrap */
+	const size_t n = (size_t)size;
 	unsigned char *z, *raw;
 	uint32_t i, count;
 	z_stream zs;
 	int r;
 
-	if (!e || e->kind != WEBDAT_KIND_ZLIB || !n)
+	if (!e || e->kind != WEBDAT_KIND_ZLIB || !size || size > INT32_MAX)
 		return NULL;
 	z = webdat_read(e);
 	raw = malloc(n);

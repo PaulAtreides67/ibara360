@@ -108,7 +108,7 @@ static void lr_push(int type, int phrase, int q, int variant, int is_test, int c
 	const unsigned w = lr_w;
 
 	if (w - __atomic_load_n(&lr_r, __ATOMIC_ACQUIRE) >= CDV_LRQ) {
-		lr_lost++;
+		__atomic_fetch_add(&lr_lost, 1, __ATOMIC_RELAXED);
 		return;
 	}
 	lrq[w & (CDV_LRQ - 1)] = (struct lrec){(uint8_t)type, (uint8_t)phrase, (uint8_t)q, (uint8_t)variant,
@@ -253,6 +253,17 @@ static void start_voice(int is_test, int ch, int phrase, int q, int variant, con
 	lr_push(LR_START, phrase, q, variant, is_test, ch, q != phrase, (uint32_t)frame_count);
 }
 
+/* Key-off hook (sound thread, inside ymz_run at write's chip time; FIX6 point 1). ch == -1: all test-chip voices
+ * (test_reset / YMZT_RESET). IKUZE key-offs do not call this (the chip keeps playing, so the host voice keeps playing). */
+static void keyoff_hook(int is_test, int ch)
+{
+	int i;
+
+	for (i = 0; i < CDV_VOICES; i++)
+		if (vv[i].on && vv[i].is_test == (uint8_t)is_test && (ch < 0 || vv[i].ch == (uint8_t)ch))
+			voice_stop(&vv[i]);
+}
+
 /* Key-on hook (sound thread, inside ymz_run at write's chip time). Decides whether to replace this key-on. */
 static void keyon_hook(int is_test, int ch, u8 phrase)
 {
@@ -261,6 +272,7 @@ static void keyon_hook(int is_test, int ch, u8 phrase)
 	const struct cdv_ent *e;
 	const struct cdv_alt *a;
 
+	keyoff_hook(is_test, ch); /* test 199: a new key-on ends this channel's host voice, also when it is not replaced */
 	if (p < (int)CDV_FIRST || p >= (int)(CDV_FIRST + CDV_COUNT))
 		return;
 	if (m_alt && p != 130 && p != 133 && p != 135 && p != 138 && p != 144) {
@@ -279,7 +291,7 @@ static void keyon_hook(int is_test, int ch, u8 phrase)
 			const uint32_t off = e->match_off ? e->match_off : e->cd_off;
 			const uint32_t fr = e->match_off ? e->match_frames : e->cd_frames;
 			if (off && fr)
-				start_voice(is_test, ch, p, q, 0, (const int16_t *)(m_file + off), fr, 0);
+				start_voice(is_test, ch, p, q, e->match_off ? 0 : 1, (const int16_t *)(m_file + off), fr, 0);
 		}
 		return;
 	}
@@ -288,17 +300,6 @@ static void keyon_hook(int is_test, int ch, u8 phrase)
 		if (a && a->pcm && a->frames)
 			start_voice(is_test, ch, p, q, 2, a->pcm, a->frames, 1);
 	}
-}
-
-/* Key-off hook (sound thread, inside ymz_run at write's chip time; FIX6 point 1). ch == -1: all test-chip voices
- * (test_reset / YMZT_RESET). IKUZE key-offs do not call this (the chip keeps playing, so the host voice keeps playing). */
-static void keyoff_hook(int is_test, int ch)
-{
-	int i;
-
-	for (i = 0; i < CDV_VOICES; i++)
-		if (vv[i].on && vv[i].is_test == (uint8_t)is_test && (ch < 0 || vv[i].ch == (uint8_t)ch))
-			voice_stop(&vv[i]);
 }
 
 /* ---- mixing ------------------------------------------------------------------------------------------------------ */
@@ -413,31 +414,38 @@ void cdvoice_mix(int16_t *lr, int n)
 
 void cdvoice_skip(int n)
 {
+	const uint64_t from = m_taken;
 	int i;
 
 	m_taken += n;
 	for (i = 0; i < CDV_VOICES; i++) {
 		struct voice *v = &vv[i];
-		uint32_t adv;
+		uint32_t d;
 		if (!v->on)
 			continue;
 		if (m_taken <= v->start_m)
 			continue;
-		/* advance source by frames consumed in this skipped interval - approximate: n frames at 48k */
+		d = (uint32_t)(m_taken - (v->start_m > from ? v->start_m : from)); /* test 199: its own frames of the n */
 		if (v->src16) {
-			uint64_t out = n;
+			uint64_t out = d;
 			uint32_t src = (uint32_t)(out / 3);
 			v->acc += (uint32_t)(out % 3);
 			if (v->acc >= 3) { v->acc -= 3; src++; }
 			v->v += src;
 		} else {
-			uint64_t acc = (uint64_t)v->acc + (uint64_t)n * 44100;
+			uint64_t acc = (uint64_t)v->acc + (uint64_t)d * 44100;
 			v->v += (uint32_t)(acc / 48000);
 			v->acc = (uint32_t)(acc % 48000);
 		}
 		if (v->v >= v->frames) /* FIX6 point 6 */
 			voice_stop(v);
 	}
+}
+
+/* test 199: 1 = a clip there is (off != 0) that is not whole 16-bit samples inside the file's data */
+static int clip_bad(uint32_t off, uint32_t frames, uint32_t data_off)
+{
+	return off && ((off & 1) || off < data_off || (uint64_t)off + (uint64_t)frames * 4 > m_file_bytes);
 }
 
 static double bessel_i0(double x)
@@ -618,8 +626,7 @@ static uint32_t reader_main(void *u)
 		d->cd_frames = le32(e + 4);
 		d->match_off = le32(e + 8);
 		d->match_frames = le32(e + 12);
-		if ((d->cd_off && (uint64_t)d->cd_off + (uint64_t)d->cd_frames * 4 > m_file_bytes) ||
-		    (d->match_off && (uint64_t)d->match_off + (uint64_t)d->match_frames * 4 > m_file_bytes)) {
+		if (clip_bad(d->cd_off, d->cd_frames, data_off) || clip_bad(d->match_off, d->match_frames, data_off)) {
 			free(m_file);
 			m_file = NULL;
 			snprintf(m_why, sizeof(m_why), "CDVOICE.BIN IS NOT RIGHT");
@@ -720,9 +727,9 @@ void cdvoice_vblank(void)
 			           r.variant == 1 ? "CD" : r.variant == 0 ? "MATCH" : "ARCADE",
 			           r.is_test ? "ZT" : "ZM", (unsigned)r.ch, (unsigned)r.f);
 	}
-	if (lr_lost) {
-		if (log_on)
-			log_printf(C_YELLOW, "CD VOICES: %u LOG RECORDS LOST", lr_lost);
-		lr_lost = 0;
+	{
+		const unsigned lost = __atomic_exchange_n(&lr_lost, 0, __ATOMIC_RELAXED); /* test 199: the sound thread adds */
+		if (lost && log_on)
+			log_printf(C_YELLOW, "CD VOICES: %u LOG RECORDS LOST", lost);
 	}
 }

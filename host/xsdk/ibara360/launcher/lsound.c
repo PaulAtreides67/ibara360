@@ -58,6 +58,7 @@ static volatile uint32_t driver;
 static volatile int req[REQ_N];
 static volatile unsigned req_w, req_r;
 static volatile int busy;
+static volatile unsigned voice_end;     /* test 199: af_r once the last frame with a voice in it is handed over */
 
 /* test 163: stereo 48 kHz s16 clips (cdvoice title voices) */
 #define LR_VOICES 2
@@ -90,7 +91,7 @@ static volatile unsigned mus_cmd_n, mus_cmd; /* the latest command (MUS_PLAY / M
 enum { MUS_PLAY = 1, MUS_STOP = 2 };
 static volatile int mus_live;               /* decoding (lsound_music_on) */
 static volatile unsigned mus_loops;
-static unsigned mus_cmd_seen;
+static volatile unsigned mus_cmd_seen;
 static mp3dec_t mus_dec;
 static unsigned mus_pos;                    /* the next MP3 byte */
 /* test 121 (STORY): the PCM source. The data and its size and loop start are the caller's (set once, before a play);
@@ -113,7 +114,7 @@ enum { JINGLE_PLAY = 1, JINGLE_STOP = 2 };
 static const int16_t *volatile jingle_lr;
 static volatile unsigned jingle_frames;
 static volatile unsigned jingle_cmd_n, jingle_cmd;
-static unsigned jingle_cmd_seen;
+static volatile unsigned jingle_cmd_seen;
 static const int16_t *jingle_cur;
 static unsigned jingle_n, jingle_pos;
 static float jingle_gain, jingle_target, jingle_step;
@@ -297,7 +298,6 @@ static void mus_commands(void)
 	if (n == mus_cmd_seen)
 		return;
 	__sync_synchronize();
-	mus_cmd_seen = n;
 	if (mus_cmd == MUS_PLAY && (mus_cmd_pcm ? mus_pcm_lr != NULL : (mus_data && mus_bytes))) {
 		mus_src_pcm = mus_cmd_pcm; /* test 121 */
 		if (mus_src_pcm) {
@@ -320,6 +320,8 @@ static void mus_commands(void)
 		if (mus_step <= 0)
 			mus_live = 0;
 	}
+	__sync_synchronize(); /* test 199: seen once mus_live says it (lsound_music_on) */
+	mus_cmd_seen = n;
 }
 
 /* test 158: the latest jingle play / stop */
@@ -330,7 +332,6 @@ static void jingle_commands(void)
 	if (n == jingle_cmd_seen)
 		return;
 	__sync_synchronize();
-	jingle_cmd_seen = n;
 	if (jingle_cmd == JINGLE_PLAY && jingle_lr && jingle_frames) {
 		jingle_cur = jingle_lr;
 		jingle_n = jingle_frames;
@@ -345,6 +346,8 @@ static void jingle_commands(void)
 		if (jingle_step <= 0)
 			jingle_live = 0;
 	}
+	__sync_synchronize(); /* test 199: seen once jingle_live says it (lsound_jingle_on) */
+	jingle_cmd_seen = n;
 }
 
 /* test 158: the jingle's n output samples added into l and r (48 kHz stereo s16, no resampling) */
@@ -421,8 +424,7 @@ static void make_frame(uint32_t *dst)
 		}
 		if (v->pos / 3 >= v->n)
 			v->pcm = NULL;
-		else
-			n++;
+		n++; /* test 199: its last frame counts too (voice_end) */
 	}
 	for (i = 0; i < AF_SAMPLES; i++)
 		ml[i] = mr[i] = mix[i] * (1.0f / 32768.0f);
@@ -437,9 +439,11 @@ static void make_frame(uint32_t *dst)
 		}
 		if (v->pos >= v->n)
 			v->pcm = NULL;
-		else
-			n++;
+		n++;
 	}
+	if (n) /* test 199: this frame is number af_w, handed over when af_r is past it */
+		voice_end = af_w + 1;
+	__sync_synchronize();
 	busy = n;
 	if (mus_live)
 		mus_mix(ml, mr, AF_SAMPLES);
@@ -457,8 +461,11 @@ static uint32_t mix_task(void *u)
 	rs_init();
 	for (;;) {
 		while (req_r != req_w) { /* new sounds into a free voice, else the oldest one's */
-			const int id = req[req_r & (REQ_N - 1)];
-			int k, oldest = 0;
+			int id, k, oldest = 0;
+			__sync_synchronize(); /* test 199: the count before the request */
+			id = req[req_r & (REQ_N - 1)];
+			busy = 1; /* before it leaves the queue (lsound_busy); make_frame sets it again */
+			__sync_synchronize();
 			req_r = req_r + 1;
 			if (id < 0 || id >= LSND_COUNT || !la_sounds[id].pcm) /* test 97: not in ps2data.bin: silent */
 				continue;
@@ -471,11 +478,14 @@ static uint32_t mix_task(void *u)
 			vc[k].pos = 0;
 			vc[k].gain = (float)la_sounds[id].vol * (LS_GAIN / 128.0f);
 			vc[k].pcm = la_sounds[id].pcm;
-			busy = 1;
 		}
 		while (lrq_r != lrq_w) { /* test 163: stereo 48 kHz clip into a free slot, else the oldest */
-			struct lr_req r = lrq[lrq_r & (LR_REQ_N - 1)];
+			struct lr_req r;
 			int k, oldest = 0;
+			__sync_synchronize(); /* test 199: as above */
+			r = lrq[lrq_r & (LR_REQ_N - 1)];
+			busy = 1;
+			__sync_synchronize();
 			lrq_r = lrq_r + 1;
 			if (!r.pcm || !r.n)
 				continue;
@@ -488,7 +498,6 @@ static uint32_t mix_task(void *u)
 			lrv[k].n = r.n;
 			lrv[k].pos = 0;
 			lrv[k].gain = r.gain;
-			busy = 1;
 		}
 		mus_commands();
 		jingle_commands();
@@ -595,7 +604,15 @@ void lsound_stop(void)
 
 int lsound_busy(void)
 {
-	return busy || req_r != req_w || lrq_r != lrq_w;
+	if (!driver) /* test 199: no sound: nothing to wait for (a launch waited for ever) */
+		return 0;
+	if (req_r != req_w || lrq_r != lrq_w)
+		return 1;
+	__sync_synchronize();
+	if (busy)
+		return 1;
+	__sync_synchronize();
+	return (int)(voice_end - af_r) > 0; /* mixed, not yet with the driver */
 }
 
 int lsound_music_set(const unsigned char *mp3, unsigned n)
@@ -698,7 +715,10 @@ void lsound_music_stop(void)
 
 int lsound_music_on(void)
 {
-	return mus_live || mus_cmd_n != mus_cmd_seen;
+	if (mus_cmd_n != mus_cmd_seen)
+		return 1;
+	__sync_synchronize();
+	return mus_live;
 }
 
 unsigned lsound_music_loops(void)
@@ -730,5 +750,8 @@ void lsound_jingle_stop(void)
 
 int lsound_jingle_on(void)
 {
-	return jingle_live || jingle_cmd_n != jingle_cmd_seen;
+	if (jingle_cmd_n != jingle_cmd_seen)
+		return 1;
+	__sync_synchronize();
+	return jingle_live;
 }

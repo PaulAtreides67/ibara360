@@ -103,7 +103,7 @@ static int game = ACH_IBARA;
 
 static uint64_t earned;   /* bit id - 1: told (or the profile's); test 108: 64 bits, 33 achievements */
 static int auto_runs;     /* the PC harness: every run from its start counts (no main.c to call ach_run_start) */
-static const char *note;
+static const char *note[ACH_COUNT + 1]; /* test 199: each id's own reason */
 static int found[ACH_COUNT + 1];
 static int ok;            /* this vblank may earn (eligible, the run on): every tracker still runs without it */
 
@@ -175,9 +175,9 @@ int ach_seen(int *out, int max)
 	return n;
 }
 
-const char *ach_note(void)
+const char *ach_note(int id)
 {
-	return note;
+	return id >= 1 && id <= ACH_COUNT ? note[id] : NULL;
 }
 
 void ach_init(int g)
@@ -247,7 +247,7 @@ static void hit(int id, const char *why)
 {
 	if (ok && id >= 1 && id <= ACH_COUNT && !found[id]) {
 		found[id] = 1;
-		note = why;
+		note[id] = why;
 	}
 }
 
@@ -677,7 +677,7 @@ int ach_frame(const struct ach_input *in, int *out, int max)
 {
 	int run, n = 0;
 
-	note = NULL;
+	memset(note, 0, sizeof(note));
 	memset(found, 0, sizeof(found));
 	/* the ending and the name entry come at a run's end, out of its frames: the run's eligibility, a run seen */
 	ok = in->eligible && run_any;

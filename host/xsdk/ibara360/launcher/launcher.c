@@ -116,7 +116,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "198" /* test 198: launcher unchanged; test 197: fixes from the code review: STORY in TATE (6 textures), the BOOK's last lines, the ini after a failed read, LT / RT without the TATE painting; test 196: launcher unchanged; test 195: launcher unchanged;test 194: launcher unchanged; test 193: launcher unchanged; test 192: version 1.09; test 191: launcher true 240p back ~0.3 s after the Guide closes; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES trigger in t240.c; the launcher keeps t240_kpatch 2); test 187: the GUIDE button drops true 240p to 480i (pads_press, t240.c guide_press); test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_TEST "199" /* test 199: more fixes from the code review (work/g199/SPEC.md); test 198: launcher unchanged; test 197: fixes from the code review: STORY in TATE (6 textures), the BOOK's last lines, the ini after a failed read, LT / RT without the TATE painting; test 196: launcher unchanged; test 195: launcher unchanged;test 194: launcher unchanged; test 193: launcher unchanged; test 192: version 1.09; test 191: launcher true 240p back ~0.3 s after the Guide closes; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES trigger in t240.c; the launcher keeps t240_kpatch 2); test 187: the GUIDE button drops true 240p to 480i (pads_press, t240.c guide_press); test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -657,7 +657,7 @@ struct en_item {
 };
 
 static char *en_txt;                            /* the file, NUL-terminated, kept for the run (NULL = no English view) */
-static int en_ok;                               /* 1 = the English text is there */
+static volatile int en_ok;                      /* 1 = the English text is there */
 static int en_off[EN_PAGES], en_blen[EN_PAGES]; /* page n's block: start and length in en_txt (length 0 = none) */
 static struct en_item en_it[EN_LINES];
 static float en_ry[EN_LINES], en_rk[EN_LINES];  /* per row: y (from the body's top) and scale */
@@ -765,6 +765,10 @@ static void en_init(void)
 	int nb, ls, le, cur = 0, v, q, pos, pages, n = 0;
 	size_t got;
 
+	if (!ps2) { /* test 199: the English view would be blank */
+		log_printf(C_YELLOW, "BOOK: NO ENGLISH VIEW (ITS FONT IS IN PS2DATA.BIN)");
+		return;
+	}
 	if (launch_path(p, sizeof(p), EN_FILE)) {
 		log_printf(C_YELLOW, "BOOK: NO IBARABOOK_EN.TXT (NO ENGLISH VIEW)");
 		return;
@@ -827,6 +831,7 @@ static void en_init(void)
 	for (v = 1; v <= pages && v < EN_PAGES; v++)
 		if (en_has_text(v))
 			n++;
+	__sync_synchronize(); /* test 199: the text and its index before the flag (the main thread reads them) */
 	en_ok = 1;
 	book_set_en_hint(1);
 	log_printf(C_GREEN, "BOOK: IBARABOOK_EN.TXT READ, %d PAGES WITH TEXT, %u KB", n, (unsigned)(len / 1024));
@@ -2471,7 +2476,8 @@ static uint32_t load_task(void *u)
 		           (unsigned)GALLERY_MP3_Z_BYTES, (unsigned)GALLERY_MP3_KBPS, hz, tb_us(t0, tb_read()) / 1000);
 	}
 	music_ready = hz ? 1 : -1;
-	story_music_start(hz ? m : NULL, n); /* test 121: UNLISTED for the STORY viewer (and the gallery's MP3 measured for the log) */
+	if (story_ready > 0) /* test 199: 30 MB of music only with a STORY to play it in */
+		story_music_start(hz ? m : NULL, n); /* test 121: UNLISTED for the STORY viewer (and the gallery's MP3 measured for the log) */
 	for (;;) { /* test 121: the STORY's slides too, the gallery's pictures only with the gallery */
 		const unsigned req = pic_req;
 		if (gal_ready > 0 && req != pic_done) {
@@ -2480,8 +2486,10 @@ static uint32_t load_task(void *u)
 			while ((int)(frame - slot_used[k]) < SLOTS)
 				xsdk_thread_sleep(1);
 			t0 = tb_read();
-			if (gal_unpack(&gal_e[GAL_SHEETS + pn], &t_pic[k]))
+			if (gal_unpack(&gal_e[GAL_SHEETS + pn], &t_pic[k])) {
 				log_printf(C_RED, "GALLERY: PICTURE %d DID NOT UNPACK", pn + 1);
+				put_px(&t_pic[k], NULL, 0, 0, GAL_PIC_W, GAL_PIC_W); /* test 199: not the last picture again */
+			}
 			pic_ms = tb_us(t0, tb_read()) / 1000;
 			__sync_synchronize();
 			pic_done = req;
@@ -2781,7 +2789,7 @@ static int ini_read_true240p(const char *path)
 {
 	FILE *f = fopen(path, "r");
 	char line[256];
-	int t = -1;
+	int t = 0; /* test 199: a file without the line is OFF (-1: no file), as ini_read_tate: never the next file's */
 
 	if (!f)
 		return -1;
@@ -5503,8 +5511,12 @@ static uint32_t main_task(void *u)
 		go(ST_MODE);
 	} else {
 		/* test 158: fresh boot only: the intro, then the launcher as now (fix 2) */
-		if (intro_init())
+		if (intro_init()) { /* test 199: what it had made goes back (step frees the textures) */
 			log_printf(C_RED, "INTRO: NOT READY (BAD OR MISSING INTRO.BIN)");
+			free(intro_scratch);
+			intro_scratch = NULL;
+			intro_free_tex_at = 1;
+		}
 		if (intro_ready) {
 			intro_start_vid();
 			go(ST_INTRO_VID);

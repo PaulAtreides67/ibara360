@@ -235,6 +235,8 @@ static void drv_callback(const uint32_t *context)
 		f = af_mem + (r & (AF_RING - 1)) * AF_WORDS;
 		__atomic_store_n(&af_r, r + 1, __ATOMIC_RELEASE);
 		drv_counts.played = drv_counts.played + 1;
+		/* test 199: a menu sound's frames left from a pause: not at the next one */
+		__atomic_store_n(&ax_r, __atomic_load_n(&ax_w, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
 	} else {
 		if (af_play) {
 			af_play = 0;
@@ -403,7 +405,7 @@ static void cut_queue(void)
 	const unsigned r = __atomic_load_n(&af_r, __ATOMIC_ACQUIRE), w = af_w;
 	unsigned k;
 
-	for (k = r + 1; k != w && k - r < AF_RING; k++) {
+	for (k = r + 1; (int)(w - k) > 0 && k - r < AF_RING; k++) { /* test 199: none when the queue is empty (w == r) */
 		uint32_t *dst = af_mem + (k & (AF_RING - 1)) * AF_WORDS;
 		unsigned i;
 		for (i = 0; i < AF_SAMPLES; i++) {
@@ -784,8 +786,10 @@ int sound_start(const uint8_t *rom, uint32_t bytes, int check, int set, unsigned
 	if (drv_counts.reg_result != ERROR_SUCCESS)
 		return -2;
 	__atomic_store_n(&driver, registered, __ATOMIC_RELEASE);
-	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, thread_main, NULL, SOUND_THREAD)))
+	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, thread_main, NULL, SOUND_THREAD))) {
+		sound_stop(); /* test 199: no thread: no callbacks either */
 		return -3;
+	}
 	NtClose(h);
 	return 0;
 }

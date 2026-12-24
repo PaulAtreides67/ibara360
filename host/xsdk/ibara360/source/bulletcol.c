@@ -137,6 +137,18 @@ uint16_t bulletcol_recolour_pixel(uint16_t orig, uint8_t target_r, uint8_t targe
     return argb1555_pack(1, nr5, ng5, nb5);
 }
 
+/* test 199: the pages read so far given back (every failure of parse_u2_directory) */
+static void free_pages(void)
+{
+    for (int i = 0; i < BULLET_PAGES_TOTAL; i++) {
+        free(orig_pages[i]);
+        orig_pages[i] = NULL;
+        free(opaque_masks[i]);
+        opaque_masks[i] = NULL;
+        page_pixel_offsets[i] = 0;
+    }
+}
+
 /* parse U2 directory to find the 18 bullet pages */
 static int parse_u2_directory(int kuro)
 {
@@ -157,6 +169,7 @@ static int parse_u2_directory(int kuro)
     /* from raw 0x840: count x {u32 BE block, u32 BE byte offset from that block's start, u32 size, 0} */
     uint32_t dir_off = 0x840;
     int found = 0;
+    free_pages();
     for (uint32_t f = 0; f < file_count && dir_off + 16 <= cv1k_nand_size; f++, dir_off += 16) {
         uint32_t block = be32_read(cv1k_nand, dir_off);
         uint32_t offset = be32_read(cv1k_nand, dir_off + 4);
@@ -176,7 +189,14 @@ static int parse_u2_directory(int kuro)
         }
 
         /* page data starts at block*0x21000 + offset + 16 (16-byte header) */
-        uint32_t file_base = block * BULLET_BLOCK_SIZE + offset;
+        uint64_t base64 = (uint64_t)block * BULLET_BLOCK_SIZE + offset;
+        if (base64 + BULLET_FILE_HEADER + BULLET_PAGE_BYTES > cv1k_nand_size) { /* test 199: before the header is read */
+            log_printf(C_RED, "BULLET COLORS: PAGE %d OUT OF BOUNDS (BLOCK %u + %u, U2 %u)",
+                       pages[match_idx], (unsigned)block, (unsigned)offset, (unsigned)cv1k_nand_size);
+            free_pages();
+            return 0;
+        }
+        uint32_t file_base = (uint32_t)base64;
         uint32_t pixel_base = file_base + BULLET_FILE_HEADER;
 
         /* read header: +0x0C u16 BE w-1, u16 BE h-1 (from file_base) */
@@ -187,12 +207,7 @@ static int parse_u2_directory(int kuro)
         if (w != BULLET_PAGE_W || h != BULLET_PAGE_H) {
             log_printf(C_RED, "BULLET COLORS: PAGE %d SIZE %dx%d != 256x256",
                        pages[match_idx], w, h);
-            return 0;
-        }
-
-        if (pixel_base + BULLET_PAGE_BYTES > cv1k_nand_size) {
-            log_printf(C_RED, "BULLET COLORS: PAGE %d OUT OF BOUNDS (BASE %u + %u > %u)",
-                       pages[match_idx], pixel_base, BULLET_PAGE_BYTES, cv1k_nand_size);
+            free_pages();
             return 0;
         }
 
@@ -203,6 +218,7 @@ static int parse_u2_directory(int kuro)
             log_printf(C_RED, "BULLET COLORS: OUT OF MEMORY FOR PAGE %d", pages[match_idx]);
             free(orig);
             free(mask);
+            free_pages();
             return 0;
         }
 
@@ -223,14 +239,7 @@ static int parse_u2_directory(int kuro)
 
     if (found != BULLET_PAGES_TOTAL) {
         log_printf(C_RED, "BULLET COLORS: FOUND %d OF 18 PAGES (FILE COUNT %u)", found, file_count);
-        /* free what we allocated */
-        for (int i = 0; i < BULLET_PAGES_TOTAL; i++) {
-            free(orig_pages[i]);
-            orig_pages[i] = NULL;
-            free(opaque_masks[i]);
-            opaque_masks[i] = NULL;
-            page_pixel_offsets[i] = 0;
-        }
+        free_pages();
         return 0;
     }
 

@@ -819,8 +819,7 @@ static int lay_box(int b, int a, int z, int jp)
 					struct pitem *q = &it[nit++]; /* the second half a line lower (drawn after the box's run) */
 					*q = *p;
 					snprintf(q->s, sizeof(q->s), "%s", p->s + at + (p->s[at] == ',' ? 2 : 1));
-					p->s[at] = 0;
-					len = at;
+					len = at; /* test 199: p->s stays whole (n cuts it): the English pass after a Japanese one splits it again */
 					p->n = (short)len;
 					q->n = (short)strlen(q->s);
 					q->ny = (short)(p->ny + 10);

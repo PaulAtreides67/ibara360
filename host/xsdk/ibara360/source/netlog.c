@@ -43,6 +43,7 @@ struct nl_stream {
 	uint8_t *buf;             /* the ring (NULL: the bytes are counted, not kept) */
 	uint32_t mask;            /* ring size - 1, a power of two */
 	volatile uint32_t end;    /* bytes put since the name */
+	volatile uint32_t claim;  /* test 199: end once the put being copied is in: what it overwrites is gone already */
 	volatile uint32_t asked;  /* the last POLL's offset for this session */
 	volatile int lock;
 };
@@ -151,6 +152,7 @@ void netlog_name(int k, const char *name)
 	held = lock(&st[k]);
 	snprintf(st[k].name, sizeof(st[k].name), "%s", name);
 	st[k].end = 0;
+	st[k].claim = 0;
 	st[k].asked = 0;
 	unlock(&st[k], held);
 }
@@ -169,6 +171,8 @@ void netlog_put(int k, const void *bytes, unsigned n)
 		return;
 	held = lock(s);
 	e = s->end;
+	s->claim = e + n;
+	__sync_synchronize(); /* test 199: the claim before the bytes it covers (send_data) */
 	if (s->buf) {
 		const uint32_t size = s->mask + 1, skip = n > size ? n - size : 0;
 		uint32_t w = e + skip, left = n - skip;
@@ -326,6 +330,9 @@ static void send_data(const struct sockaddr_in *to, unsigned k, uint32_t off, un
 	put32(b + 8, session);
 	put32(b + 12, off);
 	ring_read(&st[k], off, b + NL_DATA_HDR, len);
+	__sync_synchronize(); /* the bytes before the claim */
+	if (off < first_of(&st[k], st[k].claim) || off + len > st[k].end)
+		return; /* test 199: overwritten meanwhile (or the stream named again): the PC asks again from the INFO's first */
 	send_dgram(to, b, NL_DATA_HDR + len);
 }
 

@@ -358,17 +358,22 @@ static int bk_bake(XsdkTexture *t, unsigned w, unsigned h, const char *s, uint32
  * (book_close does not free them) */
 static int bk_make(void)
 {
+	static const struct {
+		XsdkTexture *t;
+		unsigned w, h;
+	} tex[] = {
+		{&bk_tex, BK_W, BK_H},         {&bk_half[0], BK_HW, BK_HH},   {&bk_half[1], BK_HW, BK_HH},
+		{&bk_txt, BK_TXT_W, BK_TXT_H}, {&bk_msg, BK_MSG_W, BK_MSG_H}, {&bk_fail, BK_MSG_W, BK_MSG_H},
+	};
+	static unsigned n; /* test 199: the textures made: a later open goes on from the one that failed */
+
 	if (bk_made)
 		return 0;
-	if (!NT_SUCCESS(xsdk_texture_create(&bk_tex, XSDK_FORMAT_A8R8G8B8, BK_W, BK_H, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&bk_half[0], XSDK_FORMAT_A8R8G8B8, BK_HW, BK_HH, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&bk_half[1], XSDK_FORMAT_A8R8G8B8, BK_HW, BK_HH, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&bk_txt, XSDK_FORMAT_A8R8G8B8, BK_TXT_W, BK_TXT_H, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&bk_msg, XSDK_FORMAT_A8R8G8B8, BK_MSG_W, BK_MSG_H, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&bk_fail, XSDK_FORMAT_A8R8G8B8, BK_MSG_W, BK_MSG_H, 1, false))) {
-		log_printf(C_RED, "BOOK: OPEN FAILED (NO GPU MEMORY FOR ITS TEXTURES)");
-		return -1;
-	}
+	for (; n < sizeof(tex) / sizeof(tex[0]); n++)
+		if (!NT_SUCCESS(xsdk_texture_create(tex[n].t, XSDK_FORMAT_A8R8G8B8, tex[n].w, tex[n].h, 1, false))) {
+			log_printf(C_RED, "BOOK: OPEN FAILED (NO GPU MEMORY FOR ITS TEXTURES)");
+			return -1;
+		}
 	bk_bake(&bk_msg, BK_MSG_W, BK_MSG_H, "LOADING", C_WHITE, BK_MSG_SC);
 	bk_fail_key = -1;
 	bk_made = 1;
@@ -675,6 +680,7 @@ static int bk_load_full(int p)
 	bk_full_pg = 0; /* test 140: the texture no longer holds the old page once its top half is overwritten */
 	bk_store_rows(&bk_tex, BK_W, 0, BK_HH, argb);
 	free(argb);
+	bk_end_write(); /* test 199: not held through the other half's read (book_close waits for it); bk_full_pg is 0 */
 
 	argb = bk_read_decode(&bk_btab[p - 1], p, BK_W, BK_HH, "PAGE HALF B", 0, &fail);
 	if (!argb) {
@@ -682,8 +688,12 @@ static int bk_load_full(int p)
 			log_printf(C_RED, "BOOK: PAGE %d HALF B DOES NOT DECODE (HEAP FREE %u KB)", p, bk_heap_free_kb());
 		else
 			log_printf(C_RED, "BOOK: PAGE %d HALF B NOT READ (HEAP FREE %u KB)", p, bk_heap_free_kb());
-		bk_end_write();
 		bk_full_fail = p;
+		return 1;
+	}
+	if (!bk_begin_write()) {
+		free(argb);
+		bk_end_write();
 		return 1;
 	}
 	bk_store_rows(&bk_tex, BK_W, BK_HH, BK_HH, argb);
@@ -890,15 +900,13 @@ int book_input(unsigned press, unsigned held, int stick_x, int stick_y)
 		if ((press & BOOK_BTN_LEFT) && bk_px <= -limx + eps) {
 			const int z = bk_zoom;
 			bk_turn(-1);
-			bk_zoom = z; /* keep zoom across page turn */
+			bk_zoom = z; /* keep zoom across page turn; test 199: bk_turn's bk_top stays: the new page's top */
 			bk_px = limx;
-			bk_top = 0;
 		} else if ((press & BOOK_BTN_RIGHT) && bk_px >= limx - eps) {
 			const int z = bk_zoom;
 			bk_turn(1);
 			bk_zoom = z; /* keep zoom across page turn */
 			bk_px = -limx;
-			bk_top = 0;
 		}
 	}
 	if (sx == 0)
@@ -976,6 +984,20 @@ static void bk_message(book_quad_fn quad, float cx, float ph, float kt, float pa
 	}
 }
 
+/* test 199: 1 = this frame may draw the textures (held: they hold the page on screen). bk_idle goes to 0 before bk_busy is
+ * read, so a decoder that sets bk_busy just after the read still waits its BK_IDLE_FRAMES */
+static int bk_can_draw(int held)
+{
+	const int idle = bk_idle;
+
+	bk_idle = 0;
+	__sync_synchronize();
+	if (held && !bk_busy)
+		return 1;
+	bk_idle = idle < 1000 ? idle + 1 : idle;
+	return 0;
+}
+
 /* test 174: the English view (book_set_view_rect): the page at FIT inside the rectangle (the page's aspect, centred), no zoom
  * and no line; LOADING or the failure at the rectangle's centre. quad, par and kt as book_draw's (logical space). */
 static void bk_draw_view(book_quad_fn quad, float par, float kt)
@@ -990,17 +1012,14 @@ static void bk_draw_view(book_quad_fn quad, float par, float kt)
 	if (pw > rw)
 		pw = rw;
 	phs = pw * par / aspect;
-	if (bk_full_pg == bk_cur && !bk_busy) {
+	if (bk_can_draw(bk_full_pg == bk_cur)) {
 		const float x0 = bk_vr_x0 + (rw - pw) / 2;
 		const float y0 = bk_vr_y0 + (rh - phs) / 2;
 		const float uv[4][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
 
-		bk_idle = 0;
 		quad(&bk_tex, x0, y0, x0 + pw, y0 + phs, uv);
 	} else {
 		/* bk_message centres at ph / 2: ph = y0 + y1 puts it at the rectangle's centre */
-		if (bk_idle < 1000)
-			bk_idle++;
 		bk_message(quad, bk_vr_x0 + rw / 2, bk_vr_y0 + bk_vr_y1, kt, par, bk_full_fail == bk_cur ? bk_cur : 0);
 	}
 }
@@ -1038,9 +1057,8 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 	}
 	if (bk_zoom || !bk_spread || rot) { /* one page (FIT, or the zoom's page); test 147: always one page when rotated */
 		page = bk_zoom ? bk_zoom_page() : bk_cur;
-		ready = bk_full_pg == page && !bk_busy;
+		ready = bk_can_draw(bk_full_pg == page);
 		if (ready) {
-			bk_idle = 0;
 			if (!bk_zoom) { /* FIT: fit both ways; test 148: rotated page's width must not exceed the view */
 				const float pwf = ph * aspect / par;
 				const float pw = pwf < fw ? pwf : fw;
@@ -1081,8 +1099,6 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 				}
 			}
 		} else {
-			if (bk_idle < 1000)
-				bk_idle++;
 			bk_message(dq, cx, ph, kt, par, bk_full_fail == page ? page : 0);
 		}
 	} else { /* test 139 F2: the spread, two half pages at FIT, each the page's aspect; the cover's left half is empty */
@@ -1090,9 +1106,8 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 		int f = 0;
 
 		bk_pages_of(bk_spread_of(bk_cur), &l, &r);
-		ready = !bk_busy && (!l || bk_half_pg[0] == l) && (!r || bk_half_pg[1] == r);
+		ready = bk_can_draw((!l || bk_half_pg[0] == l) && (!r || bk_half_pg[1] == r));
 		if (ready) {
-			bk_idle = 0;
 			{
 				const float uv[4][2] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}}; /* test 147 FIX_2 */
 				if (l)
@@ -1101,8 +1116,6 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 					dq(&bk_half[1], cx, 0, cx + hwf, ph, uv);
 			}
 		} else {
-			if (bk_idle < 1000)
-				bk_idle++;
 			if (l && bk_half_fail[0] == l && bk_half_pg[0] != l)
 				f = l;
 			else if (r && bk_half_fail[1] == r && bk_half_pg[1] != r)

@@ -1333,7 +1333,8 @@ void settings_load(const char *dev)
 		if (!set_seen[CTL_SET_ARR]) {
 			int p;
 			for (p = 0; p < CTL_PADS; p++) {
-				memcpy(cfg.ctl[p][CTL_SET_ARR], cfg.ctl[p][SET_IBARA], sizeof(cfg.ctl[p][SET_IBARA]));
+				const int from = p2_seen[SET_IBARA] ? p : 0; /* test 199: no P2 lines: P2 plays with P1's */
+				memcpy(cfg.ctl[p][CTL_SET_ARR], cfg.ctl[from][SET_IBARA], sizeof(cfg.ctl[p][SET_IBARA]));
 				cfg.ctl[p][CTL_SET_ARR][CTL_X] = FN_B3;
 				cfg.ctl[p][CTL_SET_ARR][CTL_Y] = FN_B4;
 				cfg.ctl[p][CTL_SET_ARR][CTL_RB] = FN_LOCK;
@@ -1785,7 +1786,7 @@ void settings_rows(char t[SETTINGS_ROWS][100], uint32_t color[SETTINGS_ROWS])
 	snprintf(t[0], 100, "INI %s: CARD %d PIC %s TATE %c%c SCAN %s SAVE %d SPEC %d", ini_state, cfg.card,
 	         cfg.picture[pic_shape()] == PIC_FULL ? "FULL" : cfg.picture[pic_shape()] == PIC_CUSTOM ? "CUST" : "INT", "-LR"[cfg.tate], /* test 178: this shape's */
 	         cfg.flip ? 'U' : ' ', scan, cfg.save, cfg.special); /* test 124: U = upside down */
-	color[0] = ini_bad || strstr(ini_state, "DEFAULTS") ? C_YELLOW : C_GREEN;
+	color[0] = ini_bad || strstr(ini_state, "DEFAULTS") || strstr(ini_state, "NOT ") ? C_YELLOW : C_GREEN;
 	if (!save_on) {
 		snprintf(t[1], 100, "SAVE OFF%s", dev_name[0] ? " (SAVE = 0 IN THE INI)" : " (NO STORAGE DEVICE)");
 		color[1] = C_DIM;

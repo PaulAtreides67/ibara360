@@ -41,7 +41,7 @@ static volatile int forced; /* test 91: wgate_force */
 
 static int busy(void)
 {
-	uint32_t b = g_busy, f = g_frame;
+	const uint32_t b = __atomic_load_n(&g_busy, __ATOMIC_ACQUIRE), f = g_frame; /* test 199: in this order */
 
 	return !forced && b && f - b < WGATE_FRAMES;
 }
@@ -109,9 +109,9 @@ unsigned wgate_frame(uint32_t frame, uint64_t band0, uint64_t band1, int late)
 		hold_seen = hs;
 		bits |= PF_HELD;
 	}
+	g_frame = frame + 1; /* test 199: first, or busy() could see a busy frame ahead of it (f - b wraps: not busy) */
 	if (band0 >= BAND_TICKS)
-		g_busy = frame + 1;
-	g_frame = frame + 1;
+		__atomic_store_n(&g_busy, frame + 1, __ATOMIC_RELEASE);
 	if (w) {
 		bits |= PF_WRITE;
 		f_write++;

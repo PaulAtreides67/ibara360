@@ -77,7 +77,7 @@ int ach_seen(int *out, int max);
 /* the name for logs */
 const char *ach_name(int id);
 
-/* why the last frame's check said what it did, for the log (NULL: nothing to say) */
-const char *ach_note(void);
+/* why achievement id was found by the last frame's check, for the log (NULL: it was not) */
+const char *ach_note(int id);
 
 #endif

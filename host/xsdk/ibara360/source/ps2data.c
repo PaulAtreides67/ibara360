@@ -82,13 +82,24 @@ int ps2data_open(void)
 	count = be32(h + 12);
 	toff = be32(h + 16);
 	file_bytes = (uint32_t)len;
-	if (!count || count > 4096 || toff < PS2DATA_HEAD || toff + count * PS2DATA_ENTRY > file_bytes ||
-	    !(t = malloc(count * PS2DATA_ENTRY)) || !(tab = calloc(count, sizeof(*tab)))) {
+	if (!count || count > 4096 || toff < PS2DATA_HEAD || toff > file_bytes ||
+	    count * PS2DATA_ENTRY > file_bytes - toff) {
 		fclose(f);
 		return fail(-2, "PS2DATA.BIN IS DAMAGED (ITS TABLE)");
 	}
+	t = malloc(count * PS2DATA_ENTRY);
+	tab = calloc(count, sizeof(*tab));
+	if (!t || !tab) { /* test 199: not the file's fault */
+		free(t);
+		free(tab);
+		tab = NULL;
+		fclose(f);
+		return fail(-2, "NO MEMORY FOR PS2DATA.BIN'S TABLE");
+	}
 	if (fseek(f, (long)toff, SEEK_SET) || fread(t, PS2DATA_ENTRY, count, f) != count) {
 		free(t);
+		free(tab);
+		tab = NULL;
 		fclose(f);
 		return fail(-2, "PS2DATA.BIN IS DAMAGED (SHORT)");
 	}
@@ -106,8 +117,11 @@ int ps2data_open(void)
 		e->w = (uint16_t)(p[52] << 8 | p[53]);
 		e->h = (uint16_t)(p[54] << 8 | p[55]);
 		e->extra = be32(p + 56);
-		if (e->off > file_bytes || e->stored > file_bytes - e->off) {
+		if (e->off > file_bytes || e->stored > file_bytes - e->off ||
+		    (!(e->flags & PS2F_ZLIB) && e->size > e->stored)) { /* test 199: ps2data_load reads size bytes of it */
 			free(t);
+			free(tab);
+			tab = NULL;
 			return fail(-2, "PS2DATA.BIN IS DAMAGED (CUT SHORT?)");
 		}
 	}
