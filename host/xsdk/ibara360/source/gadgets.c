@@ -372,6 +372,7 @@ static struct {
 	unsigned cand_n;          /* vblanks it has been */
 	int boss, boss_hp, boss_max; /* boss: an enemy part's index (-1 = none) */
 	int boss_tier;            /* boss_find's tier (3 = not fighting yet) */
+	int boss_main;            /* test 198: a part worth 100000+ is there: the stage's own boss, no midboss (50000) */
 	uint32_t boss_val;
 	int boss_left;            /* game frames until it withdraws (-1 = not known for this boss; test 62: bossclock.c) */
 	int boss_on;              /* the boss music plays */
@@ -460,7 +461,7 @@ static int dip_red; /* test 81: gd_input's dip_changed (the SCORE red) */
 static void boss_find(void)
 {
 	unsigned k;
-	int best = -1, tier = 4;
+	int best = -1, tier = 4, boss_main = 0;
 	uint32_t bv = 0;
 
 	for (k = 0; k < M->enemies; k++) {
@@ -470,12 +471,15 @@ static void boss_find(void)
 		if ((fl & 0x8000C000u) != 0x80008000u || !be16(a + 0x3C))
 			continue;
 		t = fl & 0x03000100u ? (v >= 100000 ? 1 : v >= 50000 ? 2 : 4) : v >= 100000 ? 3 : 4;
+		if (v >= 100000)
+			boss_main = 1;
 		if (t < tier || (t == tier && v > bv)) {
 			tier = t;
 			bv = v;
 			best = (int)k;
 		}
 	}
+	s.boss_main = boss_main;
 	if (best >= 0 && tier > 3)
 		best = -1;
 	if (!(best >= 0 && best == s.boss && bv == s.boss_val)) {
@@ -988,7 +992,6 @@ static const struct webdat_entry *sm_bbe;
 static void stagemap_frame(void)
 {
 	const unsigned b = *RAMP(M->stage);
-	const int up = s.boss >= 0 && (s.boss_tier < 3 || s.boss_on);
 	const uint32_t lay = M == &map_blk ? 0x0C286318u : 0x0C26CAE0u; /* the layer slots (8 x 0x4C, +8 the scroll) */
 	const float raw = (float)be32(lay + 8) / 65536.0f;
 
@@ -1003,7 +1006,9 @@ static void stagemap_frame(void)
 	 * the box snaps, and nothing here is integrated */
 	if (sm_n != sm_pn)
 		sm_hold = 0;
-	if (s.boss >= 0)
+	/* test 198: the stage's own boss only. A midboss (all worth 50000) held the box at the top for the rest of the stage
+	 * and showed the boss's picture. Not by s.boss_tier: stage 2's boss shows a 50000 part while its tank still waits */
+	if (s.boss >= 0 && s.boss_main)
 		sm_hold = 1;
 	sm_pn = sm_n;
 	if (sm_n >= 1 && sm_n <= SM_NMAPS) {
@@ -1012,7 +1017,7 @@ static void stagemap_frame(void)
 	} else {
 		sm_scroll = raw;
 	}
-	if (up) {
+	if (sm_hold && gadgets_boss_fight()) {
 		if (sm_fade < SM_FADE)
 			sm_fade++;
 	} else if (sm_fade > 0) {
@@ -1909,7 +1914,7 @@ static int rapid_on_weapon_row(const struct gd_lay *L)
 {
 	if (!RAPID_ON_WEAPON || stick_small_xtc(L))
 		return 0;
-	return L->wide ? 1 : !ctl_text_shown(L);
+	return L->v43 ? !ctl_text_shown(L) : 1; /* test 198: 4:3's wide is 1 too, so it had the row on both plates */
 }
 
 /* rows of 20 pixels: the shot's level (boxes) and the small P toward the next; ibara: the left and right options, the
