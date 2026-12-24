@@ -571,7 +571,7 @@ static volatile int menu_on, menu_sel;         /* the pad menu is up; the highli
  * GAMMA, CONTRAST, SATURATION per style (cfg.col_*, settings.c's color_adjust_<style> lines), RESET; BRIGHTNESS left
  * GENERAL SCREEN, the picture's brightness blend pass gone (BRIGHTNESS, CONTRAST, SATURATION in the colour matrix, GAMMA
  * = the look shaders' pow, a.x); the menus keep their colours */
-#define XEX_TEST "199"  /* test 199: more fixes from the code review (work/g199/SPEC.md); test 198: 4:3 RAPID row once, STAGE MAP follows the stage at midbosses, the replay label's speed on its own line; test 197: fixes from the code review (work/g197/SPEC.md): replays, bullet colours after a load, held sliders, achievements per profile, saves; test 196: the TRAINING return mute ends when the TRAINING page is left, no attract snap with a muted IBARA/KAKATTE; test 195:CD voices keep the hush for their whole key-on (TRAINING return IBARA/KAKATTE); test 194: TRAINING mutes IBARA and KAKATTE at a run's start and end; test 193: no attract snap while a load is due (training GAME OVER skip brought the initials song back); test 192: the 1.09 release; test 191: THE L3+R3 GUIDE: TRUE 240P BACK ~0.3 S AFTER IT CLOSES; test 190: THE L3+R3 GUIDE AT TRUE 240P BACK ON AT ONCE ON CLOSE (t240_tick in guide_hold_loop), SOUND QUIET FOR THE GUIDE'S 240P SWITCHES, TRUE 240P HELP NAMES L3+R3 FOR THE GUIDE; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P (XamShowGuideUI), XENON BUTTON DIAG, EMULATION + SOUND HELD WHILE THE GUIDE IS OPEN OUTSIDE A RUN; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES TRIGGER, INI t240_kpatch); test 187: GUIDE BUTTON DROPS TRUE 240P TO 480I (the pad's GUIDE bit, t240.c guide_press); test 186: SIZE scales the rotated 240p height too, 480i while the Guide is open; test 185: tate X SIZE at true 240p again, in whole lines; test 184: tate X POSITION in whole lines and X SIZE locked (1:1) at true 240p; test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
+#define XEX_TEST "200"  /* test 200: a replay is checked by the game's state, not by the screen (other BULLET COLORS stopped it); test 199: more fixes from the code review (work/g199/SPEC.md); test 198: 4:3 RAPID row once, STAGE MAP follows the stage at midbosses, the replay label's speed on its own line; test 197: fixes from the code review (work/g197/SPEC.md): replays, bullet colours after a load, held sliders, achievements per profile, saves; test 196: the TRAINING return mute ends when the TRAINING page is left, no attract snap with a muted IBARA/KAKATTE; test 195:CD voices keep the hush for their whole key-on (TRAINING return IBARA/KAKATTE); test 194: TRAINING mutes IBARA and KAKATTE at a run's start and end; test 193: no attract snap while a load is due (training GAME OVER skip brought the initials song back); test 192: the 1.09 release; test 191: THE L3+R3 GUIDE: TRUE 240P BACK ~0.3 S AFTER IT CLOSES; test 190: THE L3+R3 GUIDE AT TRUE 240P BACK ON AT ONCE ON CLOSE (t240_tick in guide_hold_loop), SOUND QUIET FOR THE GUIDE'S 240P SWITCHES, TRUE 240P HELP NAMES L3+R3 FOR THE GUIDE; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P (XamShowGuideUI), XENON BUTTON DIAG, EMULATION + SOUND HELD WHILE THE GUIDE IS OPEN OUTSIDE A RUN; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES TRIGGER, INI t240_kpatch); test 187: GUIDE BUTTON DROPS TRUE 240P TO 480I (the pad's GUIDE bit, t240.c guide_press); test 186: SIZE scales the rotated 240p height too, 480i while the Guide is open; test 185: tate X SIZE at true 240p again, in whole lines; test 184: tate X POSITION in whole lines and X SIZE locked (1:1) at true 240p; test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
  * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
  * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
 #define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
@@ -4375,9 +4375,9 @@ static void host_reapply(void)
 	if (host_seen[HOST_BULLETS])
 		*RAMP(ARRANGE_DESIGN) = (u8)(cfg.bullet_colours ? 0 : host_val[HOST_BULLETS]); /* test 137 B2: CUSTOM = NORMAL */
 #endif
-	/* test 197: the loaded VRAM's bullet pages in today's colours. Not in a playback: its screen hashes are of the
-	 * colours it was recorded with */
-	if (!rp_play && bulletcol_ok())
+	/* test 197: the loaded VRAM's bullet pages in today's colours; test 200: in a playback too (its check is not of the
+	 * screen any more) */
+	if (bulletcol_ok())
 		bulletcol_vram();
 	/* not the DIP SWITCHES: they are in the EEPROM, which a load leaves as it is; an attract slot taken with another
 	 * EEPROM is not loaded (attract_current) and is taken again at the logos / title (state_frame), and a run's slots
@@ -10989,8 +10989,8 @@ back:
  * the SCORE went red, "rename SCORE HISTORY to REPLAYS", "if a run used a stage restart, or load state, simply ignore
  * it", "make sure the replay save prompt shows up AFTER the initials entry screen"). A run's replay = its credit's slot
  * (SLOT_CREDIT, taken when the run first shows a stage; FULL RESTART loads it and starts the replay again) and the
- * board's ports at every emulated vblank from that slot's own (rp_base), as the recording's lines have them, with the
- * screen hash every RP_EVERY vblanks, and what a load leaves as it is: the EEPROM, the RTC9701's registers, ARRANGE's
+ * board's ports at every emulated vblank from that slot's own (rp_base), as the recording's lines have them, with a
+ * hash of the game's state every RP_EVERY vblanks (test 200: rp_state_hash; before: the screen's), and what a load leaves as it is: the EEPROM, the RTC9701's registers, ARRANGE's
  * BULLET DESIGN. The run's end (STATE_RUN_GAP vblanks out of it) keeps SLOT_CREDIT and the ports go on through GAME
  * OVER, the initials and the ranking; SAVE REPLAY? comes once the scene changes (sm_after: the attract's first demo),
  * or at once when a new run starts first, the game paused (rp_question). A playback (the REPLAYS page's A) loads the
@@ -11000,7 +11000,9 @@ back:
  * player's back, loads the attract's slot and opens the menu on the page again. */
 #define RP_MAX_FRAMES 432000u  /* 2 hours at 60 Hz: 1.7 MB of ports (allocated before the save states' pool; 2.5 hours
                                 * left ARRANGE's 115 MB free exactly the pool's 8192 blocks, 2 hours ~1 MB more) */
-#define RP_EVERY 32            /* a screen hash every this many vblanks */
+#define RP_EVERY 32            /* a hash (rp_state_hash) every this many vblanks */
+#define RP_CHK_SCREEN 0        /* rh.chk_kind: the hashes are the screen's (tests 86-199) */
+#define RP_CHK_STATE 1         /* test 200: rp_state_hash's */
 #define RP_CHK_MAX (RP_MAX_FRAMES / RP_EVERY + 1)
 #define RP_BUF_BYTES (RP_MAX_FRAMES * 4u + RP_CHK_MAX * 4u)
 #define RP_LABEL 180           /* vblanks the playback's label stays up (from its start and after a press) */
@@ -11021,7 +11023,9 @@ struct rp_host {                /* main.c's part of a replay's file */
 	 * vblank of the input section + 1 (0 = none) and the ship byte */
 	uint32_t join_k[2];
 	uint8_t join_b[2], join_pad[2];
-	uint8_t popups_half, popups_pad[3]; /* test 155: Kuro BL SCORE POPUPS SEE-THROUGH during the run (a file from before: 0 = SOLID) */
+	uint8_t popups_half; /* test 155: Kuro BL SCORE POPUPS SEE-THROUGH during the run (a file from before: 0 = SOLID) */
+	uint8_t chk_kind;    /* test 200: what the input section's hashes are of (RP_CHK_*; a file from before: 0 = the screen) */
+	uint8_t popups_pad[2];
 };
 static struct rp_host rh;
 static uint8_t *rp_buf;          /* the input section: a run's (being kept) or a playback's (loaded) */
@@ -11047,6 +11051,7 @@ static uint32_t rp_prev[NPADS];  /* the pads at the last vblank (a playback's B 
 static unsigned rp_wait;         /* vblanks a playback has waited for the attract's slot */
 static unsigned rp_saves, rp_plays;
 static uint8_t rp_cont_starts[2]; /* last starts byte per side (a rise from >= 1 = a continue) */
+static int rp_scr_said;          /* test 200: an older file's screen differed in this playback (logged once) */
 
 /* the PC harness replays a recording (its lines answer and start, its "# load" lines load) */
 static int rp_harness(void)
@@ -11147,6 +11152,21 @@ static struct tr_rec tr_rec_of(int s)
 	return r;
 }
 
+/* test 200 (test 199: a replay made with other BULLET COLORS stopped as OUT OF STEP at the first bullets, the game in
+ * step to the last cycle): what a playback is checked by, instead of the screen, which the host's own settings recolour:
+ * both sides' player records (place, score, lives, shot, bombs) and the logic-frame counter. Taken at the same point of
+ * host_vblank for the run and its playbacks */
+static uint32_t rp_state_hash(void)
+{
+	const int ib = game_set == SET_IBARA;
+	const uint32_t base = ib ? IB_PLAYER : TRB_PLAYER, bytes = 2u * (ib ? IB_SHIP_P2 : TRB_P2);
+	uint32_t h = 2166136261u, i;
+
+	for (i = 0; i < bytes; i += 4)
+		h = (h ^ BE32(RAMP(base + i))) * 16777619u;
+	return (h ^ BE32(RAMP(LOGIC_WORD))) * 16777619u;
+}
+
 /* state_taken (SLOT_CREDIT, base = this vblank) or state_load_now (FULL RESTART, base = the next vblank): a replay
  * from here, what a load leaves as it is kept as it is now */
 static void rp_capture_start(uint32_t base, const char *from)
@@ -11222,9 +11242,9 @@ static void rp_cancel(int why)
 		rp_cap = 0;
 }
 
-/* host_vblank, after state_frame: this vblank's ports (as rec_frame gets them), every RP_EVERY a screen hash, and the
- * run's summary (its sides' scores, the last stage, the SCORE red) */
-static void rp_capture(uint32_t hsum)
+/* host_vblank, after state_frame: this vblank's ports (as rec_frame gets them), every RP_EVERY its state's hash, and
+ * the run's summary (its sides' scores, the last stage, the SCORE red) */
+static void rp_capture(uint32_t state)
 {
 	uint32_t k;
 
@@ -11244,7 +11264,7 @@ static void rp_capture(uint32_t hsum)
 	rp_buf[k * 4u + 2] = in_port_l;
 	rp_buf[k * 4u + 3] = in_port_f;
 	if (k % RP_EVERY == 0)
-		memcpy(rp_buf + rp_chk_off + k / RP_EVERY * 4u, &hsum, 4);
+		memcpy(rp_buf + rp_chk_off + k / RP_EVERY * 4u, &state, 4);
 	rp_n++;
 	if (sm_run) {
 		const int st = stage_now();
@@ -11319,6 +11339,7 @@ static void rp_write(int num, int harness)
 	memcpy(rh.rtc, rp_cr_rtc, sizeof(rh.rtc));
 	rh.bullets = rp_cr_bullets;
 	rh.popups_half = (uint8_t)rp_cr_popups; /* test 155 */
+	rh.chk_kind = RP_CHK_STATE; /* test 200 */
 	rh.join_pad[0] = (uint8_t)rp_cr_nocont; /* test 132 */
 	rh.join_pad[1] = (uint8_t)rp_cr_trk; /* test 133 */
 	for (int s = 0; s < 2; s++) { /* test 117 */
@@ -11602,6 +11623,7 @@ static void rp_start(int harness)
 	rp_pb_trk = rh.join_pad[1] & 1; /* test 133 */
 	rp_base = (uint32_t)frame_count + 1; /* rt_state_load counts this vblank: the next host_vblank is the replay's 0 */
 	rp_play = 1;
+	rp_scr_said = 0; /* test 200 */
 	rp_plays++;
 	rp_label_left = RP_LABEL;
 	rp_speed = 100; /* test 197: not the last playback's */
@@ -11622,7 +11644,7 @@ static void rp_start(int harness)
 	state_load_now();
 }
 
-/* a playback ends (why 0 = its last vblank, 1 = B / BACK, 2 = a screen hash differs; test 87: 1 = its pause's QUIT
+/* a playback ends (why 0 = its last vblank, 1 = B / BACK, 2 = a hash differs; test 87: 1 = its pause's QUIT
  * REPLAY): the player's EEPROM, clock and BULLET DESIGN back, the attract's slot loaded (state_load_now, which does not
  * return), the page again after it */
 static void rp_end(int why)
@@ -11685,7 +11707,7 @@ static void rp_restart(void)
 }
 
 /* host_vblank, after pause_frame: SAVE REPLAY? (rp_ask), a playback's start (rp_req) or its checks and end */
-static void rp_vblank(uint32_t hsum)
+static void rp_vblank(uint32_t hsum, uint32_t state)
 {
 	/* the replay's start (the credit's slot taken during this frame): that slot loaded back at once, so the run goes on
 	 * from it as each of its playbacks will. After a load the rest of each function running at the slot's moment is
@@ -11745,8 +11767,14 @@ static void rp_vblank(uint32_t hsum)
 			why = 0;
 		if (why < 0 && k % RP_EVERY == 0) {
 			memcpy(&h, rp_buf + rp_chk_off + k / RP_EVERY * 4u, 4);
-			if (h != hsum)
-				why = 2;
+			if (rh.chk_kind == RP_CHK_STATE) {
+				if (h != state)
+					why = 2;
+			} else if (h != hsum && !rp_scr_said) { /* test 200: an older file: the colours, or really out of step: it plays on */
+				rp_scr_said = 1;
+				log_printf(C_YELLOW, "REPLAY: %04d'S SCREEN DIFFERS FROM VBLANK %u ON (OTHER BULLET COLORS, OR ANOTHER "
+				           "VERSION'S GAME): PLAYED ON", rp_num, (unsigned)k);
+			}
 		}
 		if (why == 3)
 			rp_restart();
@@ -14761,10 +14789,11 @@ void host_vblank(sh3_t *c)
 {
 	uint64_t t0 = tb_read(), emu = t0 - t_resume, w_emu = wait_ticks - wait_seen;
 	uint64_t t1, conv, cpu, host, now_cyc, w, exec;
-	uint32_t hsum;
+	uint32_t hsum, rp_state;
 	int b, late_after_load = 0, turbo;
 
 	hsum = screen_frame(); /* waits for the bands; test 14: the hash goes into the recording */
+	rp_state = rp_state_hash(); /* test 200: before any host write of this vblank */
 	{ /* test 137: NO ITEM ZONES, right after the frame's conversion / hash and before every other overlay that writes
 	 * into the game texture (ARRANGE's HUD, ticker, hitbox, turbo box, the menus), so those stay on top and are not
 	 * erased by the VRAM-sourced zone pixels (the source is the game's own VRAM pixel, converted as the frame does) */
@@ -14952,7 +14981,7 @@ void host_vblank(sh3_t *c)
 	hash_this_frame = 0;
 
 	pause_frame(); /* test 55: BACK in a run pauses here, before the next frame's inputs; test 69: the pause menu */
-	rp_vblank(hsum); /* test 86: SAVE REPLAY?, a playback's start, its checks and end */
+	rp_vblank(hsum, rp_state); /* test 86: SAVE REPLAY?, a playback's start, its checks and end */
 	speed_frame();   /* test 89: GAME SPEED's vblanks without an emulated frame */
 	if (hs_slot < 0 && hl_slot < 0 && state_load_slot < 0) { /* test 84: the PC harness's "# hddsave" / "# hddload" */
 		const int ks = REPLAY_HDD((unsigned)frame_count, 0), kl = REPLAY_HDD((unsigned)frame_count, 1);
@@ -14988,7 +15017,7 @@ void host_vblank(sh3_t *c)
 	cont_vblank(); /* test 132: CONTINUES ON/OFF */
 	rp_cont_check(); /* test 131: a continue cancels the replay */
 	cheat_rank_block(); /* test 131: no initials/ranking after a cheated run */
-	rp_capture(hsum); /* test 86: and a run's replay its ports */
+	rp_capture(rp_state); /* test 86: and a run's replay its ports */
 	{
 		/* test 14: this vblank's entry; the display vblanks this frame took, from the
 		 * time between the last two presents */
