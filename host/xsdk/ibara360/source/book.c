@@ -1030,6 +1030,7 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 	const unsigned phys_w = fb_w, phys_h = fb_h;
 	book_quad_fn dq = quad;
 	float fw, kt, strip, ph, cx, aspect;
+	const unsigned th = bk_own_line ? phys_h : 0; /* test 201 */
 	int l = 0, r = 0, ready, page = 0;
 	char s[64];
 
@@ -1046,7 +1047,12 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 		par = par > 0.001f ? 1.0f / par : 1.0f;
 	}
 	fw = (float)fb_w;
-	kt = fb_h >= 720 ? (float)fb_h / 720.0f : 1.0f; /* the text scale: fb_h / 720, never below 1 texel a pixel */
+	/* the text scale: the height / 720, never below 1 texel a pixel. Test 201: the screen's own height, so a rotated
+	 * line is as large as an upright one (it ran off both sides). Without the own line the caller has its footer in
+	 * the band (the launcher, 40 of 1280): the rotated height, as before */
+	kt = (float)(th ? th : fb_h) / 720.0f;
+	if (kt < 1.0f)
+		kt = 1.0f;
 	strip = 28.0f * kt;          /* the band at the bottom for the line */
 	ph = (float)fb_h - strip;   /* the page area's height on screen */
 	cx = fw / 2;                /* the centre line of the page / the spread */
@@ -1160,8 +1166,12 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad)
 			/* test 147 FIX_2: per-corner UVs TL,TR,BL,BR */
 			const float u1 = (float)bk_txt_w / BK_TXT_W, v1 = (float)(7 * BK_TXT_SC) / BK_TXT_H;
 			const float uv[4][2] = {{0, 0}, {u1, 0}, {0, v1}, {u1, v1}};
-			dq(&bk_txt, fw / 2 - (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 - 7.0f * BK_TXT_SC * kt / 2,
-			     fw / 2 + (float)bk_txt_w * kt / par / 2, (float)fb_h - strip / 2 + 7.0f * BK_TXT_SC * kt / 2, uv);
+			float lw = (float)bk_txt_w * kt / par;
+
+			if (lw > fw - 16.0f) /* test 201: a narrow screen: never past its sides */
+				lw = fw - 16.0f;
+			dq(&bk_txt, fw / 2 - lw / 2, (float)fb_h - strip / 2 - 7.0f * BK_TXT_SC * kt / 2,
+			     fw / 2 + lw / 2, (float)fb_h - strip / 2 + 7.0f * BK_TXT_SC * kt / 2, uv);
 		}
 	}
 }
