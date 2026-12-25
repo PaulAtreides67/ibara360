@@ -29,7 +29,12 @@
  *    at once on the game thread and the blitter's two workers (idle by then: the frame's jobs are drawn); the bands'
  *    edges from the popups' load (arrhud_begin), each band draws everything clipped to its rows.
  * The bar, the RANK gauge, the label and the plates (a few thousand pixels) stay on blit(). PC harness (rec0032, every
- * frame against the HUD drawn fresh on a fresh conversion): equal on all frames. */
+ * frame against the HUD drawn fresh on a fresh conversion): equal on all frames.
+ *
+ * Test 202 (tests 199 and 201's logs: a boss's 256 "x300" popups still 3-4 ms a frame beside 12.8 ms of game, every
+ * second picture not shown for 2.4 s): on the 360 the popups and the blocks' conversion go through VMX, eight pixels at a
+ * time, the same arithmetic (HUD_VMX; the scalar way stays for the PC). The s * a / 31 and d * (31 - a) / 31 of a channel
+ * are one vperm of a 32-byte table each. work/g202: both ways equal under qemu-ppc on every texel. */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -37,6 +42,8 @@
 #include "arrhud.h"
 
 #ifndef IB_ARRANGE
+
+uint32_t arrhud_ticks[ARRHUD_BANDS][4];
 
 void arrhud_frame(void)
 {
@@ -93,6 +100,11 @@ int arrhud_init(void)
 #include "arrlives.h" /* test 101 */
 #include "cv1k.h"
 
+#ifdef __ALTIVEC__ /* test 202 */
+#define HUD_VMX 1
+#include <altivec.h>
+#endif
+
 #define FB_W 320
 #define FB_H 240
 
@@ -119,7 +131,7 @@ static uint32_t be32(uint32_t a)
 	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
 }
 
-static uint16_t fb[FB_H][FB_W];          /* the picture, then the HUD over it */
+static uint16_t fb[FB_H][FB_W] __attribute__((aligned(128))); /* the picture, then the HUD over it */
 
 /* Test 80: the 16-pixel blocks (bit b = columns 16b..16b+15) the HUD drew on each row this frame, and those each game
  * texture holds from its last HUD (tex_mask; a whole conversion of it clears them) */
@@ -140,6 +152,9 @@ static void mark(int y, int x0, int x1)  /* columns x0..x1 (x0 <= x1) of row y d
 static uint8_t m31[32][64]; /* min(31, a * b / 31): the blitter's colrtable (no divide per pixel on the 360) */
 /* test 80: the popups' fades, per alpha a (0-31): red << 10 | green << 5 by the pixel's bits 5-14, blue by bits 0-4 */
 static uint16_t fade_rg[32][1024], fade_b[32][32];
+#ifdef HUD_VMX
+static uint8_t m31v[32][32] __attribute__((aligned(16))); /* test 202: m31's 5-bit half, a vperm pair per alpha */
+#endif
 
 static void m31_init(void)
 {
@@ -153,6 +168,9 @@ static void m31_init(void)
 			fade_rg[a][b] = (uint16_t)(m31[a][b >> 5] << 10 | m31[a][b & 31] << 5);
 		for (b = 0; b < 32; b++)
 			fade_b[a][b] = m31[a][b];
+#ifdef HUD_VMX
+		memcpy(m31v[a], m31[a], sizeof(m31v[a]));
+#endif
 	}
 }
 
@@ -230,11 +248,22 @@ struct glyph {
 	uint16_t px;             /* its opaque pixels (the bands' load) */
 	uint8_t w, h;
 	int8_t dx, dy;           /* the rectangle's corner from the popup glyph's place */
+#ifdef HUD_VMX
+	uint16_t vec;            /* test 202: its first pixels in gvec (w / 8 vectors a row), its first row in gbits */
+	uint16_t bits;
+#endif
 };
 static struct glyph glyphs[TIERS][FRAMES][SYMS];
 static struct grun gruns[GRUNS];
 static uint16_t gpix[GPIX];
 static unsigned gruns_n;
+#ifdef HUD_VMX
+/* test 202: each glyph's whole rectangle, and each of its rows' opaque pixels (bit x = column x) */
+#define GVEC (FRAMES * SYMS * (24 * 4 + 16 * 3 + 8 * 2 + 8 * 1))
+#define GBITS (FRAMES * SYMS * (24 + 16 + 8 + 8))
+static uint16_t gvec[GVEC][8] __attribute__((aligned(128)));
+static uint32_t gbits[GBITS];
+#endif
 static int glyphs_ok = -1;               /* -1 not made yet, 0 past GRUNS or GPIX (blit() draws them), 1 made */
 
 /* test 79's draw_popups' rectangles, one glyph */
@@ -286,6 +315,9 @@ static void glyphs_make(void)
 {
 	int t, f, s, j, i;
 	unsigned n = 0, np = 0;
+#ifdef HUD_VMX
+	unsigned nv = 0, nb = 0;
+#endif
 
 	for (t = 0; t < TIERS; t++)
 		for (f = 0; f < FRAMES; f++)
@@ -298,8 +330,20 @@ static void glyphs_make(void)
 				g->h = (uint8_t)h;
 				g->dx = (int8_t)dx;
 				g->dy = (int8_t)dy;
+#ifdef HUD_VMX
+				g->vec = (uint16_t)nv;
+				g->bits = (uint16_t)nb;
+#endif
 				for (j = 0; j < h; j++) {
 					const uint16_t *row = arrhud_page[page] + (v + j) * 256 + u;
+#ifdef HUD_VMX
+					memcpy(gvec[nv], row, (size_t)w * sizeof(row[0]));
+					nv += (unsigned)w / 8;
+					gbits[nb] = 0;
+					for (i = 0; i < w; i++)
+						gbits[nb] |= (uint32_t)(row[i] >> 15) << i;
+					nb++;
+#endif
 					for (i = 0; i < w;) {
 						int k = i;
 						if (!(row[i] & 0x8000)) {
@@ -331,6 +375,7 @@ static void glyphs_make(void)
 	glyphs_ok = 1;
 }
 
+#ifndef HUD_VMX
 /* a run copied (bit 15 set: blit()'s 0x8000 | r << 10 | g << 5 | b is the pixel itself) */
 static void run_copy(uint16_t *restrict d, const uint16_t *restrict s, int n)
 {
@@ -427,6 +472,113 @@ static void glyph_draw(const struct glyph *g, int x0, int y0, int a5, const uint
 	if (row >= 0)
 		cur_mask[row] |= m;
 }
+
+#else
+/* ---- test 202: the same glyph, eight pixels at a time ------------------------------------------------------------- */
+
+typedef __vector unsigned short vu16;
+typedef __vector unsigned char vu8;
+
+/* vperm reads the low five bits of each index byte: these bring blue to the low bytes and green to the high ones, and
+ * p >> 2 red to the high ones */
+static inline __attribute__((always_inline)) vu16 vgb(vu16 p, vu16 c3, vu16 hi8)
+{
+	return vec_sel(p, vec_sl(p, c3), hi8);
+}
+
+/* blit()'s fade of eight pixels: s * a / 31 + d * (31 - a) / 31 a channel (s0, s1 / d0, d1 = the 32 products as bytes;
+ * no sum passes 31), bit 15 out 0 */
+static inline __attribute__((always_inline)) vu16 vfade(vu16 s, vu16 d, vu8 s0, vu8 s1, vu8 d0, vu8 d1, vu16 c2, vu16 c3,
+                                                        vu16 hi8)
+{
+	const vu16 gb = (vu16)vec_add(vec_perm(s0, s1, (vu8)vgb(s, c3, hi8)), vec_perm(d0, d1, (vu8)vgb(d, c3, hi8)));
+	const vu16 rx = (vu16)vec_add(vec_perm(s0, s1, (vu8)vec_sr(s, c2)), vec_perm(d0, d1, (vu8)vec_sr(d, c2)));
+	return vec_or(vec_or(vec_andc(gb, hi8), vec_sr(vec_and(gb, hi8), c3)), vec_sl(vec_and(rx, hi8), c2));
+}
+
+/* rows j0..j1 - 1 of a glyph of nv vectors a row at fb row y0 + j, vector column c0, s pixels into it; no: the vector
+ * columns it touches; clip: some of them may be off the fb */
+static inline __attribute__((always_inline)) void vrows(const struct glyph *g, int y0, int c0, int s, int a5, int j0,
+                                                        int j1, const int nv, const int no, const int clip)
+{
+	const vu16 *src = (const vu16 *)gvec[g->vec + (unsigned)(j0 * nv)];
+	const uint32_t *bits = gbits + g->bits;
+	const vu8 sh = vec_lvsr(2 * s, (const unsigned char *)0);
+	const vu8 s0 = vec_ld(0, m31v[a5]), s1 = vec_ld(16, m31v[a5]);
+	const vu8 d0 = vec_ld(0, m31v[31 - a5]), d1 = vec_ld(16, m31v[31 - a5]);
+	const vu16 c2 = vec_splat_u16(2), c3 = vec_splat_u16(3), zero = vec_splat_u16(0);
+	const vu16 hi8 = vec_splats((unsigned short)0xFF00), top = vec_splats((unsigned short)0x8000);
+	const int fade = a5 < 31;
+	int j, i;
+
+	for (j = j0; j < j1; j++, src += nv) {
+		vu16 *const d = (vu16 *)fb[y0 + j] + c0;
+		vu16 in[6], old[5] = {zero, zero, zero, zero, zero}, out[5] = {zero, zero, zero, zero, zero};
+		if (!bits[j])
+			continue;
+		in[0] = zero;
+#pragma GCC unroll 4
+		for (i = 0; i < nv; i++)
+			in[i + 1] = src[i];
+		in[nv + 1] = zero;
+		/* every load, then the arithmetic, then the stores: the in-order core overlaps the columns' waits */
+#pragma GCC unroll 5
+		for (i = 0; i < no; i++) {
+			out[i] = (vu16)vec_perm((vu8)in[i], (vu8)in[i + 1], sh);
+			if (!clip || (unsigned)(c0 + i) < FB_W / 8)
+				old[i] = d[i];
+		}
+#pragma GCC unroll 5
+		for (i = 0; i < no; i++) {
+			const vu16 p = out[i], o = old[i];
+			const vu16 on = (vu16)vec_sra((__vector signed short)p, vec_splat_u16(15)); /* bit 15: opaque */
+			const vu16 n = fade ? vec_or(vfade(p, o, s0, s1, d0, d1, c2, c3, hi8), top) : p;
+			out[i] = vec_sel(o, n, on);
+		}
+#pragma GCC unroll 5
+		for (i = 0; i < no; i++)
+			if (!clip || (unsigned)(c0 + i) < FB_W / 8)
+				d[i] = out[i];
+	}
+}
+
+/* glyph_draw's pixels and blocks */
+static void glyph_draw_v(const struct glyph *g, int x0, int y0, int a5, int lo, int hi)
+{
+	const int c0 = x0 >> 3, s = x0 & 7, nv = g->w >> 3, no = nv + (s != 0), clip = x0 < 0 || x0 + g->w > FB_W;
+	const int j0 = y0 < lo ? lo - y0 : 0, j1 = y0 + g->h > hi ? hi - y0 : g->h;
+	const int b0 = x0 >> 4, ph = x0 & 15;
+	int j;
+
+	if (x0 >= FB_W || x0 + g->w <= 0 || j0 >= j1)
+		return;
+	if (clip) {
+		if (a5 < 31)
+			vrows(g, y0, c0, s, a5, j0, j1, nv, no, 1);
+		else
+			vrows(g, y0, c0, s, 31, j0, j1, nv, no, 1);
+	} else {
+#define VR(NV, NO) \
+	case NV * 8 + NO: \
+		if (a5 < 31) \
+			vrows(g, y0, c0, s, a5, j0, j1, NV, NO, 0); \
+		else \
+			vrows(g, y0, c0, s, 31, j0, j1, NV, NO, 0); \
+		break;
+		switch (nv * 8 + no) {
+		VR(1, 1) VR(1, 2) VR(2, 2) VR(2, 3) VR(3, 3) VR(3, 4) VR(4, 4) VR(4, 5)
+		}
+#undef VR
+	}
+	for (j = j0; j < j1; j++) { /* the 16-pixel blocks its opaque pixels are in, as glyph_draw's runs mark them */
+		const uint64_t v = (uint64_t)gbits[g->bits + j] << ph;
+		uint32_t bl = (uint32_t)((v & 0xFFFF) != 0) | (uint32_t)((v >> 16 & 0xFFFF) != 0) << 1 |
+		              (uint32_t)(v >> 32 != 0) << 2;
+		bl = b0 < 0 ? bl >> -b0 : bl << b0;
+		cur_mask[y0 + j] |= bl & ((1u << (FB_W / BLOCK)) - 1); /* its columns off the fb are in blocks off it */
+	}
+}
+#endif
 
 /* ---- the HUD's own state ---------------------------------------------------------------------------------------- */
 
@@ -613,6 +765,7 @@ static void ship(int p, int *x, int *y)
  * made once a frame per glyph and alpha: a cancel's popups come together (the same frame, the same alpha), so one copy
  * serves them all and each of their pixels reads two tables instead of four. Past the arena (or 8 slots probed), the
  * glyph fades the four-table way. */
+#ifndef HUD_VMX /* test 202: VMX makes both parts at once */
 #define PRE_ARENA 32768
 #define PRE_SLOTS 1024
 static uint16_t pre_arena[PRE_ARENA];
@@ -653,6 +806,7 @@ static const uint16_t *faded_glyph(const struct glyph *g, int a5)
 	}
 	return NULL;
 }
+#endif
 
 /* test 80: this frame's popup glyphs (arrhud_begin; each band draws them in this order, clipped to its rows) */
 static struct gdraw {
@@ -671,8 +825,10 @@ static void list_popups(void)
 	int k;
 
 	gdl_n = 0;
+#ifndef HUD_VMX
 	pre_stamp++;
 	pre_used = 0;
+#endif
 	for (k = 0; k < POPUPS; k++) {
 		const struct popup *q = &pop[k];
 		const int f = (q->age >> 1) & 7;
@@ -696,7 +852,11 @@ static void list_popups(void)
 			const struct glyph *g = &glyphs[tier][f][sym];
 			struct gdraw *e = &gdl[gdl_n++];
 			e->g = g;
+#ifdef HUD_VMX
+			e->pre = NULL;
+#else
 			e->pre = a5 < 31 && glyphs_ok > 0 ? faded_glyph(g, a5) : NULL;
+#endif
 			e->x = (int16_t)(x + g->dx);
 			e->y = (int16_t)(fy + g->dy);
 			e->a5 = (uint8_t)a5;
@@ -728,6 +888,28 @@ static void prefetch_rows(const struct gdraw *e, int lo, int hi)
 	}
 }
 
+#ifdef HUD_VMX
+static void draw_popups(int lo, int hi)
+{
+	int k;
+
+	if (glyphs_ok <= 0) { /* more pixels than GPIX: test 79's way */
+		for (k = 0; k < gdl_n; k++) {
+			const struct gdraw *e = &gdl[k];
+			int page, u, v, w, h, dx, dy;
+			glyph_rect(e->tier, e->f, e->sym, &page, &u, &v, &w, &h, &dx, &dy);
+			spr(page, u, v, w, h, e->x, e->y, e->alpha, 0x808080, lo, hi);
+		}
+		return;
+	}
+	for (k = 0; k < gdl_n; k++) {
+		const struct gdraw *e = &gdl[k];
+		if (k + 1 < gdl_n) /* a solid one's lines are read too: the pixels between its own */
+			prefetch_rows(&gdl[k + 1], lo, hi);
+		glyph_draw_v(e->g, e->x, e->y, e->a5, lo, hi);
+	}
+}
+#else
 static void draw_popups(int lo, int hi)
 {
 	int k;
@@ -747,6 +929,8 @@ static void draw_popups(int lo, int hi)
 		}
 	}
 }
+
+#endif
 
 /* 0C0709B0's bar (the machine is the game's: enemies.c gauge_step) */
 static void draw_bar(int lo, int hi)
@@ -952,6 +1136,27 @@ static void put_blocks(const uint32_t *mask, int lo, int hi)
 {
 	int y, x;
 
+#ifdef HUD_VMX
+	if (!(((uintptr_t)job.tex | job.pitch * 4) & 15)) { /* test 202: vupkhpx gives a byte a channel, its five bits low */
+		const vu8 three = vec_splat_u8(3);
+		const __vector unsigned int ones = vec_splats(0xFF000000u);
+		for (y = lo; y < hi; y++) {
+			uint32_t *const dst = (uint32_t *)job.tex + (size_t)y * job.pitch; /* main.c's sync orders the stores */
+			uint32_t m = mask[y];
+			while (m) {
+				const int b = __builtin_ctz(m);
+				const __vector __pixel *s = (const __vector __pixel *)&fb[y][b * BLOCK];
+				__vector unsigned int *d = (__vector unsigned int *)(dst + b * BLOCK);
+				m &= m - 1;
+				d[0] = vec_or((__vector unsigned int)vec_sl((vu8)vec_unpackh(s[0]), three), ones);
+				d[1] = vec_or((__vector unsigned int)vec_sl((vu8)vec_unpackl(s[0]), three), ones);
+				d[2] = vec_or((__vector unsigned int)vec_sl((vu8)vec_unpackh(s[1]), three), ones);
+				d[3] = vec_or((__vector unsigned int)vec_sl((vu8)vec_unpackl(s[1]), three), ones);
+			}
+		}
+		return;
+	}
+#endif
 	for (y = lo; y < hi; y++) {
 		volatile uint32_t *const dst = job.tex + (size_t)y * job.pitch;
 		uint32_t m = mask[y];
@@ -969,7 +1174,7 @@ static void put_blocks(const uint32_t *mask, int lo, int hi)
 }
 
 /* the bands' edges: the rows' load (every row's copy and blocks, each popup glyph's pixels on its middle row, a
- * fading one's three times) cut in ARRHUD_BANDS even parts */
+ * fading one's three times; test 202, VMX: its rows, whatever its pixels) cut in ARRHUD_BANDS even parts */
 static void band_edges(void)
 {
 	static uint32_t load[FB_H];
@@ -982,7 +1187,11 @@ static void band_edges(void)
 		const struct gdraw *e = &gdl[k];
 		const int mid = e->y + e->g->h / 2;
 		if (mid >= 0 && mid < FB_H)
+#ifdef HUD_VMX
+			load[mid] += (uint32_t)e->g->h * 4u;
+#else
 			load[mid] += (uint32_t)e->g->px * (e->a5 < 31 ? 3u : 1u);
+#endif
 	}
 	for (y = 0; y < FB_H; y++)
 		total += load[y];
@@ -1038,10 +1247,24 @@ int arrhud_begin(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_t s
 	return 1;
 }
 
+uint32_t arrhud_ticks[ARRHUD_BANDS][4]; /* test 202: each band's rows loaded, popups, the rest, blocks put (timebase) */
+
+static uint32_t tick(void)
+{
+#ifdef HUD_VMX
+	return (uint32_t)__builtin_ppc_get_timebase();
+#else
+	return 0;
+#endif
+}
+
 void arrhud_band(int b)
 {
 	const int lo = job.lo[b], hi = job.lo[b + 1];
+	uint32_t t0 = tick(), t1, t2, t3;
 	int y;
+
+	memset(arrhud_ticks[b], 0, sizeof(arrhud_ticks[b]));
 
 	if (lo >= hi)
 		return;
@@ -1051,12 +1274,15 @@ void arrhud_band(int b)
 		memset(job.old + lo, 0, (size_t)(hi - lo) * sizeof(job.old[0]));
 		return;
 	}
+	t1 = tick();
 	draw_popups(lo, hi);
+	t2 = tick();
 	draw_bar(lo, hi);
 	draw_rank(job.frame, lo, hi);
 	draw_lives(lo, hi); /* test 101 */
 	draw_label(job.p, job.a, lo, hi);
 	draw_plates(job.p, job.a, job.frame, lo, hi);
+	t3 = tick();
 	if (job.old) { /* the blocks drawn now and those drawn there last time; the texture then holds the HUD on cur_mask */
 		for (y = lo; y < hi; y++) {
 			const uint32_t now = cur_mask[y];
@@ -1066,6 +1292,10 @@ void arrhud_band(int b)
 	}
 	put_blocks(cur_mask, lo, hi);
 	memset(cur_mask + lo, 0, (size_t)(hi - lo) * sizeof(cur_mask[0]));
+	arrhud_ticks[b][0] = t1 - t0;
+	arrhud_ticks[b][1] = t2 - t1;
+	arrhud_ticks[b][2] = t3 - t2;
+	arrhud_ticks[b][3] = tick() - t3;
 }
 
 int arrhud_draw(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_t sy, int fresh)

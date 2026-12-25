@@ -22,6 +22,8 @@ int arrhud_draw(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_t sy
 #define ARRHUD_BANDS 3
 int arrhud_begin(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_t sy, int fresh);
 void arrhud_band(int b);
+/* Test 202: the last frame's bands, in timebase ticks: rows loaded, popups, the rest of the HUD, blocks put */
+extern uint32_t arrhud_ticks[ARRHUD_BANDS][4];
 
 /* Test 80: the blend tables and the popup glyphs' runs, made at boot (else at the first frame drawn): the runs made,
  * -1 when they do not fit (the popups are then drawn pixel by pixel, as test 79) */
