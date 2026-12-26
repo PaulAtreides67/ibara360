@@ -270,7 +270,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"#   (percent: brightness and contrast 50 to 150, gamma 50 to 200 (100 = 1.00), saturation 0 to 200, steps of 5)\n"
 		"%s"
 		"\n"
-		"# low_latency: 1 = up to 1 frame less input lag (default), 0 = off (a tear line may show)\n"
+		"# low_latency: 1 = up to 1 frame less input lag, but a tear line may show (default), 0 = off\n"
 		"low_latency = %d\n"
 		"\n"
 		"# flip: 1 = the whole 16:9 screen turned upside down (ROTATION UPSIDE DOWN)\n"
@@ -278,7 +278,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"# true240p: 1 = TRUE 240P kept (the GENERAL SCREEN's row, confirmed in its box): the games and the launcher\n"
 		"#            switch the analog 480i to real 240p at the start (only on a 480i CRT with kernel 17559); 0 = off\n"
 		"true240p = %d\n"
-		"# t240_kpatch: 2 = TRUE 240P patches all 7 kernel words (default), 1 = the mode table only, 0 = none (test 188 diagnostic)\n"
+		"# t240_kpatch: 2 = TRUE 240P patches all 7 kernel words (default), 1 = the mode table only, 0 = none (diagnostic)\n"
 		"t240_kpatch = %d\n"
 		"\n"
 		"# how far the stick moves before it counts, in percent (0-95)\n"
@@ -302,7 +302,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"# replay_save: 1 = SAVE REPLAY? after a run (the default), 0 = never asked, nothing saved (EX-DEBUG's REPLAY SAVE)\n"
 		"replay_save = %d\n"
 		"# attract_demo: 1 = the arcade's attract demos (the default), 0 = the title screen is held, no demo (the debug\n"
-		"#               menu's ATTRACT DEMO; ibara and Kuro BL; test 122: it takes effect only from the next power on)\n"
+		"#               menu's ATTRACT DEMO; ibara and Kuro BL; takes effect at the next power-on)\n"
 		"attract_demo = %d\n"
 		"# stage_map: 1 = the 16:9 side panels show the STAGE MAP only (the stage's map with the view, the boss);\n"
 		"#             0 = off (the default; the M3 GADGETS page's STAGE MAP, it needs ibaraweb.dat beside the xex)\n"
@@ -325,8 +325,7 @@ static unsigned ini_text_more(char *b, unsigned size)
 		"bullet_blue = %06X\n"
 		"bullet_red = %06X\n"
 		"bullet_purple_harder = %06X\n"
-		"# defaults: the build whose defaults this file has (test 112 set record, framelog, netlog, achievements and\n"
-		"#           toast_position once to 0, 0, 0, 0, bottom_right)\n"
+		"# defaults: written by the program; a file from an older build has some settings reset once\n"
 		"defaults = %d\n"
 		"\n"
 		"# controls, for each game (ibara_..., ibarablk_..., ibaraarr_... = ARRANGE) and pad button\n"
@@ -381,12 +380,12 @@ static unsigned ini_text(char *b, unsigned size)
 		"#          on the options page, it restarts the game\n"
 		"special = %d\n"
 		"\n"
-		"# card: the debug card once the game runs (a button set to card, RB at first, shows or hides it)\n"
+		"# card: 1 = the debug card shown once the game runs (the debug menu's DEBUG CARD row)\n"
 		"card = %d\n"
 		"\n"
-		"# picture_16_9, picture_4_3, picture_tate_16_9, picture_tate_4_3 (test 178; below the picture_custom_ lines):\n"
-		"#   integer = the largest whole-number scale (every pixel the same size), full = the full screen height\n"
-		"#   (test 69: not smoothed), custom = ADJUST PICTURE's size and place; each display shape keeps its own.\n"
+		"# picture_16_9, picture_4_3, picture_tate_16_9, picture_tate_4_3 (set below, after the picture_custom_ lines):\n"
+		"#   integer = the largest whole-number scale (every pixel the same size), full = the full screen height,\n"
+		"#   custom = ADJUST PICTURE's size and place; each display shape keeps its own.\n"
 		"#   The old line 'picture = integer | full | custom' still sets all four.\n"
 		"\n"
 		"# tate: the TV turned on its side, the game filling the screen:\n"
@@ -501,8 +500,11 @@ static void ini_line(char *line, unsigned n)
 {
 	static const struct { const char *key; int *val; } keys[] = {
 		{"card", &cfg.card}, {"save", &cfg.save}, {"record", &cfg.record}, {"framelog", &cfg.framelog},
-		{"scanlines", &cfg.scanlines}, {"netlog", &cfg.netlog}, {"special", &cfg.special}, /* test 52 */
-		{"mute", &cfg.mute}, /* test 68 */
+		{"scanlines", &cfg.scanlines}, {"netlog", &cfg.netlog}, {"special", &cfg.special},
+		{"mute", &cfg.mute}, {"low_latency", &cfg.low_lag}, {"flip", &cfg.flip}, {"true240p", &cfg.true240p},
+		{"achievements", &cfg.achievements}, {"replay_save", &cfg.replay_save}, {"attract_demo", &cfg.attract_demo},
+		{"stage_map", &cfg.stage_map}, {"fps_counter", &cfg.fps_counter}, {"continues", &cfg.continues},
+		{"bullet_colours", &cfg.bullet_colours}, {"staff_roll", &cfg.staff_keep}, {"gadget_coop", &cfg.coop},
 	};
 	static const struct { const char *key; int *val; } vols[] = { /* test 68 */
 		{"volume_music", &cfg.vol_music}, {"volume_sfx", &cfg.vol_sfx}, {"volume_voice", &cfg.vol_voice},
@@ -575,8 +577,8 @@ static void ini_line(char *line, unsigned n)
 				cfg.pic_sy[i] = (int)a[4];
 			} else {
 				ini_bad++;
-				log_printf(C_YELLOW, "INI LINE %u: %.24s = %.20s? (SIZE %d-%d, X, Y, X SIZE, Y SIZE %d-%d)", n, k, v,
-				           PIC_SIZE_MIN, PIC_SIZE_MAX, PIC_STRETCH_MIN, PIC_STRETCH_MAX);
+				log_printf(C_YELLOW, "INI LINE %u: %.24s = %.20s? (SIZE %d-%d, X, Y -%d TO %d, X SIZE, Y SIZE %d-%d)", n, k, v,
+				           PIC_SIZE_MIN, PIC_SIZE_MAX, PIC_POS_MAX, PIC_POS_MAX, PIC_STRETCH_MIN, PIC_STRETCH_MAX);
 			}
 			return;
 		}
@@ -612,36 +614,6 @@ static void ini_line(char *line, unsigned n)
 		else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: COLOR = %.20s? (STANDARD, FLAT, MONOTONE, SEPIA, OUTLINE OR NEGATIVE)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "low_latency")) { /* test 124 */
-		b = boolean(v);
-		if (b < 0) {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: LOW_LATENCY = %.20s? (0 OR 1)", n, v);
-		} else {
-			cfg.low_lag = b;
-		}
-		return;
-	}
-	if (!strcasecmp(k, "flip")) { /* test 124 */
-		b = boolean(v);
-		if (b < 0) {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: FLIP = %.20s? (0 OR 1)", n, v);
-		} else {
-			cfg.flip = b;
-		}
-		return;
-	}
-	if (!strcasecmp(k, "true240p")) { /* test 183 */
-		b = boolean(v);
-		if (b < 0) {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: TRUE240P = %.20s? (0 OR 1)", n, v);
-		} else {
-			cfg.true240p = b;
 		}
 		return;
 	}
@@ -787,15 +759,6 @@ static void ini_line(char *line, unsigned n)
 		}
 		return;
 	}
-	if (!strcasecmp(k, "achievements")) { /* test 106 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.achievements = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: ACHIEVEMENTS = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
 	if (!strcasecmp(k, "defaults")) { /* test 112 */
 		defaults_seen = atoi(v);
 		return;
@@ -806,51 +769,6 @@ static void ini_line(char *line, unsigned n)
 		} else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: AUDIO = %.20s? (STEREO OR MONO)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "replay_save")) { /* test 118 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.replay_save = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: REPLAY_SAVE = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "attract_demo")) { /* test 121 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.attract_demo = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: ATTRACT_DEMO = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "stage_map")) { /* test 121 item 5 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.stage_map = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: STAGE_MAP = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "fps_counter")) { /* test 125 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.fps_counter = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: FPS_COUNTER = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "continues")) { /* test 132 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.continues = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: CONTINUES = %.20s? (0 OR 1)", n, v);
 		}
 		return;
 	}
@@ -885,15 +803,6 @@ static void ini_line(char *line, unsigned n)
 		}
 		return;
 	}
-	if (!strcasecmp(k, "bullet_colours")) { /* test 137 B1 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.bullet_colours = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: BULLET_COLOURS = %.20s? (0 OR 1)", n, v);
-		}
-		return;
-	}
 	if (!strcasecmp(k, "bullet_purple") || !strcasecmp(k, "bullet_blue") || !strcasecmp(k, "bullet_red") ||
 	    !strcasecmp(k, "bullet_purple_harder")) { /* test 137 B1; test 138 C1 */
 		unsigned long rgb = strtoul(v, &end, 16);
@@ -905,15 +814,6 @@ static void ini_line(char *line, unsigned n)
 		} else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: %s = %.20s? (RRGGBB)", n, k, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "staff_roll")) { /* test 109 */
-		if (!strcmp(v, "0") || !strcmp(v, "1")) {
-			cfg.staff_keep = v[0] - '0';
-		} else {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: STAFF_ROLL = %.20s? (0 OR 1)", n, v);
 		}
 		return;
 	}
@@ -1074,7 +974,7 @@ static void ini_line(char *line, unsigned n)
 			} else {
 				ini_bad++;
 				log_printf(C_YELLOW, "INI LINE %u: %.16s = %.20s? (%s)", n, k, v,
-				           c < CTL_N ? "SHOT, BOMB, RAPID, BUTTON4, WEAPON, AUTOSHOT, CARD OR OFF" : "NO SUCH BUTTON");
+				           c < CTL_N ? "SHOT, BOMB, RAPID, BUTTON4, WEAPON, SUBWEAPON, FORMATION, LOCK, AUTOSHOT OR OFF" : "NO SUCH BUTTON");
 			}
 			return;
 		}
@@ -1094,7 +994,7 @@ static void ini_line(char *line, unsigned n)
 			b = boolean(v);
 			if (b < 0) {
 				ini_bad++;
-				log_printf(C_YELLOW, "INI LINE %u: %.12s = %.20s? (1 OR 0)", n, k, v);
+				log_printf(C_YELLOW, "INI LINE %u: %.16s = %.20s? (1 OR 0)", n, k, v);
 			} else {
 				*keys[i].val = b;
 			}
@@ -1108,16 +1008,6 @@ static void ini_line(char *line, unsigned n)
 		else {
 			ini_bad++;
 			log_printf(C_YELLOW, "INI LINE %u: GADGET_CONTROLS_STYLE = %.20s? (STICK OR TEXT)", n, v);
-		}
-		return;
-	}
-	if (!strcasecmp(k, "gadget_coop")) { /* test 71 */
-		b = boolean(v);
-		if (b < 0) {
-			ini_bad++;
-			log_printf(C_YELLOW, "INI LINE %u: GADGET_COOP = %.20s? (1 OR 0)", n, v);
-		} else {
-			cfg.coop = b;
 		}
 		return;
 	}
@@ -1360,30 +1250,6 @@ void settings_load(const char *dev)
 			cfg.low_lag = 1;
 			log_printf(C_WHITE, "INI: FROM BEFORE TEST 126: LOW LATENCY ON (ONCE)");
 		}
-		if (defaults_seen < 127) { /* test 127 (user: "reenable logging ... a final log for a check up"): once */
-			cfg.record = cfg.framelog = cfg.netlog = 1;
-			log_printf(C_WHITE, "INI: FROM BEFORE TEST 127: RECORD, FRAME LOG, NETWORK LOG ON (ONCE)");
-		}
-		if (defaults_seen < 129) { /* test 129: the 1.04 release, logs off again once (after 127's check-up turned them on) */
-			cfg.record = cfg.framelog = cfg.netlog = 0;
-			log_printf(C_WHITE, "INI: FROM BEFORE 1.04: RECORD, FRAME LOG, NETWORK LOG OFF (ONCE)");
-		}
-		if (defaults_seen < 131) { /* test 131: logs on once */
-			cfg.record = cfg.framelog = cfg.netlog = 1;
-			log_printf(C_WHITE, "INI: FROM BEFORE TEST 131: RECORD, FRAME LOG, NETWORK LOG ON (ONCE)");
-		}
-		if (defaults_seen < 146) { /* test 146: the 1.05 release, logs off again once (after 131 turned them on) */
-			cfg.record = cfg.framelog = cfg.netlog = 0;
-			log_printf(C_WHITE, "INI: FROM BEFORE 1.05: RECORD, FRAME LOG, NETWORK LOG OFF (ONCE)");
-		}
-		if (defaults_seen < 147) { /* test 147: logs on once */
-			cfg.record = cfg.framelog = cfg.netlog = 1;
-			log_printf(C_WHITE, "INI: FROM BEFORE TEST 147: RECORD, FRAME LOG, NETWORK LOG ON (ONCE)");
-		}
-		if (defaults_seen < 154) { /* test 154: the 1.06 release, logs off once again (after 147 turned them on) */
-			cfg.record = cfg.framelog = cfg.netlog = 0;
-			log_printf(C_WHITE, "INI: FROM BEFORE 1.06: RECORD, FRAME LOG, NETWORK LOG OFF (ONCE)");
-		}
 		if (defaults_seen < 166) { /* test 166: the 1.07 release, logs off once again */
 			cfg.record = cfg.framelog = cfg.netlog = 0;
 			log_printf(C_WHITE, "INI: FROM BEFORE 1.07: RECORD, FRAME LOG, NETWORK LOG OFF (ONCE)");
@@ -1412,13 +1278,13 @@ void settings_load(const char *dev)
 void settings_log(const char *head)
 {
 	log_printf(C_GREEN, "%s GAME %s SPECIAL %d CARD %d PICTURE %s TATE %s SCANLINES %d STRENGTH %d SAVE %d RECORD %d"
-	           " FRAMELOG %d NETLOG %d PORT %u ASPECT %s AUTOFIRE %d P2 %d", head,
+	           " FRAMELOG %d NETLOG %d PORT %u ASPECT %s AUTOFIRE %s P2 %s", head,
 	           cfg.game == GAME_ASK ? "ASK" : romload_set_name(cfg.game), cfg.special, cfg.card,
 	           cfg.picture[pic_shape()] == PIC_FULL ? "FULL" : cfg.picture[pic_shape()] == PIC_CUSTOM ? "CUSTOM" : "INTEGER", /* test 178: this shape's */
 	           tate_name(), cfg.scanlines,
 	           cfg.scanline_strength, cfg.save, cfg.record, cfg.framelog, cfg.netlog, cfg.netlog_port,
-	           cfg.aspect == ASPECT_AUTO ? "AUTO" : cfg.aspect == ASPECT_4_3 ? "4:3" : "16:9", cfg.autofire_hz[0],
-	           cfg.autofire_hz[1]);
+	           cfg.aspect == ASPECT_AUTO ? "AUTO" : cfg.aspect == ASPECT_4_3 ? "4:3" : "16:9",
+	           autofire_label(cfg.autofire_hz[0]), autofire_label(cfg.autofire_hz[1]));
 	{ /* test 64: the gadgets turned off */
 		char t[160];
 		unsigned n = 0;
@@ -1662,7 +1528,7 @@ void eeprom_header_line(char *s, unsigned size)
 {
 	unsigned i, k;
 
-	if (boot_blank || size < 10 + 256 * 4) {
+	if (boot_blank || size < sizeof("# eeprom \n") + 256 * 4) {
 		if (size)
 			s[0] = 0;
 		return;
@@ -1783,9 +1649,9 @@ void settings_rows(char t[SETTINGS_ROWS][100], uint32_t color[SETTINGS_ROWS])
 
 	if (cfg.scanlines)
 		snprintf(scan, sizeof(scan), "%d%%", cfg.scanline_strength);
-	snprintf(t[0], 100, "INI %s: CARD %d PIC %s TATE %c%c SCAN %s SAVE %d SPEC %d", ini_state, cfg.card,
+	snprintf(t[0], 100, "INI %s: CARD %d PIC %s TATE %c%c SCAN %s SPEC %d", ini_state, cfg.card,
 	         cfg.picture[pic_shape()] == PIC_FULL ? "FULL" : cfg.picture[pic_shape()] == PIC_CUSTOM ? "CUST" : "INT", "-LR"[cfg.tate], /* test 178: this shape's */
-	         cfg.flip ? 'U' : ' ', scan, cfg.save, cfg.special); /* test 124: U = upside down */
+	         cfg.flip ? 'U' : ' ', scan, cfg.special); /* test 124: U = upside down */
 	color[0] = ini_bad || strstr(ini_state, "DEFAULTS") || strstr(ini_state, "NOT ") ? C_YELLOW : C_GREEN;
 	if (!save_on) {
 		snprintf(t[1], 100, "SAVE OFF%s", dev_name[0] ? " (SAVE = 0 IN THE INI)" : " (NO STORAGE DEVICE)");

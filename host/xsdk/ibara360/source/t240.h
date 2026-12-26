@@ -1,5 +1,6 @@
 /* t240.h: test 182, TRUE 240P (analog 480i -> real 240p scanout on a CRT; kernel 2.0.17559 only). t240.c.
- * All calls from the game's menu thread (main.c). */
+ * Call from the thread that runs t240_tick, except t240_guide_button and t240_guide_combo (any thread) and
+ * t240_restore (also the fault handler). */
 #ifndef T240_H
 #define T240_H
 
@@ -19,10 +20,11 @@ int t240_state(void);
 /* the probe's words after "TRUE 240P: ", e.g. "AVAILABLE (480I 59.94 HZ, ...)" or "NOT AVAILABLE: ... (OUTPUT ...)" */
 const char *t240_msg(void);
 
-/* the 240p path on / off; t240_on does nothing unless the state is T240_OK, t240_off only when on */
+/* the 240p path on / off; t240_on does nothing unless the state is T240_OK, t240_off also cancels a pending return to
+ * 240p after the Guide */
 void t240_on(void);
 void t240_off(const char *why);
-int t240_is_on(void);
+int t240_is_on(void); /* 1 while 240p is on, or off only until the Guide closes */
 /* every displayed frame, from the same place as achx_kdi_tick (main.c): the scaler resyncs while on */
 void t240_tick(void);
 /* test 187: the pad reader saw GUIDE pressed (any thread; t240_tick acts on it) */

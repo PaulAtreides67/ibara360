@@ -81,13 +81,13 @@ static int32_t ship_mag_thr(int kuro, int s)
 	 * thr = ((-R32(player+0x18) >> 12) + 0x60) << 17, compared with f_0C06A380 octagonal distance (16.16 units,
 	 * gen/ibarablk/recomp_05.c:0C06A380). No static writer of player+0x18 (0x0C29D1D8+s*0x2A0) found in
 	 * gen/ibarablk/recomp_*.c; Kuro reads the live field. Ibara has no such field: use 0x20000 as the usual
-	 * value (thr 0x400000 = 64 px, a close range; 0 would be 192 px, near full screen). */
+	 * value (thr 0x800000 = 128 px; 0 would be 192 px, near full screen). */
 	if (kuro) {
 		const uint32_t base = 0x0C29D1D8u + (uint32_t)s * 0x2A0u;
 		const int32_t v = (int32_t)rd32(base + 0x18);
 		return ((-(v >> 12)) + 0x60) << 17;
 	}
-	return (((-((int32_t)0x20000 >> 12)) + 0x60) << 17); /* 0x400000, 64 px */
+	return (((-((int32_t)0x20000 >> 12)) + 0x60) << 17); /* 0x800000, 128 px */
 }
 
 static int oct_dist_lt_thr(int32_t ix, int32_t iy, int32_t sx, int32_t sy, int32_t thr)
@@ -249,6 +249,9 @@ void cfx_vblank(const struct cfx_cfg *c)
 			wr32(fa + 0x34, 0);
 			wr32(sit, 0); /* S: +0x00 ONLY */
 
+			/* a medal seen in F the last time is gone: the loop below only sees F's new item */
+			if (c->medalpen && i_ok[f] && i_ty[f] == 3)
+				medals_gone++;
 			/* bookkeeping: F takes over S's slot state so medal penalty and pull start clean */
 			i_fl[f] = nf;
 			i_ty[f] = ty;

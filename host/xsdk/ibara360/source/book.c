@@ -171,11 +171,16 @@ int book_init(book_glyph_fn glyph)
 		return -1;
 	}
 	count = be32(h + 8);
-	if (!count || count > 4096 || 12 + (uint64_t)count * WEBDAT_ENTRY > (uint64_t)len ||
-	    !(t = malloc((size_t)count * WEBDAT_ENTRY))) {
+	if (!count || count > 4096 || 12 + (uint64_t)count * WEBDAT_ENTRY > (uint64_t)len) {
 		fclose(f);
-		free(t);
 		bk_set(-2, "IBARABOOK.DAT IS DAMAGED (ITS TABLE)");
+		log_printf(C_RED, "BOOK: %s", bk_why_s);
+		return -1;
+	}
+	t = malloc((size_t)count * WEBDAT_ENTRY);
+	if (!t) {
+		fclose(f);
+		bk_set(-2, "NO MEMORY FOR THE BOOK'S TABLE");
 		log_printf(C_RED, "BOOK: %s", bk_why_s);
 		return -1;
 	}
@@ -970,7 +975,7 @@ static void bk_message(book_quad_fn quad, float cx, float ph, float kt, float pa
 		if (bk_fail_key != fail) {
 			char s[40];
 
-			snprintf(s, sizeof(s), "PAGE %d DOES NOT DECODE", fail);
+			snprintf(s, sizeof(s), "PAGE %d CANNOT BE SHOWN", fail);
 			bk_fail_w = bk_bake(&bk_fail, BK_MSG_W, BK_MSG_H, s, C_RED, BK_MSG_SC);
 			bk_fail_key = fail;
 		}

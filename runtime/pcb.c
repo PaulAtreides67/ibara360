@@ -648,6 +648,7 @@ void pcb_reset(void)
 	wcr1 = 0x3FF3;
 	wcr2 = 0xFFFF;
 	mcr = 0;
+	pcbx_stall_left = 0; /* the old run's */
 	timing_update();
 	pcb_set_pc(0xA0000000u);
 #ifdef PCB_AB

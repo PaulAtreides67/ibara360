@@ -898,7 +898,7 @@ static void draw_popups(int lo, int hi)
 			const struct gdraw *e = &gdl[k];
 			int page, u, v, w, h, dx, dy;
 			glyph_rect(e->tier, e->f, e->sym, &page, &u, &v, &w, &h, &dx, &dy);
-			spr(page, u, v, w, h, e->x, e->y, e->alpha, 0x808080, lo, hi);
+			spr(page, u, v, w, h, e->x - e->g->dx + dx, e->y - e->g->dy + dy, e->alpha, 0x808080, lo, hi);
 		}
 		return;
 	}
@@ -925,7 +925,7 @@ static void draw_popups(int lo, int hi)
 		} else { /* more runs than GRUNS: test 79's way */
 			int page, u, v, w, h, dx, dy;
 			glyph_rect(e->tier, e->f, e->sym, &page, &u, &v, &w, &h, &dx, &dy);
-			spr(page, u, v, w, h, e->x, e->y, e->alpha, 0x808080, lo, hi);
+			spr(page, u, v, w, h, e->x - e->g->dx + dx, e->y - e->g->dy + dy, e->alpha, 0x808080, lo, hi);
 		}
 	}
 }

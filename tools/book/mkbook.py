@@ -33,7 +33,8 @@ def page_image(doc, index):
         im = Image.open(io.BytesIO(info["image"]))
         return im.convert("RGB")
     print("P%03d: %d embedded images, rendering the page instead" % (index + 1, len(imgs)))
-    pix = page.get_pixmap(alpha=False)
+    zoom = max(PAGE_W / page.rect.width, PAGE_H / page.rect.height)  # sharp at the size it is used at
+    pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
     return Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
 
 

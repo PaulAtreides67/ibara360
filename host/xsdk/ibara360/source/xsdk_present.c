@@ -80,7 +80,8 @@ typedef struct {
 	volatile uint32_t first_flip_vblank;
 	volatile uint32_t last_flip_vblank;
 	bool showed_system;
-	volatile bool tear; /* test 124: LOW LATENCY */
+	volatile bool tear; /* test 124: LOW LATENCY; written by the title */
+	uint32_t drawing;   /* the buffer xsdk_present_begin gave out, which xsdk_present_end shows */
 } Present;
 
 static Present present;
@@ -276,7 +277,8 @@ NTSTATUS xsdk_present_begin(uint32_t *address, uint32_t timeout_ms)
 	}
 	const uint32_t waited_us = elapsed_us(&start);
 	present.longest_wait_us = waited_us > present.longest_wait_us ? waited_us : present.longest_wait_us;
-	*address = present.addresses[present.tear ? 0 : frame % present.buffer_count];
+	present.drawing = present.tear ? 0 : frame % present.buffer_count;
+	*address = present.addresses[present.drawing];
 	return STATUS_SUCCESS;
 }
 
@@ -300,7 +302,7 @@ void xsdk_present_end(void)
 {
 	assert(present.open);
 	const uint32_t frame = present.queued;
-	const uint32_t index = present.tear ? 0 : frame % present.buffer_count;
+	const uint32_t index = present.drawing;
 	Shown *const shown = &present.shown[frame % QUEUE_SLOTS];
 	*shown = (Shown){ .address = present.addresses[index], .size = present.own_size };
 	GpuSurface system;

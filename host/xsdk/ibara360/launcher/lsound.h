@@ -49,9 +49,6 @@ void lsound_music_set_pcm(const int16_t *lr, unsigned frames, unsigned loop_star
 /* Test 121: the source of the next lsound_music_play: 0 = the MP3 (lsound_music_set), 1 = the PCM above */
 void lsound_music_choose(int pcm);
 
-/* Test 121: the RMS (full scale 1.0) of an MP3 in memory over all its frames, for the log; *frames its frames per
- * channel; 0 when it has none. Decodes it on the calling thread (not the mixer's). */
-double lsound_mp3_rms(const unsigned char *mp3, unsigned n, unsigned *frames);
 
 /* test 158: a one-shot jingle, 48 kHz stereo s16 (CPU order, L R interleaved); the caller keeps it for good */
 void lsound_jingle_set(const int16_t *lr, unsigned frames);

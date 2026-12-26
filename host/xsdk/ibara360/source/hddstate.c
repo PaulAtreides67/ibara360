@@ -194,10 +194,10 @@ int hdd_init(const struct hdd_game *g)
 /* the header's words as this .xex wants them (rp: a replay's); NULL = it can be loaded, else why not */
 static const char *head_why(const struct head *h, int rp)
 {
-	if (h->magic != (rp ? HDD_RP_MAGIC : HDD_MAGIC))
-		return rp ? "NOT A REPLAY" : "NOT A SAVE STATE";
-	if (h->bom != HDD_BOM)
+	if (h->bom == __builtin_bswap32(HDD_BOM)) /* before the magic, which such a file has swapped too */
 		return "ANOTHER MACHINE'S";
+	if (h->magic != (rp ? HDD_RP_MAGIC : HDD_MAGIC) || h->bom != HDD_BOM)
+		return rp ? "NOT A REPLAY" : "NOT A SAVE STATE";
 	if (h->version != HDD_VERSION || h->image_crc != G.image_crc || h->patch_crc != G.patch_crc ||
 	    h->dev_bytes != dev_bytes || h->chip_bytes != chip_bytes || h->ram_bytes != RAM_SIZE ||
 	    (rp ? h->host_bytes > G.rp_host_bytes || h->host_bytes < G.rp_host_bytes_min :

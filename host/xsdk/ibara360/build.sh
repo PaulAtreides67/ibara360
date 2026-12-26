@@ -1,9 +1,6 @@
 #!/bin/sh
-# ibara360 1.03 .xex build (xsdk): ibara.xex, ibarablk.xex, ibaraarr.xex (Arrange) and the launcher ibara360.xex.
-# From Git Bash on the PC:
-#   MSYS_NO_PATHCONV=1 docker run --rm --memory=5g --label watchdog.max=10800 -v xsdk-gcc:/opt/xsdk-gcc \
-#     -v "C:\New folder\ibara360:/p" -v "C:\New folder\xsdk-src\xsdk:/xsdk:ro" -v xsdk-ibara360:/b \
-#     xsdk-base:1 sh /p/host/xsdk/ibara360/build.sh [target ...]
+# Builds ibara.xex, ibarablk.xex, ibaraarr.xex (Arrange) and the launcher, ibara360.xex, with xsdk.
+# Runs inside the container: build.sh [target ...]. README.md, "Building", has the docker command.
 # The build folder is the volume (the generated sources compile several times faster there than on /p); each .xex,
 # its ELF and its symbol list land in host/xsdk/ibara360/out. No target: all four. A fresh volume's whole build takes
 # about 30 minutes.

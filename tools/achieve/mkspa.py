@@ -122,6 +122,8 @@ def check():
         assert len(label) <= 32, label
         assert len(description) <= 100 and len(unachieved) <= 100, (label, len(description), len(unachieved))
         assert gamerscore % 5 == 0, label
+        assert "%" not in label + description + unachieved, label  # see the top: Aurora
+        assert label and description and unachieved, ident
 
 
 def build(icons, fallback):
@@ -165,7 +167,7 @@ def build(icons, fallback):
         content += data
     free = struct.pack(">II", len(content), 0xFFFFFFFF - len(content))
     header = struct.pack(">4sIIIII", b"XDBF", 0x10000, len(entries), len(entries), 1, 1)
-    missing = [a[0] for a in ACHIEVEMENTS if not (icons / f"{a[0]}.png").is_file()]
+    missing = [name for name in ["8000", *(str(a[0]) for a in ACHIEVEMENTS)] if not (icons / f"{name}.png").is_file()]
     return header + table + free + content, missing
 
 
@@ -189,7 +191,7 @@ def main():
     lines.append("};")
     (out / "spa.h").write_text("\n".join(lines) + "\n", newline="\n")
     print("spa.bin: %d bytes, %d achievements, %d G%s" % (len(spa), len(ACHIEVEMENTS),
-          sum(a[4] for a in ACHIEVEMENTS), ", icons missing (title image used): %s" % missing if missing else ""))
+          sum(a[4] for a in ACHIEVEMENTS), ", icons missing (%s used): %s" % (fallback_path.name, missing) if missing else ""))
 
 
 if __name__ == "__main__":

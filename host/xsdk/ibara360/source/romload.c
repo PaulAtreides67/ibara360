@@ -153,10 +153,10 @@ static char idx_path[ROOT_MAX + 32];
 static int idx_bad;               /* the index failed this power-on: no second try */
 
 struct arena {
-	uint8_t b[PAR_ARENA];
+	uint8_t b[PAR_ARENA] __attribute__((aligned(128))); /* each one, not only the first */
 	uint32_t used;
 };
-static struct arena arenas[NPAR] __attribute__((aligned(128)));
+static struct arena arenas[NPAR];
 static struct member *pm;
 static volatile int p_next, p_fail, p_live;
 static uint32_t p_crc[IDX_MAX];
@@ -982,10 +982,16 @@ static int scan_sets(int quiet)
 		} else {
 			sets[s].path[0] = 0;
 			sets[s].state = S_NOTFOUND;
-			if (!quiet)
-				log_printf(C_DIM, "SET %s: NO %s.ZIP BESIDE THE XEX, IN A FOLDER ABOVE IT OR IN THEIR ROMS FOLDERS",
-				           set_defs[s].name, set_defs[s].name);
 		}
+	}
+	for (s = 0; (any || !quiet) && s < NSETS; s++) { /* a scan that found one set is the last one too */
+#ifdef IB_GAME
+		if (s != IB_GAME)
+			continue;
+#endif
+		if (sets[s].state == S_NOTFOUND)
+			log_printf(C_DIM, "SET %s: NO %s.ZIP IN ANY OF THE %d FOLDERS OR THEIR ROMS FOLDERS", set_defs[s].name,
+			           set_defs[s].name, nroots);
 	}
 	return any;
 }
@@ -1263,7 +1269,7 @@ int romload_scanned(void)
 
 int romload_found(int set)
 {
-	return romload_scanned() && set >= 0 && set < NSETS && sets[set].state == S_FOUND;
+	return romload_scanned() && set >= 0 && set < NSETS && sets[set].state != S_NOTFOUND;
 }
 
 const char *romload_set_name(int set)

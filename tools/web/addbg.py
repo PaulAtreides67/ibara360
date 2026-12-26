@@ -3,7 +3,7 @@
 
 Run:  python -I tools/web/addbg.py <ibaraweb.dat> <picture.jpg> [entry name]
 
-Every other entry keeps its name, kind, w, h and bytes (checked after the write). The table and the data are laid out
+Every other entry keeps its name, kind, w, h and bytes (checked before the write). The table and the data are laid out
 the way mkweb.py's pack_dat lays them out, so the offsets move (the table grows by one entry) but no data changes.
 Back up the dat first: this rewrites it in place.
 """
@@ -14,13 +14,17 @@ from pathlib import Path
 
 
 def jpeg_size(data):
+    if data[:2] != b"\xff\xd8":
+        raise ValueError("not a JPEG")
     i = 2
     while i + 9 < len(data):
         if data[i] != 0xFF:
             i += 1
             continue
         m = data[i + 1]
-        if m in (0xC0, 0xC1, 0xC2):
+        if m in (0xC1, 0xC2):
+            raise ValueError("not a baseline JPEG")
+        if m == 0xC0:
             h, w = struct.unpack(">HH", data[i + 5:i + 9])
             return w, h
         i += 2 + struct.unpack(">H", data[i + 2:i + 4])[0]
@@ -33,6 +37,7 @@ def read_dat(data):
     entries = []
     for i in range(count):
         nm, off, size, w, h, kind = struct.unpack_from(">28sIIHHI", data, 12 + 44 * i)
+        assert off + size <= len(data), "truncated dat"
         entries.append((nm.rstrip(b"\0").decode("ascii"), kind, w, h, bytes(data[off:off + size])))
     return entries
 

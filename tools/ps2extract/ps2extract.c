@@ -1,10 +1,8 @@
-/* ps2extract: ibara360's PS2 data from the user's own Ibara PS2 disc (SLPM-66301), test 97 (user 2026-10-31: "the user
- * will still need a ps2 ibara iso to extract the ost, gallery, and other necessary files for the launcher and menus,
- * develop an easy-to-use offline tool for that").
+/* ps2extract: makes ibara360's PS2 data files from the user's own Ibara PS2 disc (SLPM-66301).
  *
  * Drag the disc's ISO onto ps2extract.exe (or run it and pick the file). It reads the ISO's file system itself, finds
- * IBARAR.PDM, IBARAR.TBL, ALLIMAGE.DAT and SLPM_663.01, checks them by size and CRC32 against the disc ibara360 was made
- * with, and writes, into a folder beside the ISO:
+ * the five files in dfiles, checks them by size and CRC32 against the disc ibara360 was made with, and writes, into a
+ * folder beside the ISO (or inside the folder it was given):
  *   ps2data.bin    the launcher's and the games' PS2 pictures and sounds, the gallery, the soundtrack's table
  *                  (source/ps2data.h has the format; work/g97/ps2data/REPORT.md)
  *   ps2music.bin   the soundtrack's 16 streams as the disc has them (IBARAR.TBL files 1113-1128), for a later test
@@ -33,13 +31,14 @@
 #define STAT _stat64
 #define STAT_T struct _stat64
 #define PATHSEP '\\'
+#define NEXT_CHAR(s) CharNextA(s)
 #else
-#include <dirent.h>
 #define MKDIR(p) mkdir(p, 0777)
 #define FSEEK fseeko
 #define STAT stat
 #define STAT_T struct stat
 #define PATHSEP '/'
+#define NEXT_CHAR(s) ((s) + 1)
 #endif
 
 #include "zlib.h"
@@ -260,12 +259,12 @@ static void open_iso(const char *path)
 		if (read_sector(root_lba + pos / 2048, d))
 			die("could not read the disc image's root folder.");
 		while (i < 2048 && d[i]) {
-			const unsigned len = d[i], nl = d[i + 32];
+			const unsigned len = d[i];
 			int f;
-			if (len < 34 || i + len > 2048)
+			if (len < 34 || i + len > 2048 || 33u + d[i + 32] > len) /* a damaged record */
 				break;
 			for (f = 0; f < F_N; f++)
-				if (!dfiles[f].found && !(d[i + 25] & 2) && name_is(d + i + 33, (int)nl, dfiles[f].name)) {
+				if (!dfiles[f].found && !(d[i + 25] & 2) && name_is(d + i + 33, d[i + 32], dfiles[f].name)) {
 					dfiles[f].found = 1;
 					dfiles[f].lba = rd32le(d + i + 2);
 					dfiles[f].bytes = rd32le(d + i + 10);
@@ -328,8 +327,8 @@ static void check_disc(void)
 		bad += !ok;
 	}
 	if (bad)
-		die("this disc's files are not the ones ibara360 knows (Ibara, SLPM-66301, VER 1.02: SYSTEM.CNF, the\n"
-		    "files above). The pictures are cut at fixed places, so a different version would give wrong ones.\n"
+		die("this disc's files are not the ones ibara360 was made from (Ibara, SLPM-66301, VER 1.02).\n"
+		    "The pictures are cut at fixed places, so a different version would give wrong ones.\n"
 		    "If the image may be damaged, make it again from the disc.");
 }
 
@@ -447,7 +446,6 @@ struct pic {
 	uint8_t *px; /* R G B A */
 };
 
-static uint8_t *pdm;      /* IBARAR.PDM's pictures are read from it as asked */
 static uint32_t pdm_off[1130], pdm_size[1130];
 
 static void colors(const uint8_t *raw, uint32_t bytes, int ctype, uint8_t *out, uint32_t *count)
@@ -1748,10 +1746,22 @@ static int pick_file(char *out, unsigned n)
 static void usage(void)
 {
 	say("Usage: ps2extract [options] <Ibara PS2 disc image (.iso) | folder of its files>\n"
-	    "  -o <folder>   write the files there (default: a folder \"ibara360 ps2data\" beside the image)\n"
-	    "  --no-music    leave out ps2music.bin (the soundtrack, 135 MB)\n"
+	    "  -o <folder>   write the files there (default: a folder \"ibara360 ps2data\" beside the image,\n"
+	    "                or inside the folder given)\n"
+	    "  --no-music    leave out ps2music.bin (the soundtrack, 135 MB), and delete one already there\n"
 	    "  --no-pause    do not wait for Enter at the end\n"
 	    "Or drag the disc image onto ps2extract.exe, or run it and pick the file.\n");
+}
+
+/* path's last separator, or NULL; in code page 932 (Japanese Windows) a character's second byte can be '\\' */
+static char *last_sep(char *path)
+{
+	char *cut = NULL, *s;
+
+	for (s = path; *s; s = NEXT_CHAR(s))
+		if (*s == '\\' || *s == '/')
+			cut = s;
+	return cut;
 }
 
 int main(int argc, char **argv)
@@ -1790,8 +1800,11 @@ int main(int argc, char **argv)
 			return 1;
 		}
 	}
-	while (in[0] && (in[strlen(in) - 1] == '\\' || in[strlen(in) - 1] == '/'))
-		in[strlen(in) - 1] = 0;
+	{
+		char *cut;
+		while ((cut = last_sep(in)) && !cut[1])
+			*cut = 0;
+	}
 	if (STAT(in, &st))
 		die("\"%s\" is not there.", in);
 	say("Reading \"%s\"\n", in);
@@ -1802,9 +1815,7 @@ int main(int argc, char **argv)
 	check_disc();
 	index_pdm();
 	if (!outdir[0]) {
-		const char *cut = strrchr(in, '\\'), *c2 = strrchr(in, '/');
-		if (c2 > cut)
-			cut = c2;
+		const char *cut = last_sep(in);
 		if (S_ISDIR(st.st_mode))
 			snprintf(outdir, sizeof(outdir), "%s%cibara360 ps2data", in, PATHSEP);
 		else if (cut)

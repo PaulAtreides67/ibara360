@@ -37,6 +37,8 @@ static struct rec_entry *ents;
 static volatile uint32_t n_added;
 static volatile int full;
 static volatile uint32_t rec_lost; /* test 128: entries dropped while the ring was full (the replay breaks) */
+static volatile uint32_t lost_at;  /* the entry the first unreported gap comes before (n_added at the drop) */
+static volatile uint32_t lost_reported; /* writer thread: rec_lost already written as a # line */
 
 /* set by rec_begin before RS_WAIT is published, then read-only */
 static char dev_name[64]; /* xsdk port: a data root such as /Device/Mass0 */
@@ -60,6 +62,23 @@ static volatile unsigned saved_kb, writes, inputs_written, open_fails;
 static volatile unsigned write_us, write_us_max;
 static uint64_t last_write, saved_bytes;
 static struct wgate gate; /* test 14d */
+
+/* game thread: entry n did not fit */
+static void rec_drop(uint32_t n)
+{
+	if (rec_lost == lost_reported) {
+		lost_at = n;
+		__sync_synchronize(); /* the place before the count */
+	}
+	rec_lost++;
+}
+
+/* writer thread: the entry's text is made, its place in the ring is free */
+static void entry_done(void)
+{
+	__sync_synchronize(); /* the reads of the entry before the count that frees it */
+	n_done++;
+}
 
 void rec_begin(const char *dev, const char *hdr)
 {
@@ -99,7 +118,7 @@ void rec_frame(uint32_t frame, uint8_t c, uint8_t d, uint8_t l, uint8_t f, uint3
 		return;
 	}
 	if (n - nd >= REC_RING) { /* test 128: the ring is full */
-		rec_lost++;
+		rec_drop(n);
 		return;
 	}
 	e = &ents[n & (REC_RING - 1)];
@@ -129,7 +148,7 @@ void rec_state(uint32_t frame, int what, int slot)
 	if (!ents || full || n >= REC_MAX_ENTRIES)
 		return;
 	if (n - nd >= REC_RING) { /* test 128 */
-		rec_lost++;
+		rec_drop(n);
 		return;
 	}
 	e = &ents[n & (REC_RING - 1)];
@@ -150,7 +169,7 @@ void rec_host(uint32_t frame, int what, int value)
 	if (!ents || full || n >= REC_MAX_ENTRIES)
 		return;
 	if (n - nd >= REC_RING) { /* test 128 */
-		rec_lost++;
+		rec_drop(n);
 		return;
 	}
 	e = &ents[n & (REC_RING - 1)];
@@ -173,7 +192,7 @@ void rec_hdd(uint32_t frame, int what, int slot, uint32_t crc)
 	if (!ents || full || n >= REC_MAX_ENTRIES)
 		return;
 	if (n - nd >= REC_RING) { /* test 128 */
-		rec_lost++;
+		rec_drop(n);
 		return;
 	}
 	e = &ents[n & (REC_RING - 1)];
@@ -197,7 +216,7 @@ void rec_replay(uint32_t frame, int what, uint32_t num, uint32_t crc)
 	if (!ents || full || n >= REC_MAX_ENTRIES)
 		return;
 	if (n - nd >= REC_RING) { /* test 128 */
-		rec_lost++;
+		rec_drop(n);
 		return;
 	}
 	e = &ents[n & (REC_RING - 1)];
@@ -319,7 +338,6 @@ volatile int rec_final; /* test 72 */
 int rec_service(void)
 {
 	static uint32_t last_frame; /* the last frame in text[] */
-	static uint32_t lost_reported; /* test 128: rec_lost already written as a # line */
 	uint32_t n;
 	unsigned t0;
 
@@ -332,20 +350,22 @@ int rec_service(void)
 	n = n_added;
 	__sync_synchronize(); /* the count before the entries it covers */
 	t0 = tlen;
-	{ /* test 128: a lost entry breaks the replay: one # lost line when it first happens */
-		uint32_t lost = rec_lost;
-		if (lost != lost_reported && tlen + 32 <= REC_TEXT) {
+	while (tlen + 144 <= REC_TEXT) { /* lost + timing + dsw + input + s lines (tests 17, 53, 128) */
+		const uint32_t lost = rec_lost;
+		__sync_synchronize(); /* the count before the place */
+		if (lost != lost_reported && (int32_t)(n_done - lost_at) >= 0) { /* test 128: the replay breaks here */
 			tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "# lost %u\n", (unsigned)last_frame);
+			__sync_synchronize(); /* lost_at read before it may change */
 			lost_reported = lost;
 		}
-	}
-	while (n_done < n && tlen + 112 <= REC_TEXT) { /* timing + dsw + input + s lines (tests 17, 53) */
+		if (n_done >= n)
+			break;
 		const struct rec_entry *e = &ents[n_done & (REC_RING - 1)]; /* test 128: the ring */
 		uint8_t p[4] = {e->c, e->d, e->l, e->f};
 		if (e->pad[2] & 0x80) { /* test 69: a save state's line; test 84: " full" for FULL RESTART's load */
 			tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "# %s %u %u%s\n", e->pad[2] & 0x10 ? "load" : "save",
 			                           (unsigned)e->frame, (unsigned)(e->pad[2] & 15), e->pad[2] & 0x20 ? " full" : "");
-			n_done++;
+			entry_done();
 			continue;
 		}
 		if (e->pad[2] == 0x20) { /* test 84: a save state file's line */
@@ -358,7 +378,7 @@ int rec_service(void)
 			else
 				tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "# %s %u %u %08X\n", e->c == 1 ? "hddload" :
 				                           "hddsaved", (unsigned)e->frame, (unsigned)e->d, (unsigned)e->scr);
-			n_done++;
+			entry_done();
 			continue;
 		}
 		if (e->pad[2] == 0x10) { /* test 86: a replay's line */
@@ -374,13 +394,13 @@ int rec_service(void)
 			else
 				tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "# %s %u %u\n", w, (unsigned)e->frame,
 				                           (unsigned)e->scr);
-			n_done++;
+			entry_done();
 			continue;
 		}
 		if (e->pad[2] == 0x40) { /* test 81: a host setting's line */
 			tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "# host %u %u %u\n", (unsigned)e->frame,
 			                           (unsigned)e->c, (unsigned)e->d);
-			n_done++;
+			entry_done();
 			continue;
 		}
 		if (e->pad[0] && e->pad[0] != last_timing) {
@@ -406,7 +426,7 @@ int rec_service(void)
 		tlen += (unsigned)snprintf(text + tlen, REC_TEXT - tlen, "s %u %08X %08X %u\n", (unsigned)e->frame,
 		                           (unsigned)e->scr, (unsigned)e->word, e->vbl);
 		last_frame = e->frame;
-		n_done++;
+		entry_done();
 	}
 	if (tlen > t0) /* test 40: as it is made, the file gets it at the next write */
 		netlog_put(NL_REC, text + t0, tlen - t0);

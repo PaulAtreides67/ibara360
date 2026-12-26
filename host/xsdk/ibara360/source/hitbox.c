@@ -331,11 +331,12 @@ int hitbox_draw(volatile uint32_t *tex, unsigned pitch, int kuro, int mode)
 	return n;
 }
 
-/* test 135: AUTOBOMB: a lethal touch of this side's kill box now (game RAM read, no writes). */
 static inline uint8_t rd8(uint32_t a)
 {
 	return RAMP(a)[0];
 }
+
+#define TOUCH_MARGIN 0x10000 /* 16.16: AUTOBOMB also counts a gap under one pixel */
 
 static int threat_hit(int32_t x1, int32_t y1, int32_t hw1, int32_t hh1,
                       int32_t x2, int32_t y2, int32_t hw2, int32_t hh2)
@@ -343,40 +344,12 @@ static int threat_hit(int32_t x1, int32_t y1, int32_t hw1, int32_t hh1,
 	int32_t dx = x1 - x2, dy = y1 - y2;
 	if (dx < 0) dx = -dx;
 	if (dy < 0) dy = -dy;
-	return dx < hw1 + hw2 + 0x10000 && dy < hh1 + hh2 + 0x10000;
+	return dx < hw1 + hw2 + TOUCH_MARGIN && dy < hh1 + hh2 + TOUCH_MARGIN;
 }
 
-int hitbox_touch(int kuro, int arr, int side)
+/* one kill box of the ship (centre, half sizes) against every enemy bullet and lethal enemy part */
+static int box_touched(const struct hb_game *g, int kuro, int arr, int32_t sx, int32_t sy, int32_t hw, int32_t hh)
 {
-	const struct hb_game *g = &games[kuro ? 1 : 0];
-	const uint32_t a = g->player + (uint32_t)side * g->player_side;
-	uint32_t p, ls;
-	int32_t sx, sy, hw, hh;
-
-	if (side < 0 || side > 1)
-		return 0;
-	if (rd32(a) != 0xDC000000u) /* alive */
-		return 0;
-	/* ship kill box = entry 0 of its list (player_tbl by +4, +8, +0xC + 4) */
-	p = rd32(g->player_tbl + (rd32(a + 4) << 3));
-	if (!is_ram(p))
-		return 0;
-	p = rd32(p + (rd32(a + 8) << 4));
-	if (!is_ram(p))
-		return 0;
-	ls = rd32(p + (rd32(a + 12) << 3) + 4);
-	if (!is_ram(ls))
-		return 0;
-	{
-		const uint32_t w = rd32(ls);
-		if (!w || (w & 0x20000000u))
-			return 0;
-		hw = (int32_t)(w & 0x0FFFFFFFu);
-		hh = (int32_t)rd32(ls + 4);
-		sx = (int32_t)rd32(a + 0x10) + (int32_t)rd32(ls + 8);
-		sy = (int32_t)rd32(a + 0x14) + (int32_t)rd32(ls + 12);
-	}
-
 	/* enemy bullets */
 	for (int i = 0; i < 256; i++) {
 		const uint32_t b = g->bullets + (uint32_t)i * 0x54u;
@@ -444,6 +417,40 @@ int hitbox_touch(int kuro, int arr, int side)
 					return 1;
 			}
 		}
+	}
+	return 0;
+}
+
+int hitbox_touch(int kuro, int arr, int side)
+{
+	const struct hb_game *g = &games[kuro ? 1 : 0];
+	const uint32_t a = g->player + (uint32_t)side * g->player_side;
+	uint32_t p, ls;
+
+	if (side < 0 || side > 1)
+		return 0;
+	if (rd32(a) != 0xDC000000u) /* alive */
+		return 0;
+	/* the ship's box list (player_tbl by +4, +8, +0xC + 4), as collect() reads it: a kill box, then the graze box */
+	p = rd32(g->player_tbl + (rd32(a + 4) << 3));
+	if (!is_ram(p))
+		return 0;
+	p = rd32(p + (rd32(a + 8) << 4));
+	if (!is_ram(p))
+		return 0;
+	ls = rd32(p + (rd32(a + 12) << 3) + 4);
+	if (!is_ram(ls))
+		return 0;
+	for (int k = 0; k < MAX_LIST; k++, ls += 16) {
+		const uint32_t w = rd32(ls);
+		if (!w)
+			break;
+		if (w & 0x20000000u) /* the graze box */
+			continue;
+		if (box_touched(g, kuro, arr, (int32_t)rd32(a + 0x10) + (int32_t)rd32(ls + 8),
+		                (int32_t)rd32(a + 0x14) + (int32_t)rd32(ls + 12), (int32_t)(w & 0x0FFFFFFFu),
+		                (int32_t)rd32(ls + 4)))
+			return 1;
 	}
 	return 0;
 }

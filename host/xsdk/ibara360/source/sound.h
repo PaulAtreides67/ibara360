@@ -19,8 +19,8 @@ struct sound_stats {
 	unsigned ready;         /* driver frames (256 samples) made and not yet handed to the driver */
 	unsigned ready_low;     /* the fewest ready over the last second */
 	unsigned underruns;     /* the driver asked with none ready after playing had started */
-	unsigned trims;         /* frames dropped because the FIFO grew past SOUND_TRIM_ABOVE */
-	unsigned trimmed;
+	unsigned trims;         /* times the FIFO grew past SOUND_TRIM_ABOVE */
+	unsigned trimmed;       /* 48 kHz frames those trims dropped */
 	unsigned overflow;      /* frames lost because the FIFO was full */
 	unsigned made;          /* driver frames made */
 	unsigned dropped, doubled; /* samples left out / played twice to follow the driver's clock */

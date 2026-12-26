@@ -1,4 +1,4 @@
-/* test 158: the boot intro (video + logo) inside ibara360.xex, gen/launcher/intro.bin (tools/launcher/mkintro.py).
+/* The launcher's boot intro (video and logo): gen/launcher/intro.bin, made by tools/launcher/mkintro.py.
  * The assembler finds the file by CMakeLists.txt's -Wa,-I. */
 	.section .rodata
 	.balign 16

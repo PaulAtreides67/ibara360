@@ -2936,6 +2936,8 @@ done:
 /* test 121 item 5: ibaraweb.dat beside the .xex files (webdat.c). The table is read once here on the game thread (gd_begin),
  * which makes the textures; their pictures are decoded on the unpack thread (sm_unpack, from gd_unpack). Without the
  * file, or with a picture that does not decode, sm_avail stays 0: the M3 GADGETS row is OFF and nothing else changes */
+static const char *sm_why = ""; /* what turned the stage map off (gadgets_stagemap_why) */
+
 static void sm_begin(void)
 {
 	char path[260], nm[40];
@@ -2945,7 +2947,8 @@ static void sm_begin(void)
 	sm_avail = 0;
 	if (launch_path(path, sizeof(path), "ibaraweb.dat") || webdat_open(path) || !webdat_ok()) {
 		why = webdat_why();
-		log_printf(C_YELLOW, "STAGE MAP: OFF (%s)", why && *why ? why : "NO PATH");
+		sm_why = why && *why ? why : "NO PATH";
+		log_printf(C_YELLOW, "STAGE MAP: OFF (%s)", sm_why);
 		return;
 	}
 	for (k = 0; k < SM_NMAPS; k++) {
@@ -2961,6 +2964,7 @@ static void sm_begin(void)
 		}
 		if (!sm_me[k] || !sm_be[k] || !sm_pe[2 * k] || !sm_pe[2 * k + 1] || !sm_pe[12 + 2 * k] ||
 		    !sm_pe[13 + 2 * k] || sm_me[k]->w != 200 || sm_me[k]->h != sm_rows[k]) {
+			sm_why = "IBARAWEB.DAT LACKS A STAGE'S PICTURES";
 			log_printf(C_YELLOW, "STAGE MAP: OFF (IBARAWEB.DAT HAS NO STAGE %u PICTURES OF THE RIGHT SIZE)", k + 1);
 			return;
 		}
@@ -3012,7 +3016,8 @@ static void sm_begin(void)
 	sm_avail = 1;
 	return;
 fail:
-	log_printf(C_RED, "STAGE MAP: OFF (ITS TEXTURES FAILED)");
+	sm_why = "ITS TEXTURES FAILED";
+	log_printf(C_RED, "STAGE MAP: OFF (%s)", sm_why);
 }
 
 /* w x h pixels of argb (rows row0 .. from src_w wide) into t's texels (0xAARRGGBB, as put_texels) */
@@ -3124,8 +3129,10 @@ static void sm_unpack(void)
 	return;
 bad:
 	free(argb);
+	sm_why = "ITS PICTURES DID NOT DECODE";
+	__sync_synchronize(); /* the reason before the flag */
 	sm_avail = 0;
-	log_printf(C_RED, "STAGE MAP: OFF (ITS PICTURES DID NOT DECODE)");
+	log_printf(C_RED, "STAGE MAP: OFF (%s)", sm_why);
 }
 
 /* the gadget's unpacking (before the picture unpacking's final flag): the stage map is optional */
@@ -4217,5 +4224,5 @@ int gadgets_stagemap_avail(void)
 
 const char *gadgets_stagemap_why(void)
 {
-	return webdat_why();
+	return sm_why;
 }

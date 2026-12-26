@@ -659,8 +659,7 @@ retry:
 					if (z == &zm)
 						ymz_phrase_starts[phrase & 0xFF]++;
 					if (voice_hush[z == &zt][k]) { /* test 160: CD VOICE replaces this key-on: output only */
-						c->gk = 0;
-						voice_hush[z == &zt][k] = 0;
+						c->gk = 0; /* the flag stays for the phrase's loops: the next key-on clears it */
 					}
 					if (!c->last_block && c->latch.volume2 != c->current.volume2)
 						amm_clear(&c->dec);
@@ -879,6 +878,9 @@ void ymz770_mark(u64 now)
  * sound side's clock never goes back: rt_epoch); the CPU side's register latch goes with the CPU's state */
 static ymz_chip zsnap[RT_SLOTS];
 static volatile unsigned zsnap_n[RT_SLOTS]; /* test 84: the snaps made into each slot (sound thread) */
+/* the sequence the CPU last selected in slot 0 and the one played for it (ymz_seq_remap); with each save state slot's.
+ * Not in ymz_chip: saved files depend on its size */
+static u8 seq0_from, seq0_to, seq0_snap[RT_SLOTS][2];
 
 void ymz770_snap(u64 time, int slot)
 {
@@ -911,6 +913,7 @@ void ymz770_chip_fix(int slot)
 {
 	zsnap[slot].rom = zm.rom;
 	zsnap[slot].rom_bytes = zm.rom_bytes;
+	seq0_snap[slot][0] = seq0_snap[slot][1] = 0; /* a file does not carry them: no level is rescaled until the next sequence */
 }
 
 /* test 101 (user: "coming back from a training stage still plays IBARA"): the attract's slot was kept with the title's
@@ -922,7 +925,7 @@ int ymz_phrase_active(int phrase)
 {
 	for (int k = 0; k < YMZ_CHANNELS; k++) {
 		const ymz_channel *c = &zm.ch[k];
-		if (c->phrase == (u8)phrase && (c->is_playing || c->pending || c->output_remaining))
+		if (c->phrase == (u8)phrase && (c->is_playing || c->output_remaining)) /* a live key-on sets is_playing too */
 			return 1;
 	}
 	return 0;
@@ -944,7 +947,7 @@ int ymz_phrase_hushed(int phrase)
 		return 0;
 	for (int k = 0; k < YMZ_CHANNELS; k++) {
 		const ymz_channel *c = &zm.ch[k];
-		if (c->is_playing && (c->phrase & 0xFF) == (phrase & 0xFF) && !c->gk)
+		if (c->is_playing && !c->pending && (c->phrase & 0xFF) == (phrase & 0xFF) && !c->gk)
 			return 1;
 	}
 	return 0;
@@ -1031,6 +1034,8 @@ void ymz_init(const u8 *rom, u32 bytes)
 	tq_head = tq_tail = 0;
 	ymz_test_busy = 0;
 	memset(voice_hush, 0, sizeof voice_hush);
+	seq0_from = seq0_to = 0;
+	memset(seq0_snap, 0, sizeof seq0_snap);
 }
 
 /* Replay queued writes and make chip samples up to the latest queued mark; each
@@ -1049,6 +1054,8 @@ int ymz_run(void (*sink)(s32 v, u32 rate, u64 time, void *u), void *u)
 				mark_time = queue[t & (YMZ_QUEUE - 1)].time;
 			else if ((what >> 8) == EVT_SNAP) {
 				zsnap[what & 0xFF] = zm;
+				seq0_snap[what & 0xFF][0] = seq0_from;
+				seq0_snap[what & 0xFF][1] = seq0_to;
 				if (ymz_slot_hook) /* test 99 */
 					ymz_slot_hook(0, (int)(what & 0xFF), chip_time);
 				__sync_synchronize(); /* test 84: the copy before its count (the host reads it for a file) */
@@ -1056,13 +1063,15 @@ int ymz_run(void (*sink)(s32 v, u32 rate, u64 time, void *u), void *u)
 			}
 			else if ((what >> 8) == EVT_LOAD) {
 				zm = zsnap[what & 0xFF];
+				seq0_from = seq0_snap[what & 0xFF][0];
+				seq0_to = seq0_snap[what & 0xFF][1];
+				memset(voice_hush[0], 0, sizeof voice_hush[0]); /* asked for the channels before the load */
 				ymz_hush_keyed(); /* test 101 */
 				if (ymz_slot_hook) /* test 99 */
 					ymz_slot_hook(1, (int)(what & 0xFF), chip_time);
 			}
 			else {
 				/* test 132: sound-only sequence/level remap for the main chip (not zt, not the sequencer) */
-				static u8 seq0_from, seq0_to;
 				u8 reg = (u8)(what >> 8), data = (u8)what;
 				const u8 *map = ymz_seq_remap, *lvl = ymz_seq_level;
 

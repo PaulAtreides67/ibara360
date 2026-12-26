@@ -98,7 +98,7 @@
 #define SOUND_TRIM_TO 1600
 #define POLL_US 1000
 #define DRIFT_EVERY 500                   /* one sample in this many while correcting (0.2%) */
-#define AFTER_LOAD 1200                   /* emulated frames: sound_stats.cushion_min from here on */
+#define AFTER_LOAD 1200                   /* emulated frames: cushion_min and the gap counts start here */
 #define AX_RING 4                         /* test 98: the menu sounds' own frames (power of two) */
 #define AX_AHEAD 2                        /* made ahead of the callback */
 #define SE_IDS 4
@@ -481,7 +481,7 @@ static uint32_t thread_main(void *u)
 		if (prev_top) {
 			gap_us = ticks_us(t0 - prev_top);
 			late_us = ticks_us(late_ticks);
-			if (f >= 1200) {
+			if (f >= AFTER_LOAD) {
 				if (gap_us > t3_gap_max_us)
 					t3_gap_max_us = gap_us;
 				if (gap_us > 4000)
@@ -527,12 +527,13 @@ static uint32_t thread_main(void *u)
 			cut_quiet = 0; /* the frames after the cut's are playing: no gap came; test 99: signed (test 98's QUIT TO
 			                * TRAINING MODE logs: while the cut's own faded frames played, af_r - cut_w wrapped to a
 			                * huge count, cut_quiet went at once and the load's silent gap counted as an underrun) */
+		tm0 = tb_now();
 		n = ymz_run(sink, NULL);
 		t1 = tb_now();
 		if (n > 0) {
-			run_ticks += t1 - t0;
-			if (t1 - t0 > run_max)
-				run_max = t1 - t0;
+			run_ticks += t1 - tm0;
+			if (t1 - tm0 > run_max)
+				run_max = t1 - tm0;
 		}
 		while ((n = snd_out_take(take, 1024)) > 0) {
 			int i;
@@ -601,7 +602,7 @@ static uint32_t thread_main(void *u)
 		sound_stats.ready = ready;
 
 		if (t0 - sec_start >= PPC_TIMEBASE_FREQ) {
-			const unsigned played = drv_counts.played + drv_counts.silent + drv_counts.paused;
+			const unsigned played = drv_counts.played + drv_counts.quiet + drv_counts.silent + drv_counts.paused;
 			sound_stats.run_us = ticks_us(run_ticks);
 			sound_stats.run_max_us = ticks_us(run_max);
 			sound_stats.mix_us = ticks_us(mix_ticks); /* test 173 */
@@ -660,13 +661,10 @@ static uint32_t thread_main(void *u)
  * "IBARA"); 34-63 and 194-255 are empty or junk entries, 57-63 short effects without names. Kuro BL's continue
  * countdown keys phrase 92 ("continue") every 120 vblanks at volume 252 (twice its 128 = 1; work/g68/snd/b62c, the
  * countdown run out): user, "unbearably loud", at half there. */
-static int snd_set;
-
 void sound_categories(int set)
 {
 	int p;
 
-	snd_set = set;
 	for (p = 0; p < 256; p++)
 		ymz_phrase_cat[p] = p < 34 ? YMZ_CAT_MUSIC : p < 128 ? YMZ_CAT_SFX : YMZ_CAT_VOICE;
 	if (set == SET_IBARABLK) /* test 88 (user's todo list: "reduce the continue countdown beep volume to be the same as

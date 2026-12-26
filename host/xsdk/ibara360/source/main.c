@@ -1,331 +1,11 @@
-﻿/* ibara360 360 test 71 .xex (user 2026-10-25, with test 70's SUCCESS: the next list): test 70 with the controls page's
- * DEFAULTS help "A = RESTORE DEFAULT" and no "FIXED" line, the sound tests' grey lines reworded, FULL RESTART's choice
- * without its "first stage" / "new credit" line, Kuro BL's start menu's side by UP / DOWN, CONTROLS' style changed in
- * the pause shown at once; P1 CONTROLS and P2 CONTROLS (each pad its own buttons and AUTO SHOT rate, the options' and
- * the pause's); GADGETS: CO-OP (M3 GADGETS: both players' gadgets while two play), the BOSS's 0% kept (no 100% from
- * another part as it dies), SPECIAL FORMATIONS empty outside a run, 4:3 reworked (two columns, every gadget, CONTROLS
- * as text; the artwork under it the run's pilot, Bond or Dyne, from official art); XEX_TEST "71".
+﻿/* The Xbox 360 host of the recompiled CV1000 games: ibara, Kuro Black Label, or ibara with the PS2 port's ARRANGE
+ * patched in. IB_GAME and IB_ARRANGE choose the image's game; without IB_GAME, both arcade games are in.
  *
- * Test 70 .xex (user 2026-10-25, with test 69's SUCCESS: the next list): test 69 with a restart keeping a
- * Hadou charge (the slot's ports back with it, the held buttons straight to the game), RESTART STAGE red past stage 1
- * only, FULL RESTART never red and with a side / ship choice (SM_FULLSEL: the run's own = its first stage's slot, another
- * = the attract's slot and the start menu's command), Start at once after QUIT TO ATTRACT opening the menu (not the
- * game's title), the pause's helps in the user's words ("QUIT? A = YES, B = NO", B un-arms), the options' picture rows
- * on a GENERAL SCREEN page with the user's names and helps, DEBUG CARD on the debug menu, no "A = OPEN" (A = CONFIRM),
- * no START = PLAY on any options page (Kuro BL has a start menu now), the pause pages' lines inside their boxes; GADGETS:
- * SPECIAL FORMATIONS (every formation and its condition, the one being collected lit), SCORE BREAKDOWN (was STAGES),
- * WEAPON 4 rows when its RAPID row is on the CONTROLS text plate; XEX_TEST "70".
+ * The runtime calls host_vblank() at each emulated vblank. It converts the screen, draws the overlays and menus,
+ * presents the frame, then sets the input ports for the next one. The IO thread reads the pads and draws the debug
+ * card. The file thread writes the log, the recording, the EEPROM and the settings.
  *
- * Test 68 .xex (user 2026-10-25, with test 67's SUCCESS: the next list): test 67 with a SOUND page on
- * the options (MUSIC / SFX / VOICE volumes, ATTRACT = their share in the attract, MUTE, MUSIC TEST and VOICE TEST on a
- * chip of their own: runtime/ymz770.c, source/sound.c), Kuro BL's continue countdown beep at half, the M3 GADGETS
- * page's ALL row turning every gadget on or off with LEFT / RIGHT and its help texts renamed (user's words), the
- * continue type box narrower (no controls line) and at the top for both sides, 1P at the left, 2P at the right;
- * XEX_TEST "68".
- *
- * Test 67 .xex (user 2026-10-25, with test 66's SUCCESS: the next list): test 66 with GADGETS without
- * ITEMS COLLECTED (NEXT DROP, NEXT MEDAL moved up; BULLETS, the enemy bullets on screen, new), M3 GADGETS without the
- * HADOU, RAPID and ITEMS rows (always WEAPON's rows / gone), CONTROLS as the stick or as text on a slim plate, NEXT
- * DROP cut with its own tab outline (the black dashes over its place came from ITEMS' piece); the options' special
- * mode, EEPROM save, record, frame log, network log and game menu on a DEBUG MENU page, AUTOFIRE on the controls page;
- * the start menu's box written in rising addresses (test 66: ~1.5 ms of the game thread while open, one late frame);
- * XEX_TEST "67".
- *
- * Test 66 .xex (user 2026-10-25, test 65's report: the start menu opened inside a run begun from the
- * logos and its PLAY then pressed every button there; the options closed in the attract's third demo; "the artwork
- * below the music gadget when turned off seems to be a hallucinated approximation"): test 65 with sm_frame's idle =
- * no run (the game's byte 1 outside a demo, IB_DEMO / BLK_DEMO) instead of test 57's "the logos are always idle"
- * (a run keeps the scene it began from), the logos after a service menu still idle (sm_svc); gen/card without the
- * silhouettes' painted-out backing (BACK_SIL): the artwork's own bottom right under STAGES and MUSIC; XEX_TEST "66".
- *
- * Test 65 .xex (user 2026-10-25, test 64's report: "stages gadget doesn't turn off", "music gadget turns
- * off both music and stages", "turning off next drop gadget leaves some lines behind and a shadow", then the next
- * GADGETS list): test 64 with source/gadgets.c and gen/card (tools/card/mkcard.py) revised: STAGES on its own switch
- * (a define hid its id), the right panel painted out cleanly, STATUS (ship, type, mode, bombs, lives, EXT and a new
- * invincibility counter) above WEAPON, SECRET FORMATION, a continue's stage red in STAGES, tate on 16:9 with 2 x 2
- * plates per band (user's choice), 4:3 at 75% width, the boss's time with three decimals a little to the left; the M3
- * GADGETS page gets STATUS; XEX_TEST "65".
- *
- * Test 64 .xex (user 2026-10-25, after test 63's success, the GADGETS update list in PLAN.md "all in a
- * single test"): test 63 with source/gadgets.c and gen/card (tools/card/mkcard.py) revised: every plate its own sprite,
- * each gadget on or off from the options' M3 GADGETS page (gadget_<name> in the ini, source/settings.c), the plates
- * 2.5% smaller, WEAPON 8 rows on 16:9 (HADOU under BOMB, LIVES, RAPID at its bottom), ibara's full-power secret in the
- * SHOT row, Kuro BL's weapon box, STAGES (each stage's score) above MUSIC (user: "swap positions between music and
- * stages gadgets"), the boss's HP at the bar's left without "LEFT", the rank's 100%; XEX_TEST "64".
- *
- * Test 63 .xex (user 2026-10-25, after test 62's success: "compile the functions left that you found in
- * the latest logs and the late stretch in kuro BL"): test 62 with gen/ibara_drc 1335 (0C09D3E0, 0C09D1C0, 0C09A290
- * and 0C09B712, entered once they are, compiled: work/g63/missed_ibara5.txt) and a job that writes nothing in the shown window (runtime blitter_job_win)
- * converted before it is drawn, so a frame no longer waits for the bands to finish (screen_frame), XEX_TEST "63".
- *
- * Test 62 .xex (user 2026-10-24, test 61: "success, new gadgets work" + "failure - some boss timers count
- * upwards, instead of backwards"): test 61 with every boss's GADGETS time counting down to its withdrawal by timeout
- * (source/bossclock.c, each boss's rule from its code, work/g62; source/gadgets.c shows it from the start of the
- * fight), XEX_TEST "62".
- *
- * Test 61 .xex (user 2026-10-24, the gadgets revised: "(ibara only) special formation tracking gadget",
- * "current rapid fire frequency" (ibara only, the set rate and the measured one), "move music gadget below boss hp
- * bar", "make joystick/buttons gadget 5% smaller, and have it stay on the left side no matter if i'm playing P1 or P2
- * side; if a second player joins in for co-op, disable controller gadget", "bigger font for the score gadget"; the new
- * gadgets on 16:9 only; then "skip co-op check for now"): test 60 with source/gadgets.c and gen/card
- * (tools/card/mkcard.py) revised (the controls = the side last touched, no co-op test), XEX_TEST in the
- * log, the network log and the card (test 60's said "test 58" in two places).
- *
- * Test 60 .xex (user 2026-10-24: "compile the 2 new functions", "late frame after PLAY", "GADGETS in
- * more layouts": "16:9 tate gadgets with limited information where the black bars are at the top and bottom of the
- * screen (score, rank without the bar, just the percentages, boss health and timer without the bar, current medal, no
- * music or controller gadget)", "for kuro, same gadgets, without the L/R/B weapon system", "for both games, the ext
- * gadget should be counting down", "for 4:3 gadgets in horizontal (yoko) mode only, move the game to the left side of
- * the screen, and use the right for the gadgets"; all in one test): test 59 with
- *
- *  - gen/ibara_drc with 0C091D00 and 0C091D50 compiled (test 58's run interpreted them; work/g60);
- *  - GADGETS views (source/gadgets.c, gen/card from tools/card/mkcard.py): 16:9 tate off (test 58's), 4:3 tate off
- *    (the game at the left edge, a 420x720 panel at the right without the controls and the music, which do not fit),
- *    tate on a 16:9 display (score + rank above the game, boss + next medal below, no bars); Kuro BL with its own
- *    title logo and RAM, no L/R/B rows; EXT = the points left to the next extend; GADGETS on Kuro BL's options page.
- *
- * Test 59 .xex (user 2026-10-24: "rename "INFO CARD" into "GADGETS", and keep that name from now on"):
- * test 58 with its info card called GADGETS: the options row, the log lines, the ini key (gadgets = 1 / 0; test 58's
- * infocard key is still read), source/gadgets.c (gadgets_* and gd_* names); the log's first line says test 59.
- *
- * Test 58 .xex (user 2026-10-22: "develop a new card that looks exactly like" Baffo's MAME
- * artwork for ibara "(using official game artwork), displaying controls in real time and information such as boss
- * health, boss timer, item drop table, rank increase/decrease in real time (in percentage), current weapon setup,
- * score, current music track and composer", placed after M2's Battle Garegga Rev.2016 panels): test 57 with
- *
- *  - ibara's GADGETS (source/gadgets.c, gen/card from tools/card/mkcard.py): the artwork around the game picture
- *    and its plates filled from game RAM every emulated vblank: SCORE, WEAPON (ship, type, mode), MUSIC (the track
- *    the sound driver plays, its composer), RANK (bar, percent, its change over the last second or a fall), ITEMS
- *    COLLECTED, NEXT DROP, NEXT MEDAL (the artwork's script's), BOSS (the largest enemy part's hit points, the
- *    fight's time while the boss music plays), the sticks and buttons of both sides as the game reads them with the
- *    pad buttons set to shot and bomb and the AUTO SHOT lamp. Shown with the game alone upright on a 16:9 display
- *    (the debug card hidden); gadgets = 1 / 0 in the ini and a GADGETS row on ibara's options page;
- *  - the log's first line says test 58 (test 57's still said test 55).
- *
- * Test 57 .xex (user 2026-10-22: "one small inconsistency with kuro BL where start would
- * not bring up the options menu during the attract screen"; "inverse the left/right toggle for
- * autofire selection in ibara"): test 56 with
- *
- *  - the start menu gated by the game's scene byte (IB_SCENE / BLK_SCENE) instead of test 53's
- *    SM_BOOT 1800: the games take Start from their logos on (Kuro BL ~1510, ibara ~1480, and the
- *    boot is not always as long: test 53's Kuro BL showed its logo at 1112), so a Start there
- *    reached the game (the title, then a free-play run) instead of opening the box. Idle = the
- *    scene past the boot, not the service menu, and the game byte 0 or the logos (ibara's byte is
- *    0x0C on its logos, and both games' is still 1 on the logos after a service-menu exit); the
- *    logos count as idle at once;
- *  - ibara's AUTOFIRE row: RIGHT (and A) = the faster rate (10, 12, 15, 20, 30 Hz, round), LEFT =
- *    the slower (test 55: the other way round).
- *
- * Test 56 .xex (user 2026-10-22 after test 55: "controls menu can be opened with right on
- * the dpad, they should only open with the A button"; "pause menu should just say pause, and nothing
- * else"): test 55 with the options' CONTROLS row opened by the pad's own A only (sm_frame) and the
- * pause box holding the one word PAUSE (pause_draw, PB_W / PB_H).
- *
- * Test 55 .xex (user 2026-10-22, option B in one test: "a menu for remappable controls
- * (Kuro BL has one more button, the sub-weapon swap) and a pause button" for both games, an ibara
- * autofire option at 10, 12, 15, 20 or 30 Hz, Kuro BL's 1P / 2P side before a run; "back button
- * during a run is free" for the pause): test 54 with
- *
- *  - the controls page (CONTROLS on the options page, both games): A, B, X, Y, LB, RB, LT and RT
- *    each set to SHOT, BOMB, RAPID SHOT, BUTTON 4 (Kuro BL: WEAPON CHANGE), AUTO SHOT, STATUS
- *    CARD or OFF, per game, in the ini as <set>_<button> lines; the defaults are test 54's pads.
- *    The IO thread maps the buttons (map_pad, ctl_bits); the menus read the pad's own A and B
- *    (A_MA, A_MB), so they work whatever the buttons do. LB set to OFF still switches the check's
- *    RAM hash;
- *  - the pause: BACK during a run (the game's byte 1, not the service menu) holds the game before
- *    the next frame (pause_loop): the same picture with a PAUSED box every vblank, the sound driver
- *    fed silence with the queued sound kept for when the game goes on; BACK or START goes on.
- *    "PAUSE:" log lines, frame log flag 1024, card AUDIO DRV PAUSE; nothing in the recording (no
- *    emulated vblank passes). back_in_run = coin in the ini keeps BACK a coin there (continues
- *    without free play);
- *  - AUTOFIRE (ibara's options): AUTO SHOT at 30 (test 48's), 20, 15, 12 or 10 Hz = button 1 down
- *    for half of every 2nd .. 6th game logic frame (rounded down); Kuro BL's stays 30 Hz;
- *  - PLAYER (Kuro BL's options box): the side its Start plays (pad_swap, as ibara's start menu).
- * Each game has its own option rows now (ibara 15, Kuro BL 14); the box is as tall as they need.
- *
- * Test 54 .xex (user 2026-10-22: "option A first"): test 53 with gen/ibarablk_drc
- * 1369 -> 1370 functions. Test 53's Kuro BL run interpreted 0C0651F0, the DIP SWITCH SETTING
- * screen of its service menu (R3, four DOWNs, button 1), which no earlier recording had reached.
- *
- * Test 51 .xex (user 2026-10-22: free play set, so BACK is free; a menu after the
- * attract for 1P / 2P by BACK and for the harder and extended modes, without the hidden button
- * combinations; then the user chose a pop-up on Start and a ship type row): test 50 with ibara's
- * start menu (sm_frame, sm_draw). Ibara has no ship select: the 1P side plays Bond, the 2P side
- * Dyne, and the Start press that begins a credit reads the stick (up = harder, down = extended)
- * and buttons 1 / 2 (types B, C, both = D). In the attract (ibara's game byte 0 for SM_IDLE
- * vblanks, not the service menu) Start opens a box over the picture; START or A there gives the
- * pad the chosen side and sends that Start with the command on the side's port, as a player
- * would; "MENU:" log lines, including what the game took (its mode and ship bytes). Ibara Kuro
- * Black Label is unchanged.
- *
- * Test 50 .xex (user 2026-10-22: option C, the slow ROM load after the game menu):
- * test 49 with the hard disk kept awake while the game menu waits (romload.c). The disk starts
- * winding down after ~6 s without a command, and the loader's first read then waited 0.5-2.5 s
- * (14 hardware runs: menu <= 5.5 s = no wait, 6-12 s = 0.5-1.2 s, 26-55 s = 2.5 s). The loader
- * thread now reads 4 KB of each zip found, uncached, every 2 s until the choice; the card's
- * loader row and a "DISK:" log line count the reads, and the "SET" line gives the time from
- * the choice to the zip's directory read.
- *
- * Test 49 .xex (user 2026-10-22: "A first", the Guide visible on 480i): test 48 with
- * xsdk's present.c linked from source/xsdk_present.c in place of libxsdk.a's. On an interlaced
- * output xsdk keeps the kernel's 640x480 display mode with no scaling, and its present never
- * showed XAM's surface there ("present: XAM's 640x480 surface can't show on the kernel's display
- * mode", test 48 on the CRT: the user quit through a Guide they couldn't see). Now XAM's surface
- * shows in the front buffer's place when it has the front buffers' size and pitch (640x480 on
- * the 4:3 480i console), and XAM is told the output is the front buffer's size (event 1). The
- * card's PRESENT row GUIDE counts the frames XAM's surface stood in for. The 720p path is
- * unchanged.
- *
- * Test 48 .xex (user 2026-10-22: 480i for a CRT and 4:3 displays, a 30 Hz autofire
- * button, the service menu off the Guide, player 2): test 47 with
- *
- *  - the picture at the display's pixel aspect: VdQueryVideoMode says whether the console is set
- *    to widescreen (16:9) or normal (4:3), the ini's aspect = 4:3 / 16:9 overrides it. xsdk gives
- *    1280x720 scaled to a progressive output and the kernel's own front buffer (640x480) on an
- *    interlaced one (480i, 1080i), so one front-buffer pixel shows (4:3 or 16:9) x height / width
- *    as wide as it is tall (par): 1 at 1280x720 on 16:9 and at 640x480 on 4:3, 0.75 at 1280x720
- *    on 4:3, 1.33 at 640x480 on 16:9 (1080i, stretched before). Both layouts are made in square
- *    units and turned into front-buffer columns by par: the game alone (integer / full, tate) and
- *    the card layout (the game at the largest whole-number height on the left, the card as large
- *    as the width left allows on the right); at par 1 the quads are test 47's. "DISPLAY: OUTPUT"
- *    log line; a 50 Hz output (PAL without PAL 60) is logged red: the game is paced by vblanks
- *    and would run at 5/6 speed;
- *  - RT = 30 Hz autofire of button 1 (the shot): while RT is held, button 1 is down from that
- *    frame, then flipped each time the game's logic-frame counter moves, so the game sees on, off,
- *    on... in its own 30 Hz slowdown too (a flip every vblank would read as held or as never
- *    pressed there); after AF_STALL vblanks without the counter moving it flips anyway. In the
- *    ports, so the recording carries it. Card pad rows AF;
- *  - the board's S3 test button (the service menu) is on R3 now (user choice), not L3: the Guide
- *    is the console's;
- *  - player 2 as before: controller 2 (slot 1) = player 2's joystick, buttons, Start 2, Coin 2.
- *
- * Test 47 .xex (user 2026-10-22: "a and b please"): test 46 with
- *
- *  A: test 46 found the one IO loop over 12 ms in play (14.96 ms, Kuro BL EMU 75534): the card
- *    held the log ring's lock for its ~1 us copy, the kernel gave hardware thread 5 to the file
- *    thread waking from its sleep, and log_flush spun on the lock at full priority for ~10 ms
- *    until the time slice ended (card LOCK 1/10.98 MS). Now a contended log_lock spins at low SMT
- *    priority for LK_SPIN_US (LK_SPIN_OTHER_US when the holder is on another hardware thread),
- *    then hands its hardware thread to the kernel (NtYieldExecution) on every try, so a holder
- *    switched out on the same hardware thread runs again at once. A wait
- *    over LK_LONG_US is logged by the IO thread: "LOG LOCK: <site> ON Tn WAITED .. MS AT EMU ..
- *    FOR <site> ON Tm, YIELDED k TIMES" (with the IO: lines, at most IO_SLOW_LINES).
- *  B (sound.c): the sound is held until the game's first sound: the silent samples before it are
- *    not queued, so nothing plays (and nothing runs dry) while ibara's start-up frames take
- *    22.3 ms each (test 46: 3 underruns of silence at EMU 8-25). Playing starts AF_PRIME frames
- *    after the first sample that is not silence, as before. Log line "SOUND: FIRST SOUND AT FRAME
- *    n ..."; card AUDIO DRV row QUIET = driver calls before it (CALLS dropped: PLAYED + QUIET +
- *    SILENT), so SILENT is the priming plus any underrun.
- *
- * Test 46 .xex (user 2026-10-21: "B and C together"): test 45 with
- *
- *  B (diagnosis, nothing changed): test 44 had one IO loop of ~22 ms per run, both in the card
- *    render (normally ~5 ms), the cause unknown. The IO and file threads share hardware thread 5,
- *    and the log ring's lock is a pure spin (the card's log lines, the file thread's log_flush,
- *    log_printf from any thread): a thread that waits for it spins until the kernel switches
- *    threads. Now each IO loop's parts are timed (pads, card draw, card copy, network, stack
- *    check) and the sleep after it; the card render keeps its longest step between two text rows
- *    or copied rows (a thread switch shows as one long step) and where; a contended take of the
- *    lock keeps its wait, the waiting and holding sites and their hardware threads; the file
- *    thread keeps its pass's start and end. A loop or sleep over IO_SLOW_US writes one log line
- *    "IO: ..." with all of it (at most IO_SLOW_LINES). Card rows PADS (SLEPT = the longest
- *    sleep) and CARD (LOCK = contended takes / the longest wait, SLOW = the lines).
- *  C (sound.c): a larger sound cushion, kept between 26.7 and 53.3 ms at its low point; the
- *    sound row shows it (CUSHION now, LOW over the last second, MIN after frame 1200), log lines
- *    when the clock follower changes direction and when the cushion's lowest after load drops
- *    below 26.7 ms, the frame log's new last column.
- *
- * Test 42 .xex (test 41 report 2026-10-21: in a Kuro Black Label boss explosion six
- * frames took 16.3-16.6 ms of work, the GPU then missed the vblank, and each cost the game a whole
- * vblank and the sound an underrun): test 41 with the game paced by xsdk's vblank count instead of
- * its own frame's flip.
- *
- *  - frame k starts at its vblank (sched_vb) and is due on screen at the next one; the game thread
- *    queues it, then waits for that vblank, not for the flip. A frame the GPU finishes too late
- *    shows a vblank late and the next frame starts on time, so the game and the sound keep real
- *    time while the work fits in a vblank;
- *  - two front buffers: a frame is queued only once the one before has been shown. While the
- *    display is a vblank behind, a frame done close to its vblank is queued after that flip
- *    (smooth, one vblank later); one done early (over a quarter vblank) is not shown, which puts
- *    the display back in step; a frame done after its vblank with the one before still waiting is
- *    not shown either (catching up). More than LAG_RESYNC_VB vblanks behind, the schedule restarts
- *    from the current vblank (the game lost that time, as before);
- *  - two game textures: the frame's conversions write the one the last frame queued does not
- *    sample, and a card texture is only asked for once no queued frame samples it;
- *  - the display rate comes from xsdk's vblank count (test 41's came from the frames shown, so
- *    after late frames the late classifier's vblank grew to 17.5 ms and called CPU frames OTHER);
- *  - card row 1: frames not shown (SKIP catch-up + back in step), LAG (frames that started over a
- *    quarter vblank after their vblank, the largest), RS (schedule restarts); the PRESENT row's
- *    BEHIND = frames xsdk flipped after their vblank; log lines when frames start being shown late
- *    and when one is on time again; frame log flags 256 (queued after waiting for the one before
- *    to show) and 512 (not shown).
- *
- * Test 41 (test 40 report 2026-10-21: at emulated frame 20018 the pad froze with
- * button 1 held and the card jumped to 20176): test 40 with the file work off the pad thread.
- * Test 40's IO thread (T5) read the pads, drew the card, answered the network log and wrote the
- * files, one after the other; the log line "rt: interpreting 0C06EDB0" (the first log write in
- * 266 s, to the console's hard disk) took 2614 ms in NtWriteFile, so for 157 frames the pads were
- * not read (the game kept the last state: button 1) and the card was not redrawn. Now:
- *
- *  - the file thread (FILE_THREAD, also T5): the log file, the recording, the EEPROM save and the
- *    frame log, as test 40's loop did them; a write that blocks only blocks this thread;
- *  - the IO thread (T5): pads, the card, the network log, the stack check: no file work, so its
- *    LOOP MAX is the longest gap between two pad reads;
- *  - a file-thread pass over 100 ms is logged with how long it took, how long the files had been
- *    idle before it and how many times the pads were read meanwhile; card row FILE under LAG.
- *
- * Test 40 .xex (user 2026-10-21: "add UDP listening to the xbox360 so that ibara360
- * can send its logs directly to the PC"): test 39's .xex with the log file, the recording and the
- * frame log also over the LAN (source/netlog.c), for tools/netlog/ibaranet.py on the PC:
- *
- *  - the console listens on UDP port netlog_port (the ini: netlog = 1, netlog_port = 3600 by
- *    default) and only answers the PC's POLLs, so nothing goes out while no PC asks and the PC's
- *    firewall needs no rule; the PC asks again for whatever did not arrive, so its copies are the
- *    stick's files byte for byte (ibara360.log beside the .xex, recNNNN.txt, perfNNNN.txt);
- *  - every line of the log file goes, xsdk's own too: the link wraps xsdk_log_write (only the
- *    "log: ..." lines xsdk writes as it opens the file stay in the file alone);
- *  - the IO thread (T5) does it after the log file in each loop, at most NL_RATE datagrams a
- *    second; the frame log's flag 128 marks frames during which datagrams went out;
- *  - a CPU fault pushes the last lines to the PC that polled last, before the title ends;
- *  - card rows NET (the console's address, the PC's, its POLLs) and LAG (how far the PC is
- *    behind on each stream, datagrams sent, T5's time in it).
- *
- * Test 39 as a .xex (user 2026-10-21: "build test 39 with xsdk"): test 39 (both
- * games in one image, the 1325 Kuro Black Label functions compiled in, FIT+ 3.75%, the menu, the
- * ini, the EEPROM saves, tate and scanlines, the recorder) for the retail kernel and dashboard of
- * an RGH console, built with xsdk (github.com/xenosworks/xsdk, MIT, no Microsoft code) instead of
- * libxenon. The game, the runtime (runtime/, gen/ibara_drc, gen/ibarablk_drc) and the timing
- * model are test 39's, untouched; what the kernel owns now changes around them:
- *
- *  - video: xsdk's GPU layer (gpu.h, present.h): the 720p display (the kernel's mode on an
- *    interlaced output), two front buffers. The picture, the card and test 37's scanlines are the
- *    same textured quads, drawn by one GLSL shader pair (shaders/quad.vert, quad.frag) through
- *    xost; the scanlines multiply in with blend ZERO x SRC_COLOR as before. A frame goes out at
- *    the first vblank once the GPU has drawn it, and the game thread waits for that flip, as test
- *    39 waited for the vblank after its resolve (one emulated frame per displayed frame);
- *  - pads: the kernel's (XamInputGetState, controllers 1-4 = slots 0-3), read every ~2 ms on the
- *    IO thread (T5, test 12's USB thread). libxenon's OHCI fixes (tests 23, 35) are gone with
- *    libxenon: the kernel polls the pads itself. GUIDE opens the console's Guide, so the board's
- *    S3 test button is also on the left stick's click;
- *  - sound: the kernel's audio render driver (source/sound.c), fed from the same YMZ770 thread;
- *  - files: the kernel's (newlib through xsdk): the zips beside the .xex or in a folder above it,
- *    the ini, saves and recordings in <the .xex's device root>/ibara360 as before
- *    (source/romload.c);
- *  - the clock: the console's (KeQuerySystemTime, UTC, the dashboard's), shown as CET/CEST;
- *  - threads: kernel threads placed on the hardware threads of test 39 (game 0, bands 2 and 4,
- *    sound 3, IO 5, the loader on 2 while it runs). Hardware thread 1 is the kernel's (test 12
- *    stopped it; a title cannot). Busy waits yield to the kernel every ~1 ms
- *    (spin_yield_until). The game runs on a thread of its own with a GAME_STACK stack (painted
- *    at the start: the card shows the deepest use), as xsdk's GCC makes no tail calls;
- *  - no exception vectors of our own (tests 11c-39's TLB counters and PC sampler): a CPU fault
- *    goes to a vectored handler that writes the fault, the registers and the stack's return
- *    addresses to ibara360.log beside the .xex, then ends the title (the console goes back to
- *    the dashboard);
- *  - the on-screen log also goes to that log file (the IO thread writes it).
- *
- * The card keeps test 39's rows where they still mean something; the USB rows became the
- * kernel's pads, the T3 / driver rows the kernel's audio driver, the T5 gap rows the IO thread,
- * the display row xsdk's presenting. */
+ * HISTORY.txt beside build.sh: what each test changed. */
 #include <malloc.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -487,94 +167,8 @@ static const struct game_info *game = &games[SET_IBARA];
 static int game_chosen;                        /* game / game_set are the choice */
 static volatile int menu_on, menu_sel;         /* the pad menu is up; the highlighted set */
 
-/* Test 80 (user 2026-10-26, test 79: "sound stutter is present during heavy slowdown in arrange (when the screen is
- * filled with x300) and the X and Y button don't seem to behave as intended"): ARRANGE's HUD drawn faster (arrhud.c;
- * its time in the log's HUD lines) and the pad buttons set to SUB WEAPON CHANGE / FORMATION CHANGE / AIM LOCK with what
- * the game did logged (arr_watch); only ibaraarr.xex ships (the other titles stay test 79's).
- * Test 81 (user 2026-10-26: "add all the extras you just mentioned, plus the new notes from the todo list"): one menu
- * (PLAY first: side, mode, type, ARRANGE's BULLET DESIGN, DIP SWITCHES; the DIP rows edit the service menu's game
- * options the game's way, only in the attract; any not default turns GADGETS' SCORE red), Start left to the game from
- * a run's end until the attract demos, ARRANGE's continue, its HUD off in the service menu, its pictures from the PS2
- * port (BULLET DESIGN, the ending's 944, the ranking's "Arrange Mode"), its own score table, GADGETS' WEAPON and NEXT
- * DROP for ARRANGE; "# host" lines in the recording (rec_host / REPLAY_HOST).
- * Test 82 (user 2026-10-26, todo list.txt 22:14 after test 81's SUCCESS; "one value with arrows", ARRANGE's DIP
- * SWITCHES removed, the DIP fix): the PLAY page's rows one line each, the value between arrows, TYPE before MODE
- * (ARRANGE: PLAYER and TYPE only); ARRANGE's BULLET DESIGN on GENERAL SCREEN, no SPECIAL MODE in its debug menu;
- * ibara's controls without RAPID SHOT / BUTTON 4 (ibara reads neither); the help lines the user wrote; the attract
- * state kept again once DIP SWITCHES is left (test 81 kept it at every change: a late frame each); GADGETS: no run
- * gadgets in the attract's demos, CONTROLS' MANUAL = the highest rate since the last death.
- * Test 85 (user 2026-10-27, todo list.txt 08:11 after test 84's SUCCESS; then "also, introduce a "service menu" option
- * in debug options, remove R3 as a quick way to access it"): a LOAD STATE gives the pad that loads the file's side
- * (pad_swap; test 84 kept the run's, so a 2P run loading a 1P file left P1 on the unplugged pad), RESTART STAGE and
- * LOAD STATE keep the A that confirmed them from the game until it is released (pad_a_only; test 70 let every held
- * button through, so the A reached the game as 3-6 frames of SHOT), the debug menu's SERVICE MENU row (A, then A again:
- * the board's S3 test switch for SVC_HOLD vblanks, svc_left) in all three games, R3 / the Guide no longer S3.
- * Test 86 (user 2026-10-27: score history / input playback, "ask at the run's end", every replay kept with a DELETE,
- * the asterisk when the SCORE went red; then "rename SCORE HISTORY to REPLAYS", "if a run used a stage restart, or load
- * state, simply ignore it", "make sure the replay save prompt shows up AFTER the initials entry screen"): a run's
- * replay = its credit's slot and its ports (hddstate.c's replay files), SAVE REPLAY? once the initials and the ranking
- * are over, the menu's REPLAYS page (A plays, X deletes), the playback (B / BACK stops it, a screen hash every
- * RP_EVERY vblanks checks it).
- * Test 87 (user 2026-10-27, todo list.txt 15:00 after test 86's SUCCESS, all three games; then "limit it to 30
- * replays", the playback's pause RESUME / RESTART REPLAY / QUIT REPLAY with B ignored): the menu's row REPLAY DATA
- * ("WATCH RECORDED REPLAYS"), a RESTART STAGE of stage 1 keeps the run's replay (the credit's slot, as FULL RESTART),
- * the page's lines "* = INVALID SCORE" and "UP/DOWN = SELECT, B/BACK = MENU" (no pages), a replay ends as the CAVE logo
- * comes after the initials entry (sm_logo: not after the logos), BACK in a playback = its pause menu (rp_pause_loop),
- * at most RP_KEEP replays (a full list: SAVE REPLAY?'s A chooses one to replace), SCORE BREAKDOWN zeroed once a run is
- * over (gadgets.c).
- * Test 88 (user 2026-10-27, todo list.txt 17:25 after test 87's SUCCESS, and the picture resize of the 08:11 list; the
- * user's answers: the main menu PLAY / LOAD STATE / REPLAY DATA / OPTIONS / GAME SELECT, the pause unchanged, the
- * launcher's NOW LOADING, XTC SMALL / FULL with "W X H PX" kept, LOAD POSITION's help on the pause only, a picture above
- * full height allowed): a replay ends as the attract comes back (sm_back: the Start that skips the ranking) without
- * STATE_RUN_GAP's wait; the OPTIONS page (OPT_PAGE_OPTIONS); the user's helps (pause, SLOTS, SERVICE MENU, SCORE
- * BREAKDOWN), no SAVE REPLAY? grey line, no "SAVED AS REPLAY" on REPLAY DATA, no helps in the playback's pause, an empty
- * line on REPLAY DATA with no replays; DEBUG CARD out of the controls (the debug menu's row only); NOW LOADING while the
- * ROMs load (the card after a red line); PICTURE SIZE CUSTOM and ADJUST PICTURE (SM_ADJ: per display shape, GADGETS off
- * while CUSTOM); M3 GADGETS' XTC SMALL / FULL / OFF; Kuro BL's countdown beep at ibara's level (sound.c); gadgets.c:
- * STATUS / XTC on the run's side from its start, ARRANGE in STATUS, XTC's hitbox and FULL. */
-/* Test 89 (todo list.txt 2026-10-27 20:20 and the user's answers; the training mode the test 88 proposal's answers
- * chose): the OPTIONS row's value and help; ADJUST PICTURE's options on GENERAL SCREEN / the pause's SCREEN page (SIZE,
- * X SIZE, Y SIZE, X POSITION, Y POSITION: pic_input) and SMOOTHING; the gadgets empty while the game boots, MEDALS and
- * BOSS only in a run or a demo; tate's STATUS across its band, no SCORE BREAKDOWN there (gadgets.c draw_status_w); Kuro
- * BL's CONTROLS without STICK while XTC is FULL; SFX TEST; TRAINING (the training section before host_vblank: stage
- * select, START AT BOSS with its skip, LIVES, BOMBS, BOMB GAUGE, SHOT, MEDAL, RANK, INVINCIBLE, INFINITE BOMBS, GAME
- * SPEED, HITBOX, DIP SWITCHES), a playback's LB / RB speed; the log file new each run (launch.c's xsdk_log_open wrap) */
-/* Test 90 = test 89 without launch.c's xsdk_log_open wrap (test 89 FAILURE: every .xex hung black at its start; the
- * wrap's unlink was the title's first malloc, whose sbrk line went to xsdk's log before xsdk_log_open had initialized its
- * lock, and RtlEnterCriticalSection on the zeroed lock waits forever). The log is overwritten in place again, as up to
- * test 88: its date in the console's file list stays the first run's. */
-/* Test 91 (todo list.txt 2026-10-28 after test 90's SUCCESS): a replay ends where a Start on GAME OVER changed the scene
- * (sm_left_at, rp_cut); GENERAL SCREEN's picture rows never dim, the user's helps, BRIGHTNESS (cfg.brightness, present()'s
- * blend constants); the training pause (pm_rows_tr: RESTART, QUIT TO TRAINING MODE), START AT BOSS's credit slot taken
- * again at the boss; the TRAINING page's values without GAME, BOMB GAUGE / RANK LOCK by 1, the user's helps, A plays only;
- * Kuro BL's PLAYER TYPE / BOMB TYPE with its ship select skipped; RESTART STAGE's help in the stage 1 intro; GAME SELECT
- * opens the write gate (wgate_force: the ini, EEPROM and recording were held past its file passes); the ini's test 88
- * picture_custom lines read again (settings.c) */
-/* Test 92 (todo list.txt 2026-10-28 after test 91's SUCCESS, video D:\obs\2026-10-28 03-57-16.mp4): the TRAINING page's
- * LB / RB quick steps (tr_quick: BOMB GAUGE, MEDAL, RANK %), RANK LOCK named RANK %, GAME SPEED's LEFT / RIGHT the other
- * way, START plays from any row ("A = CONFIRM, START = PLAY"); training runs without continues (CONTINUE PLAY held at 1)
- * and their GAME OVER back to the TRAINING page (the attract's slot); START AT BOSS's skip clears the stage's last waves
- * until the boss is there (turbo_clear) and ends at the boss's first bullet too (turbo_shot); HITBOX with ibara's /
- * ARRANGE's graze box in green; a Start in the attract's first SM_IDLE vblanks kept from the game, the menu after them
- * (sm_early) */
-/* Test 93 (todo list.txt 2026-10-28 after test 92's SUCCESS): a held direction repeats in the menus (menu_repeat: 0.4 s,
- * then 7 a second); the TRAINING page's green "START = PLAY" on every row; one RANK row (test 92's RANK % named RANK,
- * DEFAULT below 0%; ibara's a start value, the game's rise after it: tr_rank_free; Kuro BL's and ARRANGE's held, as the
- * user chose); RESTART STAGE's STATE help "QUICK SAVESTATE RELOAD"; the SCREEN pages' new order (OPT_SCREEN_ROWS); M3
- * GADGETS' help "ORIGINAL WORK BY BAF AND OLIFANTE" */
-/* Test 96 (todo list.txt 2026-10-28 after test 95's SUCCESS, video D:\obs\2026-10-28 14-46-09.mp4): START AT BOSS's
- * skip clears Kuro BL's stage objects too (turbo_clear); the TRAINING page's OPTIONS / FORMATION rows a NONE / EDIT
- * toggle (TR_ROW_NONE; test 100: EDIT only), A opens the box on EDIT, X in a box all on / off (FORMATION: the next formation for all three
- * slots, "QUICK SWAP"), a row with none set NONE (until test 100); every game's RANK a start value, the game's own rise and falls after it (tr_rank_vblank), X on RANK holds it all the run
- * (TRR_HELD, a "*") */
-/* test 181: SCREEN COLOR's sub-menu (A on the SCREEN COLOR row, GENERAL SCREEN and the pause's SCREEN page): BRIGHTNESS,
- * GAMMA, CONTRAST, SATURATION per style (cfg.col_*, settings.c's color_adjust_<style> lines), RESET; BRIGHTNESS left
- * GENERAL SCREEN, the picture's brightness blend pass gone (BRIGHTNESS, CONTRAST, SATURATION in the colour matrix, GAMMA
- * = the look shaders' pow, a.x); the menus keep their colours */
-#define XEX_TEST "202"  /* test 202: ARRANGE's score popups drawn eight pixels at a time, their time in the log (work/g202/SPEC.md); test 201: BOOK's bottom line fits in TATE, three Japanese helps (work/g201/SPEC.md); test 200: a replay is checked by the game's state, not by the screen (other BULLET COLORS stopped it); test 199: more fixes from the code review (work/g199/SPEC.md); test 198: 4:3 RAPID row once, STAGE MAP follows the stage at midbosses, the replay label's speed on its own line; test 197: fixes from the code review (work/g197/SPEC.md): replays, bullet colours after a load, held sliders, achievements per profile, saves; test 196: the TRAINING return mute ends when the TRAINING page is left, no attract snap with a muted IBARA/KAKATTE; test 195:CD voices keep the hush for their whole key-on (TRAINING return IBARA/KAKATTE); test 194: TRAINING mutes IBARA and KAKATTE at a run's start and end; test 193: no attract snap while a load is due (training GAME OVER skip brought the initials song back); test 192: the 1.09 release; test 191: THE L3+R3 GUIDE: TRUE 240P BACK ~0.3 S AFTER IT CLOSES; test 190: THE L3+R3 GUIDE AT TRUE 240P BACK ON AT ONCE ON CLOSE (t240_tick in guide_hold_loop), SOUND QUIET FOR THE GUIDE'S 240P SWITCHES, TRUE 240P HELP NAMES L3+R3 FOR THE GUIDE; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P (XamShowGuideUI), XENON BUTTON DIAG, EMULATION + SOUND HELD WHILE THE GUIDE IS OPEN OUTSIDE A RUN; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES TRIGGER, INI t240_kpatch); test 187: GUIDE BUTTON DROPS TRUE 240P TO 480I (the pad's GUIDE bit, t240.c guide_press); test 186: SIZE scales the rotated 240p height too, 480i while the Guide is open; test 185: tate X SIZE at true 240p again, in whole lines; test 184: tate X POSITION in whole lines and X SIZE locked (1:1) at true 240p; test 183: TRUE 240P saved in the ini (A), the launcher in 240p (B), 1:1 TATE picture (C), quiet switch (D), small confirm box (E); test 182: TRUE 240P option (GENERAL SCREEN / the pause's SCREEN page, greyed unless 480i; 10 s confirm box, t240.c); test 181: SCREEN COLOR sub-menu (per-style BRIGHTNESS, GAMMA, CONTRAST, SATURATION; BRIGHTNESS left GENERAL SCREEN); test 180: FILTER BICUBIC / LANCZOS two-pass samples on texel centres (no shift, no dark edge line); test 179: FILTER BICUBIC / LANCZOS in two passes (along u into an eDRAM target, then along v), SCREEN COLOR OUTLINE on its own shader; test 178: LANCZOS =Lanczos-3 (6x6), PICTURE SIZE kept per display shape (ROTATION brings that shape's own picture); test 176: version 1.08; test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK in the launcher (ibarabook.dat, no OPTIONS row), CD voices whole in RAM again (7bef22b), save-state margin 16; test 171: CD voice heads 0.5 s in RAM (was 0.25 s: a late tail cut POWER UP); test 170: the save states' pool leaves 32 MB free (was 16) so the BOOK decodes; test 169: CD voices streamed from cdvoice.bin (0.25 s heads in RAM, tails read on key-on), BOOK has memory again; test 168: Kuro BL's ship select greys RESTART STAGE / FULL RESTART / SAVE / LOAD STATE in the pause; test 167: Kuro BL NO NAME = the remix Weapon Select as a PS2 stream (SOUNDTRACK PS2); test 166: the 1.07 release (logs off once); test 165: KIREINI (152) CD voice re-timed (cdvoice.bin only), VOICE MATCH help on one line; test 164: SOUND TEST voice/SFX rows play without a music test first; test 163: VOICE MATCH row name, VOICE MATCH / ALT TAKES helps fit 2 lines, VOICES default CD; test 162: CD voices PCM byte-swapped to big-endian at load (FIX9); test 161: alt takes decoded after the sound ROM is loaded (test 160 crashed at boot); test 160: CD VOICES (VOICES/MATCH/ALT TAKES: cdvoice.bin, host voices, chip state unchanged); test 156: TRAINING XTC START help says Y freezes the timer in a run; test 155: cheats off outside a run clear the red score, ARRANGE popups translucent; test 154: the 1.06 release (logs off once); test 153: TRAINING XTC START help line fits one line (no window jump); test 152: TRAINING XTC START 9999 RIGHT -> 0, RANK % wraps (DEFAULT LEFT = 100%, 100% RIGHT = 0%), XTC unfreeze refills the timer; test 151: Kuro BL TRAINING XTC freeze lets the in-game number fade (counter still held), XTC START LEFT from DEFAULT = 9999; test 150: Kuro BL TRAINING XTC freeze holds the timer full and the XTC gadget shows the held value; test 149: WEAPON keeps the RAPID row on 16:9 (no jerk on CONTROLS changes), Kuro BL TRAINING XTC START shows its value, BOOK stick never turns the page; test 148: rank/bombs/magnet/co-op/stage map helps, MAGNET RANGE WITH RELEASE, rotated BOOK zoom fit, Kuro BL XTC OFF keeps the column, TRAINING XTC START settable + Y freeze; test 147: MEDAL PENALTY DEFAULT/5 DOWN/3 DOWN (no LOWEST, saved 1->0), TRAINING HITBOX hidden all games (TR_HIT kept), PLAYER HITBOX SIZE/MEDAL MAGNET/ITEM MAGNET renames, ITEM MAGNET help+range gated to ALWAYS, FIXED RANK OFF/0-100% by 1% LB/RB 10% written every vblank, JA helps, logs on once; test 146: the 1.05 release (logs off once); test 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; test 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; test 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; test 142: BULLET COLORS HELP IN THE DESCRIPTION BOX (sm_help on every row), WINDOW AT PITCH 10 CENTRED, LOAD STATE HELP WITHOUT THE COMMA; test 141: PS2 LAYOUT B ON HISTORY/PLAY/DIP/PAUSE, CHEATS +2, BULLET COLORS PER-TYPE PRESETS + FIXED WINDOW, NO PAUSE BULLET COLORS, LOAD STATE DELETE; test 140: BOOK ZOOM IN HALVES (memory), BULLET COLORS PREVIEW STRIP, GROUND ITEMS MAGNET (ibara/ARRANGE), JAPANESE HELPS 135-139, PS2 MENU SPACING B; test 139: MENU ORDER, BOOK IN OPTIONS, BULLET PRESETS, HISTORY FIT, BOOK ZOOM; test 138: BOOK, BULLET COLORS PER MODE, HISTORY RELATCH, OTHER SETTINGS VALUES; test 137: NO ITEM ZONES (M3 GADGETS row + sub-menu, drawing, logs); test 136: CHEATS ALL/CUSTOM, BOMB INVINCIBILITY, per-page value columns, ITEM MAGNETISM per program + MAGNET RANGE, ground items pulled, FEWER BULLETS whole bullets, MEDAL PENALTY fix; test 135: AUTOBOMB rewritten (full bombs, touch-now guard), ALL CHEATS, HITBOX SIZE 100%, CHEATS help; test 134: Kuro BL TRACKLIST ALTERNATIVE (ps2music told the chosen game); test 133: CONTINUES OFF = DIP DISABLE, TRACKLIST AT THE STAGE SCRIPT; test 132: CONTINUES, TRACKLIST; test 131: menu rework, CHEATS; test 130: SCREEN COLOR OUTLINE = per-screen-pixel Sobel, white edges on black; test 129 (1.04): the release: logs off once, version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127 (1.04): record, frame log, network log on once for a check-up log; test 126 (1.04): menus unaffected by FILTER/SCREEN COLOR including BILINEAR, LOW LATENCY on OPTIONS page above LANGUAGE default ON, help text, INVINCIBLE gadget held; test 125 (1.04): menus unaffected by FILTER/SCREEN COLOR, per-player STICK DEADZONE on CONTROLS, FPS COUNTER ON DEBUG MENU; test 124 (1.04): LOW LATENCY, LT hides menus, FILTER, SCREEN COLOR, UPSIDE DOWN, STICK DEADZONE; test 123 (1.03): STAGE MAP boss art from ps2data.bin's gallery cut out, bg.boss right panel; test 122 (1.03): ATTRACT DEMO help (next power on), STAGE MAP box held at the boss + background + border; test 121 (1.03): IKUZE at full volume only in a run (the attract's demos follow the attract volume); the
- * quit to the attract's logos held black until the title (no AMI logo flash); ATTRACT DEMO ON/OFF on the debug menu (ibara,
- * Kuro BL: the title held); test 120: release candidate; test 119: EX-DEBUG closed, ACHIEVEMENTS the debug menu's last row */
-#define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 121: 1.03; test 120: PS2-only menus and the 1.02 presentation fixes */
+#define XEX_TEST "203"
+#define XEX_VERSION "1.09"
 /* test 72: the image's game in its name (the log's first lines, the network log's session) */
 #if defined(IB_GAME) && IB_GAME == 1
 #define XEX_GAME " KURO BL"
@@ -1643,9 +1237,6 @@ static void io_slow_loop(uint64_t t0, uint64_t t1, uint64_t t2, uint64_t t3, uin
 	           a, (unsigned)frame_count, b, c, d, e, f, g, at, lk, fp);
 }
 
-/* pads, the card when asked, the network log (test 40); then a kernel sleep (~2 ms), which also
- * leaves the hardware thread to the kernel. Test 41: no file work here (the file thread's).
- * Test 46: the loop's parts timed and the sleep after it, a slow one logged */
 /* test 47: one line for a log-lock wait over LK_LONG_US (the waiter wrote lk_last) */
 static void lk_long_line(void)
 {
@@ -1660,6 +1251,9 @@ static void lk_long_line(void)
 	           h >= 0 && h < LK_SITES ? lk_name[h] : "?", lk_last.holder_hw, lk_last.yields);
 }
 
+/* pads, the card when asked, the network log (test 40); then a kernel sleep (~2 ms), which also
+ * leaves the hardware thread to the kernel. Test 41: no file work here (the file thread's).
+ * Test 46: the loop's parts timed and the sleep after it, a slow one logged */
 static uint32_t io_task(void *u)
 {
 	unsigned card_seen = card_req, lk_seen = 0;
@@ -2436,7 +2030,7 @@ static int magnet_start(void)
 }
 /* test 135: AUTOBOMB (ex_vblank sets ab_press, inputs_update holds the bomb button) */
 static int ab_press[2], ab_left[2], ab_bomb[2], ab_seen[2], ab_off[2];
-static unsigned shot_age[2]; /* test 135: batch 2, 0x10 (shot) held frames, for ITEM MAGNETISM RELEASE */
+static unsigned shot_age[2]; /* vblanks since the side's shot (port bit 0x10) was last down, 0 while it is, at most 255 (ITEM MAGNETISM RELEASE) */
 /* test 134: FIXED RANK */
 static int fr_have;
 static uint32_t fr_rank;
@@ -2613,7 +2207,6 @@ static const char *const bullet_names[3] = {"NORMAL", "COLOR", "COLORLESS"}; /* 
 static const char *const filter_names[4] = {"NEAREST", "BILINEAR", "BICUBIC", "LANCZOS"}; /* test 124 */
 static const char *const color_names[6] = {"STANDARD", "FLAT", "MONOTONE", "SEPIA", "OUTLINE", "NEGATIVE"}; /* test 124 */
 /* test 125: STICK DEADZONE is per player on the CONTROLS pages (percent 0..95) */
-static void bullets_step(int d);
 
 /* test 137 B2; test 138 C4; test 139 D; test 141 D: BULLET COLORS sub-menu (per bullet type presets) */
 enum { BCOLK_COLORS, BCOLK_MODE, BCOLK_PPRESET, BCOLK_PR, BCOLK_PG, BCOLK_PB, BCOLK_SPRESET, BCOLK_SR, BCOLK_SG, BCOLK_SB, BCOLK_RESET };
@@ -3903,7 +3496,7 @@ static int snd_track_vol(int seq)
 }
 
 static int trk_alt_now; /* test 133: ALTERNATIVE for the run that plays (a playback: its replay's flag) */
-static int rp_pb_trk;   /* test 133: a playback's TRACKLIST (rh.join_pad[1]); set in rp_start */
+static int rp_pb_trk;   /* test 133: a playback's TRACKLIST (rh.tracklist_alt); set in rp_start */
 
 /* test 133: stage-script 0xFF0F (the stage's song) under TRACKLIST ALTERNATIVE: ibara's NORMAL plays the second
  * id and HARDER the first by flipping GAME_TYPE around the arcade command; ARRANGE's (its wrapper at the table
@@ -4554,16 +4147,6 @@ static void dip_step(int k, int d)
 	if (!it || !dip_can_change())
 		return;
 	host_set(HOST_DIP0 + i, (dip_get(i) + it->n + d) % it->n, 1);
-}
-
-/* test 82 (user: "move "bullet design" to "general screen""): ARRANGE's BULLET DESIGN, GENERAL SCREEN's row (the menu's,
- * so in the attract; the ini, which opt_leave saves; never the SCORE red), still only while the game is idle there */
-static void bullets_step(int d)
-{
-	if (!ARR || !dip_idle())
-		return;
-	host_set(HOST_BULLETS, (cfg.arr_bullets + 3 + d) % 3, 1);
-	opt_changes++;
 }
 
 static void dip_defaults(void)
@@ -5560,6 +5143,7 @@ static void ct_frame(uint32_t w[2])
 #define RUN_HOLD 60
 static unsigned run_left;          /* vblanks the run still counts after the game's byte left 1 */
 static int in_run;                 /* this vblank */
+static int in_a_run(void);
 static uint32_t pause_prev[2];     /* pads 0-1 at the last vblank, for BACK's press */
 static uint32_t pause_hold[2];     /* the presses that ended a pause: kept from the game until released */
 static unsigned pauses, pause_flag; /* pauses; PF_PAUSED for the frame log's next line */
@@ -9798,8 +9382,7 @@ static void pause_redraw(void)
 	pause_picture();
 	{ /* test 137: NO ITEM ZONES, right after pause_picture() (the frozen picture), before ARRANGE's HUD / the menus
 	 * that draw into the game texture, so they stay on top and are not erased by the VRAM-sourced zone pixels */
-		const int kval_run = tr_run || (credit_on && *RAMP(ib ? IB_DEMO : BLK_DEMO) != 1);
-		if (zones_draw(gtex[tex_cur].texels, gtex_pitch, !ib, kval_run || menu_paused, tex_sx, tex_sy))
+		if (zones_draw(gtex[tex_cur].texels, gtex_pitch, !ib, in_a_run() || menu_paused, tex_sx, tex_sy))
 			gtex_dirty[tex_cur] = 1;
 	}
 	arrhud_draw(gtex[tex_cur].texels, gtex_pitch, tex_sx, tex_sy, 1); /* test 79: ARRANGE's HUD on the frozen picture */
@@ -10321,14 +9904,14 @@ static void state_load_now(void)
 	 * STAGE of stage 1 loads the credit's slot too (not red, test 70) and starts it again as FULL RESTART does */
 	if (s == SLOT_ATTRACT) /* test 145: QUIT TO ATTRACT: the run ends (and counts) before the load clears ach_ok */
 		hist_end_run();
+	const int self = !rp_play && rp_cap && !rp_bad && !rp_n && rp_base == (uint32_t)frame_count; /* the take's own vblank */
 	if (s == SLOT_CREDIT && (full || !red)) /* test 105: a new run from the credit's state, as the replay's start */
-		ach_start(full ? "FULL RESTART" : "RESTART STAGE OF STAGE 1");
+		ach_start(full ? "FULL RESTART" : self ? "THE CREDIT'S STATE LOADED BACK" : "RESTART STAGE OF STAGE 1");
 	else if (ach_ok) {
 		ach_ok = 0;
 		log_printf(C_YELLOW, "ACHIEVEMENTS: NONE FOR THE REST OF THIS RUN (%s, EMU %u)", why, (unsigned)frame_count);
 	}
 	if (!rp_play && (rp_cap || rp_pending)) {
-		const int self = rp_cap && !rp_bad && !rp_n && rp_base == (uint32_t)frame_count; /* the take's own vblank */
 		if (s == SLOT_CREDIT && (full || self || !red))
 			rp_capture_start((uint32_t)frame_count + 1, full ? "FULL RESTART" : self ? "THE CREDIT'S STATE LOADED BACK" :
 			                 "RESTART STAGE OF STAGE 1");
@@ -11031,7 +10614,7 @@ struct rp_host {                /* main.c's part of a replay's file */
 	/* test 117 (a file from before: none, rp_host_bytes_min): each side's Kuro BL JOIN box write (HOST_JOIN), the
 	 * vblank of the input section + 1 (0 = none) and the ship byte */
 	uint32_t join_k[2];
-	uint8_t join_b[2], join_pad[2];
+	uint8_t join_b[2], no_continues, tracklist_alt; /* the run's CONTINUES and TRACKLIST (tests 132, 133) */
 	uint8_t popups_half; /* test 155: Kuro BL SCORE POPUPS SEE-THROUGH during the run (a file from before: 0 = SOLID) */
 	uint8_t chk_kind;    /* test 200: what the input section's hashes are of (RP_CHK_*; a file from before: 0 = the screen) */
 	uint8_t popups_pad[2];
@@ -11044,9 +10627,9 @@ static uint8_t rp_cr_rtc[8];
 static int rp_cr_bullets;
 static int rp_cr_popups;         /* test 155: the run's SCORE POPUPS SEE-THROUGH (saved in rh.popups_half) */
 static int blk_pop_run, blk_pop_play; /* test 155: latched for the run / loaded for playback */
-static int rp_cr_nocont;         /* test 132: the run's CONTINUES setting (saved in rh.join_pad[0]) */
-static int rp_cr_trk;            /* test 133: the run's TRACKLIST setting (saved in rh.join_pad[1]) */
-static int rp_pb_nocont;         /* test 132: a playback's (rh.join_pad[0]) */
+static int rp_cr_nocont;         /* test 132: the run's CONTINUES setting (saved in rh.no_continues) */
+static int rp_cr_trk;            /* test 133: the run's TRACKLIST setting (saved in rh.tracklist_alt) */
+static int rp_pb_nocont;         /* test 132: a playback's (rh.no_continues) */
 static uint32_t rp_join_k[2];    /* test 117: the run's HOST_JOIN writes (struct rp_host's join_k / join_b) */
 static uint8_t rp_join_b[2];
 static int rp_red, rp_stage, rp_players; /* the run: its SCORE went red, the last stage, the sides that played */
@@ -11349,8 +10932,8 @@ static void rp_write(int num, int harness)
 	rh.bullets = rp_cr_bullets;
 	rh.popups_half = (uint8_t)rp_cr_popups; /* test 155 */
 	rh.chk_kind = RP_CHK_STATE; /* test 200 */
-	rh.join_pad[0] = (uint8_t)rp_cr_nocont; /* test 132 */
-	rh.join_pad[1] = (uint8_t)rp_cr_trk; /* test 133 */
+	rh.no_continues = (uint8_t)rp_cr_nocont; /* test 132 */
+	rh.tracklist_alt = (uint8_t)rp_cr_trk; /* test 133 */
 	for (int s = 0; s < 2; s++) { /* test 117 */
 		rh.join_k[s] = rp_join_k[s];
 		rh.join_b[s] = rp_join_b[s];
@@ -11628,8 +11211,8 @@ static void rp_start(int harness)
 	rp_n = rh.frames;
 	rp_chk_off = rh.frames * 4u;
 	rp_num = e->num;
-	rp_pb_nocont = rh.join_pad[0] & 1; /* test 132 */
-	rp_pb_trk = rh.join_pad[1] & 1; /* test 133 */
+	rp_pb_nocont = rh.no_continues & 1; /* test 132 */
+	rp_pb_trk = rh.tracklist_alt & 1; /* test 133 */
 	rp_base = (uint32_t)frame_count + 1; /* rt_state_load counts this vblank: the next host_vblank is the replay's 0 */
 	rp_play = 1;
 	rp_scr_said = 0; /* test 200 */
@@ -14819,13 +14402,13 @@ void host_vblank(sh3_t *c)
 	 * into the game texture (ARRANGE's HUD, ticker, hitbox, turbo box, the menus), so those stay on top and are not
 	 * erased by the VRAM-sourced zone pixels (the source is the game's own VRAM pixel, converted as the frame does) */
 		const int ib = game_set == SET_IBARA;
-		const int kval_run = tr_run || (credit_on && *RAMP(ib ? IB_DEMO : BLK_DEMO) != 1);
+		const int run = in_a_run();
 		const uint32_t cam = BE32(RAMP(ib ? 0x0C3929E0u : 0x0C3C4048u));
-		if (kval_run && !rp_play)
+		if (run && !rp_play)
 			zones_run_start(cam);
 		else
 			zones_run_end();
-		if (zones_draw(gtex[tex_cur].texels, gtex_pitch, !ib, kval_run && !rp_play, tex_sx, tex_sy))
+		if (zones_draw(gtex[tex_cur].texels, gtex_pitch, !ib, run && !rp_play, tex_sx, tex_sy))
 			gtex_dirty[tex_cur] = 1;
 	}
 	logo_hold_frame();     /* test 121: the attract's logos after a quit, black (after the hash) */
@@ -14887,9 +14470,7 @@ void host_vblank(sh3_t *c)
 	}
 	ach_step(); /* test 105 */
 	{ /* test 137 C2: BATTLE HISTORY's counts after the gadgets and ach_step (the zones' run gate, the achievements' flag) */
-		const int in_run = in_a_run() && !rp_play;
-
-		hist_vblank(in_run, hist_run_ok());
+		hist_vblank(in_a_run() && !rp_play, hist_run_ok());
 		if ((unsigned)frame_count % HIST_SAVE_VBL == 0) /* every 5 minutes: the file (when a counter changed) */
 			hist_save_req = 1;
 	}
@@ -15459,7 +15040,7 @@ static void game_start(void)
 		log_printf(C_YELLOW, "SPECIAL: DIP S2 SWITCH 2 ON, A+B ON THE 1P SIDE FOR VBLANKS 0-%u AND AT EVERY TEST (S3)",
 		           SP_BOOT_HOLD - 1);
 	else if (game_set == SET_IBARA)
-		log_printf(C_WHITE, "SPECIAL: OFF (THE OPTIONS PAGE: START IN THE ATTRACT, THEN BACK)");
+		log_printf(C_WHITE, "SPECIAL: OFF (START IN THE ATTRACT, OPTIONS, OTHER SETTINGS, SPECIAL MODE)");
 
 	rt_game = game->code; /* test 38 */
 	rt_init();
@@ -15715,11 +15296,7 @@ static uint32_t game_task(void *u)
 		else
 			log_printf(C_YELLOW, "PS2 MENUS: %s: MENU STYLE STAYS ARCADE", ps2menu_why());
 	}
-	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST "; TEST 183: TRUE 240P SAVED IN THE INI, LAUNCHER IN 240P, 1:1 TATE PICTURE, QUIET SWITCH, SMALL CONFIRM BOX; TEST 182: TRUE 240P OPTION (480I ONLY, 10 S CONFIRM);TEST 181: SCREEN COLOR SUB-MENU, BRIGHTNESS MOVED THERE;TEST 180: TWO-PASS FILTER ON TEXEL CENTRES; TEST 179: FILTER BICUBIC/LANCZOS IN TWO PASSES, OUTLINE ON ITS OWN SHADER; TEST 153: XTC HELP LINE FITS; TEST 152: TRAINING ROWS WRAP, XTC UNFREEZE REFILLS; TEST 151: TRAINING XTC FREEZE FADES, XTC START LEFT = 9999; TEST 150: TRAINING XTC FREEZE STEADY; TEST 149: WEAPON RAPID ROW FIXED, XTC START SHOWN, BOOK STICK NO PAGE TURN; TEST 148: RANK/BOMBS/MAGNET/CO-OP/STAGE MAP HELPS, MAGNET RANGE WITH RELEASE, ROTATED BOOK ZOOM FIT, KURO BL XTC OFF KEEPS COLUMN, TRAINING XTC START SETTABLE + Y FREEZE; TEST 147: MEDAL PENALTY NO LOWEST, TRAINING HITBOX HIDDEN, PLAYER HITBOX SIZE/MAGNET RENAMES, ITEM MAGNET RANGE GATED TO ALWAYS, FIXED RANK 0-100%% LB/RB; TEST 145: BATTLE HISTORY RUNTIME SAVED ON QUIT, BOOK ZOOM SHOWS THE OTHER PAGE, QUIT TO ATTRACT COUNTS THE RUN, INITIALIZE HISTORY ROW; TEST 144: TEXT REFINEMENTS (LANGUAGE, ACHIEVEMENTS, LOW LATENCY, CONTINUES, SOUNDTRACK HELPS, AUTO FREQUENCY, JAPANESE HELPS), SOUND WINDOW FIXED; TEST 143: TRACKLIST HELP PER GAME, NO BULLET DESIGN ROW, NO LB RAM HASH, SHORTER HISTORY/OTHER SETTINGS HELPS, KURO BL BULLET COLORS PREVIEW; TEST 101 XEX; TEST 102: LANGUAGE ON OPTIONS, TRAINING GREEN LINES ENGLISH, "
-	           "BLACK LABEL TITLES, MUSIC TEST NAMES AT ONE COLUMN, 4:3 GADGETS SPREAD + XTC FULL, ARRANGE: NO SERVICE "
-	           "MENU, ARRANGE VER + TAITO ON THE TITLE; TEST 111: THE TOAST FIX AT THE START, EX-DEBUG VALUES IN ONE COLUMN, "
-	           "START KEPT FROM THE RANKING UNTIL THE CAVE LOGO; TEST 112: AUDIO MONO/STEREO, EX-DEBUG BY LB+RB+A WITH THE INI'S "
-	           "DEBUG ROWS, THE BOOT UNPACED; TEST 114: THE ROM LOADING'S TICKER PACED AGAIN; TEST 115: U2 INFLATED IN PIECES ON FOUR THREADS FROM A SAVED INDEX)");
+	log_printf(C_WHITE, "IBARA360 " XEX_VERSION XEX_GAME " XEX (TEST " XEX_TEST ")");
 	log_printf(C_WHITE, "BUILT " __DATE__ " " __TIME__ " WITH XSDK, GAME THREAD ON HARDWARE THREAD %d", my_thread());
 	log_printf(stack_lo ? C_WHITE : C_YELLOW, "STACK: %u KB ASKED, THE KERNEL'S %u KB, %s", game_stack_bytes / 1024,
 	           stack_kb, stack_lo ? "PAINTED" : "NOT PAINTED (ENDS NOT AS EXPECTED)");

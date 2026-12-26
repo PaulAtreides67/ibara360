@@ -173,7 +173,7 @@ static int tf_append(struct tfile *t, const char *buf, unsigned len)
 }
 
 static const char perf_header[] =
-	"# ibara360 test 49 xex frame log (host/xsdk/test49 source/framelog.c): one line per emulated vblank\n"
+	"# ibara360 test 49 xex frame log (source/framelog.c): one line per emulated vblank\n"
 	"# frame cpu wait conv pres vwait band0 band1 period: game thread times, timebase ticks (49.875 MHz);\n"
 	"#   test 42: vwait = the wait for the frame's vblank (not its flip), period = start to start\n"
 	"# cyc pen acc miss ifs idle events io spin: runtime counters over the frame (SH-3 cycles, pcb\n"
@@ -189,6 +189,8 @@ static const char perf_header[] =
 	"#   touched the frame; flags 2 = the kernel's audio driver found no frame ready in it\n"
 	"# cushion (test 46): the fewest 48 kHz samples queued for the driver during the frame (ready\n"
 	"#   driver frames x 256 + the FIFO, 800 = one emulated frame), 0 while not playing\n";
+
+#define PERF_LINE_MAX 265 /* 24 fields of up to 10 digits, a separator after each, and the NUL */
 
 static int perf_service(void)
 {
@@ -209,7 +211,7 @@ static int perf_service(void)
 	n = flog_n;
 	__sync_synchronize(); /* the count before the entries it covers */
 	t0 = tlen;
-	while (flog_done < n && tlen + 240 <= PERF_TEXT_MAX) {
+	while (flog_done < n && tlen + PERF_LINE_MAX <= PERF_TEXT_MAX) {
 		const struct prof_frame *e = &flog[flog_done & (FLOG_RING - 1)]; /* test 128: the ring */
 		const uint32_t f = e->frame;
 		/* the sound thread's entry for the frame is final once it moved past it */
@@ -264,10 +266,10 @@ void prof_rows(char t[PROF_ROWS][100], uint32_t color[PROF_ROWS])
 		const char *base = strrchr(perf_f.path, '/');
 		unsigned lost = flog_lost; /* test 128 */
 		if (lost)
-			snprintf(t[0], 100, "%s TO FRAME %u (%u KB), %u LOST", perf_f.ok && base ? base + 1 : "PERF OPENING",
+			snprintf(t[0], 100, "%s %u FRAMES (%u KB), %u LOST", perf_f.ok && base ? base + 1 : "PERF OPENING",
 			         (unsigned)perf_saved, (unsigned)(perf_f.bytes / 1024), lost);
 		else
-			snprintf(t[0], 100, "%s TO FRAME %u (%u KB)", perf_f.ok && base ? base + 1 : "PERF OPENING",
+			snprintf(t[0], 100, "%s %u FRAMES (%u KB)", perf_f.ok && base ? base + 1 : "PERF OPENING",
 			         (unsigned)perf_saved, (unsigned)(perf_f.bytes / 1024));
 	}
 	upper(t[0]);

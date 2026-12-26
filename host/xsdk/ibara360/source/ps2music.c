@@ -72,10 +72,10 @@ extern const uint8_t noname_pcm_end[];
  * The board plays phrase 0 through runtime/ymz770.c chip_sample + final_stage: sample x volume2/128 x pan/128 x
  * gk/256 x vlma / 2^(7-bsl), with MUSIC as the category gain (= q here). Kuro BL seq 0: volume2 = 0x3D (main.c
  * snd_track_vol blk[0]), pan 0x08 << 3 = 64 (every sequence: PLAN.md "volume 0x40 pan 08"), gk 256, vlma 0x40,
- * bsl 0 (registers 01 40 / 02 30). pl_level multiplies by vol0 / base = 0x3D / 0x46, so
- * K = 0x46/128 x 64/128 x 0x40/128 x (14487 / 13308: the arcade phrase's RMS over the remix's) = 0.1488.
+ * bsl 0 (registers 01 40 / 02 30). pl_level multiplies by vol0 / base, 1 at base_tab[0] = 0x3D, so
+ * K = 0x3D/128 x 64/128 x 0x40/128 x (14487 / 13308: the arcade phrase's RMS over the remix's) = 0.1297.
  * cdvoice.c's voice_gain mixes into the same take buffer with the same chain (hardware-verified levels). */
-#define K_NONAME 0.1488f
+#define K_NONAME 0.1297f
 static int noname_bad, noname_bad_logged, noname_logged;
 
 static int noname_ok(void) /* reader thread: checks size */
@@ -128,10 +128,10 @@ static const struct {
 };
 
 /* the track's base level: channel 0's level as ibara's driver keeps it for that sequence (main.c's snd_track_vol, its
- * ibara table; ARRANGE's register log agrees). Kuro BL's driver keeps its own, higher levels for the same phrases, so
+ * ibara table; ARRANGE's register log agrees; 0 = Kuro BL's own NO NAME, its driver's 0x3D). Kuro BL's driver keeps its own, higher levels for the same phrases, so
  * its streams come out louder by as much as its board's music does */
 static const uint8_t base_tab[34] = {
-	0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46,
+	0x3D, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46,
 	0x5A, 0x5A, 0x46, 0x46, 0x46, 0x46, 0x46, 0x46, 0x50, 0x50, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A, 0x5A,
 };
 
@@ -678,7 +678,7 @@ static struct lrec {
 } lrq[LRQ];
 static volatile unsigned lr_w, lr_r;
 static unsigned lr_lost;
-static uint32_t psm_swap_logged; /* test 132: first time each Kuro BL swapped sequence was used */
+static uint64_t psm_swap_logged; /* test 132: first time each Kuro BL swapped sequence was used */
 
 static void lr_push(int type, int k, int a, int b, uint32_t x, uint32_t y, uint32_t f)
 {
@@ -897,8 +897,8 @@ static void ev_apply(const struct ev *e)
 	case EV_START: {
 		const int seq = e->a, play = psm_play_seq(seq), k = seq_stream(play);
 		const int kind = k == ST_NONAME ? K_SELF : k >= 0 ? seq_tab[play].kind : K_NONE; /* test 132: Kuro BL swaps stream, keeps level math on seq; test 167: NO NAME */
-		if (psm_alt_blk() && play != seq && seq >= 0 && seq < 32 && !(psm_swap_logged & (1u << seq))) {
-			psm_swap_logged |= 1u << seq;
+		if (psm_alt_blk() && play != seq && seq >= 0 && seq < 34 && !(psm_swap_logged & (1ull << seq))) {
+			psm_swap_logged |= 1ull << seq;
 			lr_push(LR_SWAP, 0, seq, play, 0, 0, e->f);
 		}
 		/* test 100: the board's model first (a loop sequence of the stream it plays goes on in it) */

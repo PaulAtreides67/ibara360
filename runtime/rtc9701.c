@@ -100,7 +100,7 @@ void rtc9701_tick_second(void)
 	dpm_count = (rtc.month & 0xf) + (((rtc.month & 0x10) >> 4) * 10) - 1;
 	if (dpm_count < 0 || dpm_count > 11)
 		dpm_count = 0;
-	if (((rtc.year % 4) == 0) && rtc.month == 2) {
+	if (((rtc.year % 4) == 0) && rtc.month == 2) { /* as MAME: tests the BCD year, so it is wrong in odd decades */
 		if ((rtc.day & 0xff) >= dpm[dpm_count] + 1 + 1) { rtc.month++; rtc.day = 0x01; }
 	} else if ((rtc.day & 0xff) >= dpm[dpm_count] + 1) {
 		rtc.month++;
@@ -142,7 +142,7 @@ static void rtc_write(u32 off, u8 v)
 
 int rtc9701_read_bit(void)
 {
-	if (state == RTC_READ || state == EEPROM_READ)
+	if (data_pos > 0 && (state == RTC_READ || state == EEPROM_READ)) /* no bit out before the first clock or after the last */
 		return (cur_data >> (data_pos - 1)) & 1;
 	return 0;
 }

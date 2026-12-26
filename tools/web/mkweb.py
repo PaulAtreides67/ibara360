@@ -121,7 +121,7 @@ def translate_text(body, tr, warn):
         return ">" + lead + val + trail + "<"
 
     body = TEXT_RE.sub(rep, body)
-    body = re.sub(r">\x00<(\s*<BR\s*/?>)?", "><", body, flags=re.I)
+    body = re.sub(r">\x00(?:<BR\s*/?>)?", ">", body, flags=re.I)  # the run, and the <BR> right after it
     return body
 
 
@@ -197,7 +197,7 @@ def replace_image(tag, src, val, site):
                 '<span style="position:absolute;left:5px;top:130px;width:92px;height:20px;background:%s"></span>'
                 '<span style="position:absolute;left:7px;top:130px;height:20px;line-height:20px;color:#fff;'
                 'font-family:%s;font-size:12px;font-weight:bold;white-space:nowrap">%s</span>'
-                '</span>' % (w, h, src, w, h, mask, SANS, l1, mask, SANS, l2))
+                '</span>' % (w, h, src, w, h, mask, SANS.replace('"', "'"), l1, mask, SANS.replace('"', "'"), l2))
     on = "_on." in src
     bg = sample_bg(path)
     fg = "#e58aa0" if on else "#ffffff"
@@ -242,7 +242,10 @@ PROBE = ('<div id="__bar" style="position:fixed;left:0;top:0;width:256px;height:
 def edge_run(url, out):
     """One headless Edge screenshot. A fresh profile per call costs a long first-run
     start, so one profile is reused; callers retry when Edge writes nothing."""
-    return subprocess.run(edge_args(url, out=out), capture_output=True, timeout=180)
+    try:
+        subprocess.run(edge_args(url, out=out), capture_output=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        pass  # a hung Edge: out is missing, the caller retries
 
 
 def edge_args(url, out=None, dump=False, profile=None):
@@ -507,6 +510,8 @@ def main():
             redo = {int(x) for x in a.split("=", 1)[1].split(",") if x}
         if a.startswith("--lang="):
             only_lang = a.split("=", 1)[1]
+    if only_lang and redo is None:
+        sys.exit("--lang needs --redo")
     if not args:
         print(__doc__)
         sys.exit(2)
@@ -544,6 +549,8 @@ def main():
             if redo is not None and (idx not in redo or (only_lang and lang != only_lang)):
                 # reuse the previews rendered by an earlier run
                 files = sorted(PREVIEW.glob("%s_%02d_*.png" % (lang, idx)))
+                if not files:
+                    sys.exit("no %s previews for slide %d: run without --redo first" % (lang, idx))
                 per_lang[lang] = [Image.open(f).convert("RGB") for f in files]
                 log("%-20s %s reused previews (%d)" % (label, lang, len(per_lang[lang])))
                 continue
@@ -555,6 +562,8 @@ def main():
             page_path = langdirs[lang] / page
             page_path.write_text(html, encoding="utf-8")
             chunks, H = render_slide(lang, html, "%s_%02d" % (lang, idx), langdirs[lang])
+            for f in PREVIEW.glob("%s_%02d_*.png" % (lang, idx)):  # an earlier run's, which may have had more chunks
+                f.unlink()
             for k, im in enumerate(chunks):
                 im.save(PREVIEW / ("%s_%02d_%02d.png" % (lang, idx, k)))
             per_lang[lang] = chunks

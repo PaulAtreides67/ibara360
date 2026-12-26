@@ -244,6 +244,7 @@ void onchip_reset(void)
 {
 	memset(regs_a4, 0, sizeof regs_a4);
 	memset(regs_ff, 0, sizeof regs_ff);
+	memset(cache_array, 0, sizeof cache_array);
 #ifdef CV1K_PCB
 	/* MAME sh3_base_device::device_start BSC values (the pcb model times with them) */
 	put_be(regs_ff + 0x162, 0x3FF0, 2);

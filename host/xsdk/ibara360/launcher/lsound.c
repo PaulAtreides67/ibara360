@@ -10,7 +10,7 @@
  * music's MP3 from inside the .xex (launcher.c inflates it); the decoding as before.
  * Test 121 (STORY): a second music source, 44.1 kHz stereo s16 in RAM (lsound_music_set_pcm, looped from its loop
  * start), taken through the same resampler, fades and loop count as the MP3; lsound_music_choose picks the source of
- * the next lsound_music_play. lsound_mp3_rms measures an MP3 for the log (a decode of its own, not the mixer's). */
+ * the next lsound_music_play. */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -665,47 +665,6 @@ void lsound_music_set_pcm(const int16_t *lr, unsigned frames, unsigned loop_star
 void lsound_music_choose(int pcm)
 {
 	mus_want_pcm = pcm ? 1 : 0;
-}
-
-/* sqrt by Newton's method (libm is not linked) */
-static double l_sqrt(double x)
-{
-	double r = x > 1 ? x : 1;
-	int i;
-
-	if (x <= 0)
-		return 0;
-	for (i = 0; i < 60; i++)
-		r = 0.5 * (r + x / r);
-	return r;
-}
-
-/* test 121: the RMS of an MP3 (full scale 1.0) over all its frames, decoded here on the caller's thread for the log;
- * *frames = its sample frames (per channel). 0 when it has none. */
-double lsound_mp3_rms(const unsigned char *mp3, unsigned n, unsigned *frames)
-{
-	static mp3d_sample_t pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
-	static mp3dec_t d;
-	mp3dec_frame_info_t fi;
-	double sum = 0;
-	unsigned pos = 0, cnt = 0;
-
-	*frames = 0;
-	mp3dec_init(&d);
-	while (pos < n) {
-		const int ns = mp3dec_decode_frame(&d, mp3 + pos, (int)(n - pos), pcm, &fi);
-		int i;
-		if (fi.frame_bytes <= 0)
-			break;
-		pos += (unsigned)fi.frame_bytes;
-		if (ns <= 0 || fi.channels <= 0)
-			continue;
-		for (i = 0; i < ns * fi.channels; i++)
-			sum += (double)pcm[i] * (double)pcm[i];
-		cnt += (unsigned)(ns * fi.channels);
-		*frames += (unsigned)ns;
-	}
-	return cnt ? l_sqrt(sum / cnt) : 0;
 }
 
 void lsound_music_stop(void)

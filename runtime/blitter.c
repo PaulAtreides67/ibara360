@@ -50,6 +50,8 @@ static u32 gfx_addr, scroll_x, scroll_y, clip_x, clip_y, clip_x_sh, clip_y_sh;
 static int busy;
 static s64 delay_ns;
 static int idle_op_bytes;
+#define FIRMWARE_BYTES 290405u
+#define FIRMWARE_BITS (FIRMWARE_BYTES * 8)
 static u8 *firmware;
 static u32 firmware_pos;
 static u8 firmware_port;
@@ -995,14 +997,14 @@ void blitter_fpga_w(u8 data)
 {
 	/* 0x08 CE, 0x10 CLK, 0x20 DATA; MAME tells the firmware version by byte checksum */
 	if ((data & 0x08) && !(firmware_port & 0x10) && (data & 0x10)) {
-		if (firmware_pos < 2323240 && (data & 0x20))
+		if (firmware_pos < FIRMWARE_BITS && (data & 0x20))
 			firmware[firmware_pos >> 3] |= (u8)(1 << (firmware_pos & 7));
 		firmware_pos++;
 	}
 	firmware_port = data;
-	if (firmware_pos == 2323240) {
+	if (firmware_pos == FIRMWARE_BITS) {
 		u8 sum = 0;
-		for (u32 i = 0; i < 290405; i++)
+		for (u32 i = 0; i < FIRMWARE_BYTES; i++)
 			sum += firmware[i];
 		blitter_firmware = sum == 0x03 ? 0 : sum == 0x3e ? 1 : sum == 0xf9 ? 2 : sum == 0xe1 ? 3 : -1;
 		rt_log("blitter: FPGA configured, firmware %c\n", blitter_firmware < 0 ? '?' : 'A' + blitter_firmware);
@@ -1015,7 +1017,7 @@ void blitter_reset(void)
 	blitter_sync();
 	if (!vram_alloc) {
 		vram_alloc = calloc((size_t)CV1K_VRAM_STRIDE * VRAM_H + 2 * VRAM_GUARD + 64, sizeof(u16));
-		firmware = calloc(290405, 1);
+		firmware = calloc(FIRMWARE_BYTES, 1);
 		if (!vram_alloc || !firmware)
 			rt_fatal("blitter: out of memory");
 		/* rows start on a 128-byte cache line */
@@ -1032,6 +1034,8 @@ void blitter_reset(void)
 			colrtable_add[x][y] = (u8)(x + y < 0x1f ? x + y : 0x1f);
 	busy = 0;
 	gfx_addr = scroll_x = scroll_y = clip_x = clip_y = 0;
+	idle_op_bytes = 0;
+	memset(firmware, 0, FIRMWARE_BYTES);
 	firmware_pos = 0;
 	firmware_port = 0;
 	blitter_firmware = -1;

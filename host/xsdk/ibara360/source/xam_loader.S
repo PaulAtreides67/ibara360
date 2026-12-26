@@ -2,7 +2,7 @@
 // XamLoaderTerminateTitle), in the form xsdk's tools/gen_imports.py writes: a slot and a thunk per function, and the
 // record elf2xex.py reads from .xsdk.imports to build the import libraries header. Ordinals from Xenia's
 // src/xenia/kernel/xam/xam_table.inc (checked 2026-10-25): 0x1A4 XamLoaderLaunchTitle, 0x1A6 XamLoaderSetLaunchData,
-// 0x1A7 XamLoaderGetLaunchDataSize, 0x1A8 XamLoaderGetLaunchData (0x1A9 XamLoaderTerminateTitle, xsdk's, between).
+// 0x1A7 XamLoaderGetLaunchDataSize, 0x1A8 XamLoaderGetLaunchData (0x1A9, XamLoaderTerminateTitle, is xsdk's).
 // Called by the console's convention, as every xsdk import (xsdk/kernel.h's declarations; here launch.h's).
 
 	.section .rodata.xsdk_imp_XamLoaderLaunchTitle, "a"

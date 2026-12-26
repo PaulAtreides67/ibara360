@@ -1,79 +1,19 @@
-/* ibara360 test 72 launcher, ibara360.xex (user 2026-10-25: "split the two games into individual xex files and develop
- * a new launcher, using assets and sounds from the playstation 2 port"). The two games are titles of their own beside
- * it, ibara.xex and ibarablk.xex (CMakeLists.txt); this one chooses, then hands the console over with XAM's loader
- * (source/launch.c), and each game's QUIT TO GAME SELECT hands it back.
+/* ibara360.xex, the launcher: boot intro, title, MODE SELECT, GALLERY, STORY and BOOK, then the hand-off to a game's
+ * own .xex (source/launch.c). A game's QUIT TO GAME SELECT comes back to MODE SELECT with that game chosen.
  *
- * As the PS2 port's front end (its pictures and sounds from IBARAR.PDM, gen/launcher by tools/launcher/mklaunch.py):
- * - the title screen (a cold start only): the PS2 port's title picture, PRESS START BUTTON, its two title voices
- *   (from cdvoice.bin when present: 193 IBARA at the first frame, then 133 KAKATTE or 162 KAKATTE (OLD) at random
- *   60 frames later; else the PS2 port's, as SLPM_663.01 plays them); START or A = its coin sound;
- * - MODE SELECT: the PS2 mode select's painting and header plate; IBARA and IBARA KURO BLACK LABEL (each logo on the
- *   PS2's blank sign; Kuro BL's logo from its own graphics) and the PS2's EXIT plate; a rose at the chosen one; the
- *   leaf frame with what it is; UP / DOWN = the cursor sound, A / START = decide (EXIT: cancel, as the PS2's), B = cancel
- *   and the title; no music (the PS2 port plays none in its menus);
- * - a game chosen: NOW LOADING, the decide sound to its end, black, then the game; EXIT: back to the dashboard.
- * Started by a game (its launch data): MODE SELECT at once, that game chosen. 16:9 = the painting at the right of a
- * column of the PS2's rose lattice; 4:3 (the console's) = the painting full, the column over it.
- * The log: xsdk's file (ibara360.log) and the games' network log (NET: the PC's tools/netlog/ibaranet.py).
- * Test 74: the hand-off is XamLoaderLaunchTitle("game:\name", 0) (launch.h), test 73's A, the form that worked.
+ * Every data file sits beside the .xex and is optional:
+ *   ps2data.bin       the PS2 port's pictures, sounds and gallery; without it, a plain MODE SELECT
+ *   cdvoice.bin       the title voices; without it, the PS2 port's
+ *   ibaraweb.dat      STORY's slides; without it, no STORY row
+ *   ps2music.bin      STORY's music; without it, silence
+ *   ibarabook.dat     BOOK's pages; without it, no BOOK row
+ *   ibarabook_en.txt  BOOK's English view
  *
- * Test 75 (user 2026-10-26):
- * - the leaf frame says each game's name with its Japanese one and its ROM's date ("Ibara (鋳薔薇)" / "2005/03/22 MASTER
- *   VER..", "Ibara Kuro: Black Label (鋳薔薇黒 ブラックレーベル)" / "2006/02/06. MASTER VER."; no CAVE 2005 / 2006, no A =
- *   PLAY) in the PS2 disc's 26 x 26 font (ALLIMAGE.DAT; the game's own 16 x 16 one has no 薔 or 薇);
- * - GALLERY ("add the PS2 port's gallery mode, without the sound test. accessible from the launcher"): the PS2 port's
- *   (FUN_001cef60, this session's subagent's report in PLAN.md "Test 75"), its 78 pictures (gallery.dat beside this
- *   .xex, tools/launcher/mkgallery.py) in 13 pages of 6 thumbnails, its box, numbers, page counter, help and picture
- *   window, its controls (the 360 pad's buttons for the PlayStation's: A = ○, B = ×, Y = △, LB / RB = L1 / R1), its
- *   repeat (on the press, 17 frames on, then every 5), fades (32 frames), zoom (x2 / x2.25) and pan; the pictures shown
- *   square-pixelled (the PS2 drew them 7% narrow on a 4:3 set); "when browsing the gallery mode, have it play this music
- *   track" (gallery.mp3 beside this .xex = 05.Endress_Train.mp3, lsound.c), "label it with a small box ticker that
- *   lists the track's name, artist and album" (in the PS2's window; the album's line goes round as a ticker).
+ * The canvas is 720 high and 1280 (16:9) or 960 (4:3) wide. ibara360.ini's tate and flip, the games' ROTATION, turn it;
+ * LT / RT change and save them. LEFT and RIGHT draw on a portrait canvas, 720 wide and canvas_w high, that quad turns
+ * onto the screen.
  *
- * Test 76 (user's todo list 2026-10-26): no "A = EXIT" under EXIT; "©2005-2006-2026 CAVE Interactive CO.,LTD." on the
- * title screen (the user: lower left, then, as 1.5x met the logo there, "move it to the upper left corner"), in the PS2
- * font whose '@' cell is its ©; the PS2 port's sound effects at half (lsound.c LS_GAIN); the title voices come from
- * cdvoice.bin when present (test 163).
- *
- * Test 79 (user 2026-10-26): ARRANGE MODE's frame has its release date, "2006/02/23", under the PS2's description.
- *
- * Test 91 (user's todo list 2026-10-28, the gallery with a video): LB / RB between pictures keep the one on screen until
- * the next is in (the page and its help no longer flash between them); the log's lines are written by a thread of their
- * own (the hard disk's ~2.5 s wake-up after ~20 s idle froze the gallery whenever a picture's line was written).
- *
- * Test 97 (user 2026-10-31: "integrate gallery.mp3 into ibara360.xex (compress it without sacrificing audio quality)
- * so that it's not separately required by the user (the user will still need a ps2 ibara iso to extract the ost,
- * gallery, and other necessary files for the launcher and menus, develop an easy-to-use offline tool for that)"):
- * - the gallery's music is inside this .xex: gallery.mp3's MPEG frames as they were (its ID3 tags off), zlib'd
- *   (gen/launcher/gallery_mp3.z by tools/launcher/mkmp3.py, launcher/gallery_mp3.S), inflated on the load thread;
- * - every PS2 picture and sound (the title, MODE SELECT, the atlas, the six sounds, NOW LOADING's ticker, the gallery)
- *   comes from ps2data.bin beside the .xex files (source/ps2data.c), which tools/ps2extract (ps2extract.exe) makes
- *   from the user's own Ibara PS2 disc image; gen/launcher keeps only the layout, Kuro BL's logo (the arcade's) and
- *   ibara's 8 x 8 font (the arcade's), which the launcher puts into the atlas itself;
- * - without ps2data.bin (or with a wrong one): a plain MODE SELECT in that font (the games, EXIT; no GALLERY, no
- *   sounds) and what to do about it on the screen.
- *
- * Backlog 2d / 2e (user, approved 2026-10-31):
- * - 4:3: MODE SELECT's painting full screen with the menu over it (no rose-lattice column over its left: the user's
- *   43_launcher_left_border.png); the title, the GALLERY and NOW LOADING were full screen already;
- * - test 186: LT / RT turn the launcher (OFF, RIGHT, UPSIDE DOWN, LEFT: RT forward, LT back) and save tate / flip to the
- *   ini (60 frames after the last press, and before the hand-off and the exit); UPSIDE DOWN = flip, the whole screen
- *   turned 180 in quad and quad4 (every path that puts vertices down); MODE SELECT's and the title's hints say LT/RT ROTATE
- * - TATE: the launcher follows the games' ROTATION only (test 157: ibara360.ini's tate = left / right / 0, as the games
- *   keep it; no LB / RB). LEFT = CCW, the game's top at the screen's left; RIGHT = CW. The picture is drawn on a
- *   720-wide portrait canvas (as tall as the landscape one is wide), every quad turned as it is put down (quad). Its own
- *   art, official only: the title = the
- *   PS2 GALLERY's picture 15 whole (the arcade flyer the landscape title is the top of; ps2data.bin's la.title_v,
- *   ps2extract 2; without it, an older ps2data.bin: the landscape title across the lattice); MODE SELECT = the Insanity
- *   DVD booklet's page 5, the whole painting the landscape MODE SELECT is a faded crop of (gen/launcher/tate_art.h,
- *   mktate.py). The menu as the landscape one (header, plates, rose, leaf frame), the frame at the foot; 16:9 = the art
- *   across the width, the lattice above and below. The GALLERY stays upright, as the PS2 port's (its NOW LOADING gate
- *   too). */
-/* Test 121 (1.03, user's list, item 4): STORY, a MODE SELECT row above EXIT (only with ibaraweb.dat beside the .xex):
- * the site's slides in English / Japanese (X on the row swaps; the label says which), the gallery's controls
- * (LB / RB, A zoom x2, the d-pad pans zoomed, Y the label window, B back), UP / DOWN scroll the tall slides, the
- * PS2's UNLISTED track (ps2music.bin's bgm.05) in the viewer. The viewer's and the decoder's code is after the gallery's
- * (the load thread serves the slides and UNLISTED's decode). */
+ * HISTORY.txt beside build.sh: what each test changed. */
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -115,8 +55,8 @@
 #define LA_TV_H 896
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
-#define XEX_VERSION "1.09" /* test 192: 1.09; test 176: 1.08; test 166: 1.07; test 154: 1.06; test 146: 1.05; test 129: 1.04; test 120: release version; test 121: 1.03 */
-#define XEX_TEST "202" /* test 202: launcher unchanged; test 201: no stray lines after letters UPSIDE DOWN; test 200: launcher unchanged; test 199: more fixes from the code review (work/g199/SPEC.md); test 198: launcher unchanged; test 197: fixes from the code review: STORY in TATE (6 textures), the BOOK's last lines, the ini after a failed read, LT / RT without the TATE painting; test 196: launcher unchanged; test 195: launcher unchanged;test 194: launcher unchanged; test 193: launcher unchanged; test 192: version 1.09; test 191: launcher true 240p back ~0.3 s after the Guide closes; test 189: L3+R3 HELD = THE GUIDE AT TRUE 240P; test 188: GUIDE AT TRUE 240P DIAG (UI ACTIVE / XAM FRAMES trigger in t240.c; the launcher keeps t240_kpatch 2); test 187: the GUIDE button drops true 240p to 480i (pads_press, t240.c guide_press); test 186: LT / RT rotate the launcher (RIGHT, UPSIDE DOWN, LEFT), saved to the ini, LT/RT ROTATE hint; 480i while the Guide is open; test 185: launcher unchanged; test 184: launcher unchanged (the games' tate X POSITION in whole lines, X SIZE locked at 1:1); test 183: TRUE 240P from the ini (launcher on at start, 480i before each launch and the dashboard); test 180: TATE title text no longer reads the next font cell (no line after words); test 178: LANCZOS-3, BOOK English panel + footer turn with TATE, BOOK plays Endress Train, GALLERY and STORY turn with TATE, XBOX LIVE clip 80% in 4:3 YOKO with its edge colour around it; test 177: BOOK description (title + date), BOOK plate colours as the other plates, sharp bilinear plates; test 176: version 1.08; test 174: BOOK English view (X: page + English panel, ibarabook_en.txt); test 173: PS2 music + CD voice resamplers in integer Q14 (no per-tap int->float load-hit-store: the sound thread's underruns), THREAD 3 cost log line; test 172: BOOK (ibarabook.dat) moved here from the games' OPTIONS; the games' CD voices whole in RAM again, their save-state margin 16; test 166: version 1.07; test 164: title voices use cdvoice.bin's MATCH variant (193 no longer late); test 163: title voices from cdvoice.bin (193, then 133 or 162 at random); test 159: TATE boot intro on the portrait canvas; test 158: boot intro (video + logo); test 157: the launcher follows the games' ROTATION (ini tate), LB / RB no longer turn it; test 154: version 1.06; test 147: MEDAL PENALTY no LOWEST, TRAINING HITBOX hidden, PLAYER HITBOX SIZE/MAGNET renames, ITEM MAGNET RANGE gated to ALWAYS, FIXED RANK 0-100% LB/RB, logs on once; test 146: version 1.05; test 129: version 1.04; test 128 (1.04): log buffers as rings (frame log 1.2 MB, recording 1.3 MB, network 6 MB), the frame log's buffer only when it is on: the save states' pool back to 8192 blocks with the logs on; test 127: version; test 126: version; test 125: version; test 124: card.vert turn constant; test 123: STORY plate as GALLERY / EXIT, no EN/JP tag; test 120: release version; test 122: STORY sign, label window, UNLISTED level, 鋳薔薇 */
+#define XEX_VERSION "1.09"
+#define XEX_TEST "203"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -638,7 +578,7 @@ static void lattice(float x0, float y0, float x1, float y1, float k, col_t c)
  * blocks indexed. X in the BOOK shows the page (book_set_view_rect) and its English text in a panel (LS_FRAME) beside it,
  * or over the page in TATE. The format: tools/book/ibarabook_en.txt. */
 #define EN_FILE "ibarabook_en.txt"
-#define EN_MAX_BYTES (1024 * 1024) /* a larger file counts as missing */
+#define EN_MAX_BYTES (1024 * 1024) /* a larger file is not read */
 #define EN_PAGES 1000              /* page numbers 1 .. 999 (book.c's BK_MAXP) */
 #define EN_K 0.75f                 /* the body's scale: the 26 px font at 0.75 */
 #define EN_PITCH (34 * EN_K)       /* the body's line pitch */
@@ -789,7 +729,7 @@ static void en_init(void)
 	}
 	if (len > EN_MAX_BYTES) {
 		fclose(f);
-		log_printf(C_YELLOW, "BOOK: NO IBARABOOK_EN.TXT (NO ENGLISH VIEW)");
+		log_printf(C_YELLOW, "BOOK: IBARABOOK_EN.TXT IS OVER %u KB (NO ENGLISH VIEW)", (unsigned)(EN_MAX_BYTES / 1024));
 		return;
 	}
 	en_txt = malloc((size_t)len + 1);
@@ -2322,28 +2262,10 @@ end:
 	return out;
 }
 
-/* test 121: the gallery's MP3 (gal_rms_mp3, bytes lsound keeps) measured for the log: a sibling of the load thread on
- * its hardware thread, so the load thread's pictures and slides do not wait for the decode of a whole track */
-static const unsigned char *gal_rms_mp3;
-static unsigned gal_rms_n;
-
-static uint32_t gal_rms_task(void *u)
-{
-	unsigned gf = 0;
-	const double g = lsound_mp3_rms(gal_rms_mp3, gal_rms_n, &gf);
-
-	(void)u;
-	log_printf(C_WHITE, "GALLERY: MUSIC RMS %u PPM (THE MP3 MEASURED FOR COMPARISON, %u FRAMES)", (unsigned)(g * 1000000.0),
-	           gf);
-	return 0;
-}
-
-/* test 121: UNLISTED into lsound (sm_ready), with its RMS and the time in the log; then the gallery's MP3 (gal_rms_mp3,
- * the bytes lsound keeps) measured for comparison, after the viewer's music is ready (so the gate does not wait for it).
- * On a thread of its own (LOAD_THREAD's hardware thread): the load thread serves pictures and slides meanwhile. */
+/* test 121: UNLISTED into lsound (sm_ready), with its RMS and the time in the log. On a thread of its own (LOAD_THREAD's
+ * hardware thread): the load thread serves pictures and slides meanwhile. */
 static uint32_t story_music_task(void *u)
 {
-	const unsigned char *gal = gal_rms_mp3;
 	const char *why = "";
 	uint64_t t0 = tb_read();
 	unsigned frames = 0, loop = 0, i;
@@ -2367,18 +2289,14 @@ static uint32_t story_music_task(void *u)
 		           (unsigned)(rms * 1000000.0));
 	}
 	(void)u;
-	if (gal)
-		gal_rms_task(NULL);
 	return 0;
 }
 
-/* test 121: story_music_task started (gal: the gallery's MP3 or NULL), sm_ready -1 if it cannot start */
-static void story_music_start(const unsigned char *gal, unsigned gal_n)
+/* test 121: story_music_task started, sm_ready -1 if it cannot start */
+static void story_music_start(void)
 {
 	HANDLE h;
 
-	gal_rms_mp3 = gal;
-	gal_rms_n = gal_n;
 	if (NT_SUCCESS(xsdk_thread_create_on(&h, 128 * 1024, story_music_task, NULL, LOAD_THREAD))) {
 		NtClose(h);
 	} else {
@@ -2478,7 +2396,7 @@ static uint32_t load_task(void *u)
 	}
 	music_ready = hz ? 1 : -1;
 	if (story_ready > 0) /* test 199: 30 MB of music only with a STORY to play it in */
-		story_music_start(hz ? m : NULL, n); /* test 121: UNLISTED for the STORY viewer (and the gallery's MP3 measured for the log) */
+		story_music_start(); /* test 121: UNLISTED for the STORY viewer */
 	for (;;) { /* test 121: the STORY's slides too, the gallery's pictures only with the gallery */
 		const unsigned req = pic_req;
 		if (gal_ready > 0 && req != pic_done) {
@@ -3468,9 +3386,11 @@ static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "A
 
 /* test 121: the STORY row is in MODE SELECT once ibaraweb.dat is in; the rows are the items there (it_row), the moves
  * (it_move) skip the others */
+static int book_thread; /* book_task runs: without it BOOK would open and show no page */
+
 static int it_on(int i)
 {
-	return (i != IT_STORY || story_ready > 0) && (i != IT_BOOK || book_avail()); /* test 172: BOOK with ibarabook.dat */
+	return (i != IT_STORY || story_ready > 0) && (i != IT_BOOK || (book_thread && book_avail())); /* test 172: BOOK with ibarabook.dat */
 }
 
 static int it_row(int i)
@@ -4168,7 +4088,7 @@ static void gal_step(unsigned press, unsigned rep)
 			g_zoom = 0;
 			g_panx = g_pany = 0;
 			g_switch = 0;
-			log_printf(C_WHITE, "GALLERY: PICTURE %d (PAGE %d) UNPACKED IN %u MS, SHOWN %u FRAMES AFTER", g_pic + 1,
+			log_printf(C_WHITE, "GALLERY: PICTURE %d (PAGE %d) READY IN %u MS, SHOWN %u FRAMES AFTER", g_pic + 1,
 			           g_pic / 6 + 1, pic_ms, frame - g_req_t);
 			go(ST_GAL_VIEW);
 		}
@@ -5495,6 +5415,7 @@ static uint32_t main_task(void *u)
 	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, book_task, NULL, BOOK_THREAD))) { /* test 172 */
 		log_printf(C_RED, "BOOK: NO DECODER THREAD (NO BOOK)");
 	} else {
+		book_thread = 1;
 		NtClose(h);
 	}
 	if (video_init()) {

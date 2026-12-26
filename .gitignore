@@ -11,6 +11,7 @@
 !/docs/screenshots/*.jpg
 !/host/xsdk/ibara360/CMakeLists.txt
 !/host/xsdk/ibara360/build.sh
+!/host/xsdk/ibara360/HISTORY.txt
 !/host/xsdk/ibara360/launcher/minimp3_LICENSE.txt
 !/tools/achieve/elf2xex_spa.py
 !/tools/ps2extract/Dockerfile

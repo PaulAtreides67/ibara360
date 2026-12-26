@@ -1,7 +1,7 @@
 # Ibara for Xbox 360
 **This project was made with the help of AI: Anthropic's Claude (Opus 5.5)**
 
-**Everything was developed and tested on a real Xbox 360 (a Jasper with RGH 1.2). All three games can be played from start to finish, and every mode and option works as intended.**
+**Everything was developed and tested on a real Xbox 360 (a Jasper with RGH 1.2). All three games can be played from start to finish. See [Known issues](#known-issues) for what is still open.**
 
 **NOT SURE HOW TO GET AROUND THE MENUS?**
 
@@ -97,7 +97,7 @@ Cave shooter of its era.
 
 This isn't an emulator. The arcade games' code was translated into native Xbox 360 code, and it runs on a
 recreation of Cave's CV1000 arcade board (its graphics chip, sound chip, save memory and clock). The slowdown
-comes from a timing model fitted to recordings of the real arcade board, so it matches the arcade.
+comes from a timing model fitted to recordings of the real arcade board.
 
 The PS2 port's Arrange mode was rebuilt as a patch to the arcade game, so it runs with the arcade's graphics,
 sound and slowdown. It could even be played as its own ROM in MAME.
@@ -107,7 +107,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 ### Games
 - **Ibara**: the original game, with its Normal, Harder and Extended modes.
 - **Ibara Kuro: Black Label**: the updated re-release, still officially arcade-exclusive.
-- **Ibara Arrange**: the PS2 port's Arrange mode, a prototype of Black Label with its own twists and turns.
+- **Ibara Arrange**: the PS2 port's Arrange mode, which Black Label borrowed ideas from, with its own twists and turns.
 
 ### Picture
 - 720p output (scaled to 1080p), 16:9 or 4:3, integer scaling, scanlines and TATE (vertical screen) support. The
@@ -122,8 +122,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 - **STAGE MAP** (16:9): the stage map from Cave's official Ibara website, showing where you are, plus the stage's boss.
 
 ### Menus
-- The PS2 port's menus, in English or Japanese.
-- The PS2 menus are the only menu style, so you need `ps2data.bin` from `ps2extract` (see Installing).
+- The PS2 port's menus, in English or Japanese. They need `ps2data.bin` from `ps2extract` (see Installing).
 - **TRAINING MODE**: start on any stage, skip straight to the boss, set the starting rank, show hitboxes.
 - **SAVE STATES** and **REPLAYS**, built into the game.
 - Every button can be remapped, and AUTO SHOT can be set to 10, 12, 15, 20 or 30 Hz.
@@ -131,7 +130,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 - **Pause menu** (press Back during a run) with save/load states and options.
 
 ### Save states and replays
-- 10 save state slots per game on the hard drive, each with a preview picture.
+- 10 save state slots per game, each with a preview picture.
 - Replays: after a finished run's name entry you can save the replay, which plays back up to the CAVE logo, with a
   pause menu and LB / RB to change the speed. Up to 30 replays can be saved.
 - Loading a save state means the run's score won't count.
@@ -194,15 +193,16 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 
 ## Installing
 
-1. On a Windows PC, drag `Ibara (Japan).iso` onto `ps2extract.exe`. It checks the disc's files, then writes
+1. Unpack the release zip on a Windows PC. It has the four .xex files, `ps2extract.exe` and the data files below.
+2. Drag `Ibara (Japan).iso` onto `ps2extract.exe`. It checks the disc's files, then writes
    `ps2data.bin` and `ps2music.bin` to a folder called `ibara360 ps2data` next to the ISO.
-2. Copy these into one folder on the Xbox 360's hard drive or a USB drive (for example `Hdd1:\apps\ibara360`):
+3. Copy these into one folder on the Xbox 360's hard drive or a USB drive (for example `Hdd1:\apps\ibara360`):
    - the four .xex files: `ibara360.xex`, `ibara.xex`, `ibarablk.xex`, `ibaraarr.xex`
    - `ps2data.bin` and `ps2music.bin`
-   - from the release zip: `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` (for STORY,
+   - `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` (for STORY,
      STAGE MAP, the BOOK with its English translation, and the CD voices)
-3. Put the arcade ROMs `ibara.zip` and `ibarablk.zip` in that same folder.
-4. Start `ibara360.xex` from Aurora. The first time each game starts, it also writes its loading index, so later
+4. Put the arcade ROMs `ibara.zip` and `ibarablk.zip` in that same folder.
+5. Start `ibara360.xex` from Aurora. The first time each game starts, it also writes its loading index, so later
    starts are a little faster.
 
 ## Known issues
@@ -212,7 +212,9 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 ## Building (for developers)
 
 The .xex files are built with [xsdk](https://github.com/xenosworks/xsdk), an open-source SDK for retail-kernel
-Xbox 360 titles, inside a Docker container (Debian 13 with xsdk and its GCC 15 toolchain). From Git Bash on Windows:
+Xbox 360 titles, in a Docker container. The command needs an `xsdk-base:1` image (Debian 13 with CMake and Ninja) and
+xsdk's GCC 15 toolchain in the `xsdk-gcc` volume. Replace the two `C:\New folder` paths with your checkouts of this
+repository and of xsdk. From Git Bash on Windows:
 
 ```
 MSYS_NO_PATHCONV=1 docker run --rm --memory=5g -v xsdk-gcc:/opt/xsdk-gcc \
@@ -230,7 +232,7 @@ flash. The PS2 Arrange code is rebuilt as SH-3 patches on the arcade program.
   achievements) and the launcher
 - `runtime`: the CV1000 board (SH-3 runtime, blitter, YMZ770, EEPROM, clock, timing model)
 - `gen`: generated sources: the recompiled programs (`ibara_drc`, `ibarablk_drc`, `ibaraarr_drc`), the Arrange
-  patch, the GADGETS art and the launcher's music
+  patch, the GADGETS art, and the launcher's music and boot intro
 - `tools/ps2extract`: the PS2 disc extractor (`build.sh` builds the .exe in Docker)
 - `tools/web`: builds `ibaraweb.dat` from a mirror of Cave's official Ibara website
 - `tools/book`: builds `ibarabook.dat` from scans of the Insanity DVD booklet ("The Lunatic Ibara Book");
@@ -246,6 +248,7 @@ flash. The PS2 Arrange code is rebuilt as SH-3 patches on the arcade program.
 - STORY slides and STAGE MAP art: Cave's official Ibara website
 - BOOK: INH (Insanity Naked Hunter)'s superplay DVD "The Lunatic - Ibara" and its booklet
 - CD voices: SuperSweep's "IBARA Original Sound Track"
+- GALLERY music: "Endress Train" from "Ibara Remix Tracks"
 - [xsdk](https://github.com/xenosworks/xsdk) (MIT), zlib, minimp3 (CC0), stb_image (public domain)
 
 ## Sources

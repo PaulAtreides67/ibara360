@@ -412,7 +412,7 @@ void achx_finish(unsigned ms)
 	}
 	queued += (int)(in_head - in_tail); /* the log's count: earned, never handed to XAM */
 	xsdk_log_write("ACHIEVEMENTS: %s BEFORE THE HAND-OFF (%u MS WAITED, %d QUEUED LEFT UNWRITTEN)",
-	               writing ? "A WRITE STILL RUNNING" : "NO WRITE RUNNING", waited, queued);
+	               writing || worker_on ? "A WRITE MAY STILL BE RUNNING" : "NO WRITE RUNNING", waited, queued);
 }
 
 /* test 110: the worker's vblank, test 109's achx_frame: the ids from the game thread queued, the profile looked for,

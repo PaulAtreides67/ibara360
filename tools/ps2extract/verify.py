@@ -41,7 +41,7 @@ def unpacked(b):
     return r
 
 
-def c_array(text, name, pat=r'-?\d+|0x[0-9A-Fa-f]+'):
+def c_array(text, name, pat=r'0x[0-9A-Fa-f]+|-?\d+'):
     m = re.search(re.escape(name) + r'\[[^\]]*\](?:\[[^\]]*\])? = \{(.*?)\n\};', text, re.S)
     return [int(v, 0) for v in re.findall(pat, m.group(1))]
 
@@ -155,8 +155,7 @@ def main():
     t = unpacked(b['bgm.table'])
     pdm = open(os.path.join(PS2, 'IBARAR.PDM'), 'rb')
     ok = len(t) == 16 * 80
-    mus = open(sys.argv[2], 'rb').read() if len(sys.argv) > 2 else None
-    mb = blobs(sys.argv[2])[1] if mus else None
+    mus, mb = blobs(sys.argv[2]) if len(sys.argv) > 2 else (None, None)  # an empty file fails here
     for i in range(16):
         f, off, size, mat = struct.unpack_from('>4I', t, 80 * i)
         pdm.seek(off)
@@ -181,9 +180,11 @@ def main():
         got = unpacked(b[name])
         e = b[name][1]
         if not p43ref:
-            res.append(len(got) == e['w'] * e['h'] * 4)
-            print('%-16s %9d bytes  %dx%d at (%d, %d) (no --p43ref: not compared)' % (
-                name, len(got), e['w'], e['h'], e['extra'] & 0xFFFF, e['extra'] >> 16))
+            ok = len(got) == e['w'] * e['h'] * 4
+            res.append(ok)
+            print('%-16s %9d bytes  %dx%d at (%d, %d) %s' % (
+                name, len(got), e['w'], e['h'], e['extra'] & 0xFFFF, e['extra'] >> 16,
+                '(no --p43ref: not compared)' if ok else 'WRONG SIZE'))
             continue
         a = Image.open(os.path.join(p43ref, name + '.png')).tobytes()
         want = bytes(v for i in range(0, len(a), 4) for v in (a[i + 3], a[i], a[i + 1], a[i + 2]))
@@ -191,7 +192,7 @@ def main():
         res.append(ok)
         print('%-16s %9d bytes  %s' % (name, len(got), 'IDENTICAL to mkcard.py --p43ref (and its box)' if ok else
                                        'DIFFERENT'))
-    print('\n%d of %d checks identical' % (sum(res), len(res)))
+    print('\n%d of %d checks passed' % (sum(res), len(res)))
     sys.exit(0 if all(res) else 1)
 
 

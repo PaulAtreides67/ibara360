@@ -12,8 +12,8 @@
 enum { R_U4, R_U2, R_U23, R_U24, NROLES };
 enum { SET_IBARA, SET_IBARABLK, NSETS };
 
-/* Start the loader on LOADER_THREAD; 0 = started. It looks for every set's zip, then waits for
- * romload_choose. */
+/* Start the loader on LOADER_THREAD. It looks for every set's zip, then waits for romload_choose.
+ * Returns 0, or -1 if the thread did not start; romload_scanned and romload_finished then stay 0. */
 int romload_start(void);
 
 /* Test 38: 1 once the zips have been looked for. */

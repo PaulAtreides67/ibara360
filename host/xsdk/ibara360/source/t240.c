@@ -256,17 +256,15 @@ static void write_480i_v_deflicker_coefs(uint32_t v_taps)
 	}
 }
 
-/* the V_INIT pair for 240p anti-bounce: even = v_init, odd = v_init - 0x10000 */
-static void calc_v_inits(uint32_t v_init_in, uint32_t *p_even, uint32_t *p_odd)
+/* 240p anti-bounce: the odd field starts 0x10000 before the even one */
+static uint32_t v_init_odd(uint32_t even)
 {
-	*p_even = v_init_in;
-	*p_odd = v_init_in >= 0x00010000u ? v_init_in - 0x00010000u : v_init_in;
+	return even >= 0x00010000u ? even - 0x00010000u : even;
 }
 
 static void sync_240p_mmio(void)
 {
 	uint32_t r6584, r6594, v_inc, src_w, v_taps, h_taps, d;
-	uint32_t cur_even, want_even, want_odd;
 	int need_coefs;
 
 	r6584 = mmio_read(0x6584);
@@ -291,11 +289,7 @@ static void sync_240p_mmio(void)
 	d = mmio_read(0x6538) & 0xFFFFu;
 	mmio_write(0x6538, (d << 16) | d);
 
-	cur_even = mmio_read(0x65C8);
-	calc_v_inits(cur_even, &want_even, &want_odd);
-	if (cur_even != want_even)
-		mmio_write(0x65C8, want_even);
-	mmio_write(0x65DC, want_odd);
+	mmio_write(0x65DC, v_init_odd(mmio_read(0x65C8)));
 
 	/* the scaler is disabled and its coefficients reloaded only when the geometry or taps changed */
 	if (need_coefs) {
@@ -321,13 +315,11 @@ static int needs_240p_mmio_sync(void)
 	const uint32_t r65dc = mmio_read(0x65DC);
 	const uint32_t r6584 = mmio_read(0x6584);
 	const uint32_t r6594 = mmio_read(0x6594);
-	uint32_t want_even, want_odd;
 
 	if (r6584 == 0u || r6594 == 0u || mmio_read(0x65C4) == 0u)
 		return 0;
-	calc_v_inits(r65c8, &want_even, &want_odd);
 	if (mmio_read(0x6010) != 0x20Bu || mmio_read(0x6030) != 1u || mmio_read(0x6528) != 0u ||
-	    (r6538 >> 16) != (r6538 & 0xFFFFu) || r65c8 != want_even || r65dc != want_odd || !g_sharp_applied ||
+	    (r6538 >> 16) != (r6538 & 0xFFFFu) || r65dc != v_init_odd(r65c8) || !g_sharp_applied ||
 	    r6584 != g_sharp_6584 || r6594 != g_sharp_6594 || mmio_read(0x6578) != 0u)
 		return 1;
 	return 0;

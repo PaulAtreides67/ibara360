@@ -235,20 +235,25 @@ void ps2m_ja_census(unsigned *asked, unsigned *missing, char *last_missing, unsi
 	ja_asked = ja_missing = 0;
 }
 
-/* entry e's lines: how many, each one's width in half-width cells */
-static int ja_lines(int e, int w[2])
+/* entry e's lines with the numbers v: how many, the first two's widths in half-width cells */
+static int ja_lines(int e, const unsigned *v, int nv, int w[2])
 {
 	const unsigned short *g = ja_gl + ja_at[e];
-	int l = 0;
+	int l = 0, f = 0;
 
 	w[0] = w[1] = 0;
 	for (; *g != JA_END; g++) {
+		int cells = (*g & 0xF000) == JA_ASCII ? 1 : 2;
 		if (*g == JA_BREAK) {
-			if (l < 1)
-				l++;
+			l++;
 			continue;
 		}
-		w[l] += (*g & 0xF000) == JA_ASCII ? 1 : 2;
+		if (*g == JA_FIELD) { /* ja_draw's: each digit full width */
+			cells = 2 * snprintf(NULL, 0, "%u", f < nv ? v[f] : 0);
+			f++;
+		}
+		if (l < 2)
+			w[l] += cells;
 	}
 	return l + 1;
 }
@@ -793,7 +798,7 @@ static int lay_box(int b, int a, int z, int jp)
 				int w[2];
 				p->ja = (short)ja_find(p->s, p->v, &p->nv);
 				if (p->ja >= 0) {
-					const int nl = ja_lines(p->ja, w);
+					const int nl = ja_lines(p->ja, p->v, p->nv, w);
 					if (p->nx + 8 * (w[0] > w[1] ? w[0] : w[1]) > R)
 						p->nx = 8;
 					if (16 * nl > line_h)
@@ -965,7 +970,7 @@ static void ps2m_draw_pass(unsigned frame)
 				snprintf(ja_last, sizeof(ja_last), "%.47s", helpd->s);
 			}
 		}
-		if (e >= 0 && ja_lines(e, w) <= 2) {
+		if (e >= 0 && ja_lines(e, v, nv, w) <= 2) {
 			ja_draw(e, 8, DESC_Y + 8, 16, m, v, nv);
 		} else { /* English: 28 letters a line, 3 lines 12 px apart (4 lines 9 apart: two 30-letter lines) */
 			const char *s = helpd->s, *at[4];
