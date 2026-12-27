@@ -56,7 +56,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.09"
-#define XEX_TEST "203"
+#define XEX_TEST "204"
 #define NPADS 4
 #define STICK_DEAD 16000
 

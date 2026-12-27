@@ -34,7 +34,12 @@
  * Test 202 (tests 199 and 201's logs: a boss's 256 "x300" popups still 3-4 ms a frame beside 12.8 ms of game, every
  * second picture not shown for 2.4 s): on the 360 the popups and the blocks' conversion go through VMX, eight pixels at a
  * time, the same arithmetic (HUD_VMX; the scalar way stays for the PC). The s * a / 31 and d * (31 - a) / 31 of a channel
- * are one vperm of a 32-byte table each. work/g202: both ways equal under qemu-ppc on every texel. */
+ * are one vperm of a 32-byte table each. work/g202: both ways equal under qemu-ppc on every texel.
+ *
+ * Test 204 (user: "can you make the arrange score popups actually transparent?"): SEE-THROUGH blended every glyph over the
+ * ones below it, so a pile of popups added up to solid. Now a pixel shows one glyph only, at THRU_A5 (user's pick, 35%):
+ * the glyphs are drawn front to back (the least faded first, then the latest) and fb's bit 15, cleared when the rows are
+ * loaded, says a pixel has its glyph. Black Label's SEE-THROUGH is the blitter's own and still adds up. */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,7 +48,11 @@
 
 #ifndef IB_ARRANGE
 
-uint32_t arrhud_ticks[ARRHUD_BANDS][4];
+uint32_t arrhud_ticks[ARRHUD_BANDS][4], arrhud_share[ARRHUD_BANDS];
+
+void arrhud_learn(void)
+{
+}
 
 void arrhud_frame(void)
 {
@@ -473,6 +482,31 @@ static void glyph_draw(const struct glyph *g, int x0, int y0, int a5, const uint
 		cur_mask[row] |= m;
 }
 
+/* test 204: SEE-THROUGH: as glyph_draw, only where no glyph is yet (bit 15 clear) */
+static void glyph_draw_thru(const struct glyph *g, int x0, int y0, int a5, int lo, int hi)
+{
+	const struct grun *r = gruns + g->first, *const e = r + g->n;
+	const uint16_t *hs = fade_rg[a5], *ls = fade_b[a5], *hd = fade_rg[31 - a5], *ld = fade_b[31 - a5];
+	int k;
+
+	for (; r < e; r++) {
+		const int fy = y0 + r->row;
+		if (fy < lo || fy >= hi)
+			continue;
+		for (k = 0; k < r->len; k++) {
+			const int fx = x0 + r->x + k;
+			unsigned s, d;
+			if (fx < 0 || fx >= FB_W)
+				continue;
+			mark(fy, fx, fx);
+			s = r->src[k];
+			d = fb[fy][fx];
+			if (!(d & 0x8000))
+				fb[fy][fx] = (uint16_t)(0x8000u + hs[s >> 5 & 0x3FF] + ls[s & 31] + hd[d >> 5 & 0x3FF] + ld[d & 31]);
+		}
+	}
+}
+
 #else
 /* ---- test 202: the same glyph, eight pixels at a time ------------------------------------------------------------- */
 
@@ -497,9 +531,9 @@ static inline __attribute__((always_inline)) vu16 vfade(vu16 s, vu16 d, vu8 s0, 
 }
 
 /* rows j0..j1 - 1 of a glyph of nv vectors a row at fb row y0 + j, vector column c0, s pixels into it; no: the vector
- * columns it touches; clip: some of them may be off the fb */
+ * columns it touches; clip: some of them may be off the fb; thru (test 204): only where no glyph is yet (bit 15 clear) */
 static inline __attribute__((always_inline)) void vrows(const struct glyph *g, int y0, int c0, int s, int a5, int j0,
-                                                        int j1, const int nv, const int no, const int clip)
+                                                        int j1, const int nv, const int no, const int clip, const int thru)
 {
 	const vu16 *src = (const vu16 *)gvec[g->vec + (unsigned)(j0 * nv)];
 	const uint32_t *bits = gbits + g->bits;
@@ -508,7 +542,7 @@ static inline __attribute__((always_inline)) void vrows(const struct glyph *g, i
 	const vu8 d0 = vec_ld(0, m31v[31 - a5]), d1 = vec_ld(16, m31v[31 - a5]);
 	const vu16 c2 = vec_splat_u16(2), c3 = vec_splat_u16(3), zero = vec_splat_u16(0);
 	const vu16 hi8 = vec_splats((unsigned short)0xFF00), top = vec_splats((unsigned short)0x8000);
-	const int fade = a5 < 31;
+	const int fade = thru || a5 < 31;
 	int j, i;
 
 	for (j = j0; j < j1; j++, src += nv) {
@@ -531,7 +565,7 @@ static inline __attribute__((always_inline)) void vrows(const struct glyph *g, i
 #pragma GCC unroll 5
 		for (i = 0; i < no; i++) {
 			const vu16 p = out[i], o = old[i];
-			const vu16 on = (vu16)vec_sra((__vector signed short)p, vec_splat_u16(15)); /* bit 15: opaque */
+			const vu16 on = (vu16)vec_sra((__vector signed short)(thru ? vec_andc(p, o) : p), vec_splat_u16(15)); /* bit 15: opaque */
 			const vu16 n = fade ? vec_or(vfade(p, o, s0, s1, d0, d1, c2, c3, hi8), top) : p;
 			out[i] = vec_sel(o, n, on);
 		}
@@ -543,7 +577,7 @@ static inline __attribute__((always_inline)) void vrows(const struct glyph *g, i
 }
 
 /* glyph_draw's pixels and blocks */
-static void glyph_draw_v(const struct glyph *g, int x0, int y0, int a5, int lo, int hi)
+static void glyph_draw_v(const struct glyph *g, int x0, int y0, int a5, int thru, int lo, int hi)
 {
 	const int c0 = x0 >> 3, s = x0 & 7, nv = g->w >> 3, no = nv + (s != 0), clip = x0 < 0 || x0 + g->w > FB_W;
 	const int j0 = y0 < lo ? lo - y0 : 0, j1 = y0 + g->h > hi ? hi - y0 : g->h;
@@ -553,17 +587,21 @@ static void glyph_draw_v(const struct glyph *g, int x0, int y0, int a5, int lo, 
 	if (x0 >= FB_W || x0 + g->w <= 0 || j0 >= j1)
 		return;
 	if (clip) {
-		if (a5 < 31)
-			vrows(g, y0, c0, s, a5, j0, j1, nv, no, 1);
+		if (thru)
+			vrows(g, y0, c0, s, a5, j0, j1, nv, no, 1, 1);
+		else if (a5 < 31)
+			vrows(g, y0, c0, s, a5, j0, j1, nv, no, 1, 0);
 		else
-			vrows(g, y0, c0, s, 31, j0, j1, nv, no, 1);
+			vrows(g, y0, c0, s, 31, j0, j1, nv, no, 1, 0);
 	} else {
 #define VR(NV, NO) \
 	case NV * 8 + NO: \
-		if (a5 < 31) \
-			vrows(g, y0, c0, s, a5, j0, j1, NV, NO, 0); \
+		if (thru) \
+			vrows(g, y0, c0, s, a5, j0, j1, NV, NO, 0, 1); \
+		else if (a5 < 31) \
+			vrows(g, y0, c0, s, a5, j0, j1, NV, NO, 0, 0); \
 		else \
-			vrows(g, y0, c0, s, 31, j0, j1, NV, NO, 0); \
+			vrows(g, y0, c0, s, 31, j0, j1, NV, NO, 0, 0); \
 		break;
 		switch (nv * 8 + no) {
 		VR(1, 1) VR(1, 2) VR(2, 2) VR(2, 3) VR(3, 3) VR(3, 4) VR(4, 4) VR(4, 5)
@@ -619,6 +657,7 @@ static int hud_on(void)
 }
 
 static int popups_half;
+#define THRU_A5 11 /* test 204: SEE-THROUGH's alpha of 31 */
 
 void arrhud_set_half(int on)
 {
@@ -817,6 +856,26 @@ static struct gdraw {
 	int alpha;               /* blit()'s, for glyphs_ok 0 */
 } gdl[POPUPS * 4];
 static int gdl_n;
+static int thru;                         /* test 204: SEE-THROUGH this frame: draw_popups takes gdl in gord's order */
+static uint16_t gord[POPUPS * 4];
+static int gord_n;
+
+/* the least faded first, the latest of them first; the invisible (alpha 0) left out */
+static void order_popups(void)
+{
+	int at[THRU_A5 + 1] = {0}, n[THRU_A5 + 1] = {0}, a, k;
+
+	for (k = 0; k < gdl_n; k++)
+		n[gdl[k].a5]++;
+	gord_n = 0;
+	for (a = THRU_A5; a > 0; a--) {
+		at[a] = gord_n;
+		gord_n += n[a];
+	}
+	for (k = gdl_n - 1; k >= 0; k--)
+		if (gdl[k].a5)
+			gord[at[gdl[k].a5]++] = (uint16_t)k;
+}
 
 /* 0C06C1E0's draw: each digit (0 = the units) and then the extra glyph, Kuro BL's art by the value; into gdl */
 static void list_popups(void)
@@ -834,7 +893,7 @@ static void list_popups(void)
 		const int f = (q->age >> 1) & 7;
 		int alpha;
 		if (popups_half)
-			alpha = q->state == 1 ? 128 : (q->life * 8 < 128 ? q->life * 8 : 128);
+			alpha = (q->state == 1 || q->life >= 16 ? THRU_A5 : q->life * THRU_A5 / 16) * 8;
 		else
 			alpha = q->state == 1 ? OPAQUE : q->life * 8;
 		const int a5 = alpha < 0 ? 31 : (alpha & 0xFF) >> 3; /* blit()'s */
@@ -855,7 +914,7 @@ static void list_popups(void)
 #ifdef HUD_VMX
 			e->pre = NULL;
 #else
-			e->pre = a5 < 31 && glyphs_ok > 0 ? faded_glyph(g, a5) : NULL;
+			e->pre = a5 < 31 && !popups_half && glyphs_ok > 0 ? faded_glyph(g, a5) : NULL;
 #endif
 			e->x = (int16_t)(x + g->dx);
 			e->y = (int16_t)(fy + g->dy);
@@ -866,6 +925,9 @@ static void list_popups(void)
 			e->alpha = alpha;
 		}
 	}
+	thru = popups_half && gdl_n && glyphs_ok > 0;
+	if (thru)
+		order_popups();
 }
 
 /* a fading glyph's fb lines asked of the cache ahead (dcbt: the in-order core would wait on each row's first read) */
@@ -902,11 +964,20 @@ static void draw_popups(int lo, int hi)
 		}
 		return;
 	}
+	if (thru) {
+		for (k = 0; k < gord_n; k++) {
+			const struct gdraw *e = &gdl[gord[k]];
+			if (k + 1 < gord_n)
+				prefetch_rows(&gdl[gord[k + 1]], lo, hi);
+			glyph_draw_v(e->g, e->x, e->y, e->a5, 1, lo, hi);
+		}
+		return;
+	}
 	for (k = 0; k < gdl_n; k++) {
 		const struct gdraw *e = &gdl[k];
 		if (k + 1 < gdl_n) /* a solid one's lines are read too: the pixels between its own */
 			prefetch_rows(&gdl[k + 1], lo, hi);
-		glyph_draw_v(e->g, e->x, e->y, e->a5, lo, hi);
+		glyph_draw_v(e->g, e->x, e->y, e->a5, 0, lo, hi);
 	}
 }
 #else
@@ -914,6 +985,11 @@ static void draw_popups(int lo, int hi)
 {
 	int k;
 
+	if (thru) {
+		for (k = 0; k < gord_n; k++)
+			glyph_draw_thru(gdl[gord[k]].g, gdl[gord[k]].x, gdl[gord[k]].y, gdl[gord[k]].a5, lo, hi);
+		return;
+	}
 	if (gdl_n && gdl[0].a5 < 31)
 		prefetch_rows(&gdl[0], lo, hi);
 	for (k = 0; k < gdl_n; k++) {
@@ -1106,6 +1182,8 @@ static int tex_index(volatile uint32_t *tex)
 
 /* ---- test 80: a frame's HUD in bands -------------------------------------------------------------------------- */
 
+uint32_t arrhud_ticks[ARRHUD_BANDS][4]; /* test 202: each band's rows loaded, popups, the rest, blocks put (timebase) */
+
 static struct {
 	volatile uint32_t *tex;
 	unsigned pitch;
@@ -1114,6 +1192,7 @@ static struct {
 	int draw;                /* 1 the HUD, 0 only the old blocks put back */
 	int p, a;                /* the side playing, the plates' fade */
 	int lo[ARRHUD_BANDS + 1]; /* band b = fb rows lo[b]..lo[b + 1] - 1 */
+	uint32_t load[ARRHUD_BANDS]; /* test 204: band_edges' load of each */
 } job;
 
 static void load_fb(int lo, int hi)
@@ -1128,6 +1207,22 @@ static void load_fb(int lo, int hi)
 		else
 			for (x = 0; x < FB_W; x++)
 				fb[y][x] = row[(x + sx) & 0x1FFF];
+		if (job.draw && thru) { /* test 204: no glyph here yet */
+#ifdef HUD_VMX
+			const vu16 top = vec_splats((unsigned short)0x8000);
+			vu16 *d = (vu16 *)fb[y];
+			for (x = 0; x < FB_W / 8; x += 4) {
+				const vu16 a = d[x], b = d[x + 1], c = d[x + 2], e = d[x + 3];
+				d[x] = vec_andc(a, top);
+				d[x + 1] = vec_andc(b, top);
+				d[x + 2] = vec_andc(c, top);
+				d[x + 3] = vec_andc(e, top);
+			}
+#else
+			for (x = 0; x < FB_W; x++)
+				fb[y][x] &= 0x7FFF;
+#endif
+		}
 	}
 }
 
@@ -1174,11 +1269,45 @@ static void put_blocks(const uint32_t *mask, int lo, int hi)
 }
 
 /* the bands' edges: the rows' load (every row's copy and blocks, each popup glyph's pixels on its middle row, a
- * fading one's three times; test 202, VMX: its rows, whatever its pixels) cut in ARRHUD_BANDS even parts */
+ * fading one's three times; test 202, VMX: its rows, whatever its pixels) cut in ARRHUD_BANDS parts, each its thread's
+ * share. Test 204 (test 203's log: band 1 took 2.7 ms of popups, the others 0.9, though its rows and glyphs were as
+ * many): the shares follow the speed each band's thread showed (arrhud_learn) */
+#define SHARE_ALL 3072u
+#define SHARE_MIN 256u
+uint32_t arrhud_share[ARRHUD_BANDS] = {SHARE_ALL / ARRHUD_BANDS, SHARE_ALL / ARRHUD_BANDS, SHARE_ALL / ARRHUD_BANDS};
+
+/* after a frame drawn on all the threads: an eighth of the way to the shares that would have ended together */
+void arrhud_learn(void)
+{
+	uint32_t rate[ARRHUD_BANDS], sum = 0, all = 0;
+	int b, i;
+
+	if (!job.draw || gdl_n < 120) /* too few popups to tell */
+		return;
+	for (b = 0; b < ARRHUD_BANDS; b++) {
+		uint32_t t = 0;
+		for (i = 0; i < 4; i++)
+			t += arrhud_ticks[b][i];
+		if (!t || !job.load[b])
+			return;
+		rate[b] = (uint32_t)((uint64_t)job.load[b] * 4096 / t) + 1;
+		sum += rate[b];
+	}
+	for (b = 0; b < ARRHUD_BANDS; b++) {
+		const uint32_t want = (uint32_t)((uint64_t)SHARE_ALL * rate[b] / sum);
+		arrhud_share[b] = (arrhud_share[b] * 7 + (want > SHARE_MIN ? want : SHARE_MIN)) / 8;
+		all += arrhud_share[b];
+	}
+	arrhud_share[0] += SHARE_ALL - all; /* the roundings; the floor's excess */
+	if (arrhud_share[0] < SHARE_MIN || arrhud_share[0] > SHARE_ALL)
+		for (b = 0; b < ARRHUD_BANDS; b++)
+			arrhud_share[b] = SHARE_ALL / ARRHUD_BANDS;
+}
+
 static void band_edges(void)
 {
 	static uint32_t load[FB_H];
-	uint32_t total = 0, acc = 0;
+	uint32_t total = 0, acc = 0, cut = arrhud_share[0];
 	int y, k, b = 1;
 
 	for (y = 0; y < FB_H; y++)
@@ -1198,12 +1327,17 @@ static void band_edges(void)
 	job.lo[0] = 0;
 	for (y = 0; y < FB_H && b < ARRHUD_BANDS; y++) {
 		acc += load[y];
-		while (b < ARRHUD_BANDS && (uint64_t)acc * ARRHUD_BANDS >= (uint64_t)total * (uint32_t)b)
+		while (b < ARRHUD_BANDS && (uint64_t)acc * SHARE_ALL >= (uint64_t)total * cut) {
+			cut += arrhud_share[b];
 			job.lo[b++] = y + 1;
+		}
 	}
 	while (b < ARRHUD_BANDS)
 		job.lo[b++] = FB_H;
 	job.lo[ARRHUD_BANDS] = FB_H;
+	for (b = 0; b < ARRHUD_BANDS; b++)
+		for (job.load[b] = 0, y = job.lo[b]; y < job.lo[b + 1]; y++)
+			job.load[b] += load[y];
 }
 
 int arrhud_init(void)
@@ -1246,8 +1380,6 @@ int arrhud_begin(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_t s
 	band_edges();
 	return 1;
 }
-
-uint32_t arrhud_ticks[ARRHUD_BANDS][4]; /* test 202: each band's rows loaded, popups, the rest, blocks put (timebase) */
 
 static uint32_t tick(void)
 {

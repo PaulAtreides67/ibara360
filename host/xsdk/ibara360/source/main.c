@@ -167,7 +167,7 @@ static const struct game_info *game = &games[SET_IBARA];
 static int game_chosen;                        /* game / game_set are the choice */
 static volatile int menu_on, menu_sel;         /* the pad menu is up; the highlighted set */
 
-#define XEX_TEST "203"
+#define XEX_TEST "204"
 #define XEX_VERSION "1.09"
 /* test 72: the image's game in its name (the log's first lines, the network log's session) */
 #if defined(IB_GAME) && IB_GAME == 1
@@ -5627,6 +5627,7 @@ static int hud_draw(volatile uint32_t *tex, unsigned pitch, uint32_t sx, uint32_
 		for (b = 0; b < BANDS; b++)
 			worker_conv[band_thread[b]] = job_gen;
 		hud_split++;
+		arrhud_learn(); /* test 204 */
 	} else {
 		for (b = 0; b < ARRHUD_BANDS; b++)
 			arrhud_band(b);
@@ -12232,8 +12233,10 @@ static void hud_time(uint64_t dt)
 #define HU(t) (unsigned)((uint64_t)(t) * 1000000 / PPC_TIMEBASE_FREQ)
 #define HB(n) HU(hud_max_band[n][0]), HU(hud_max_band[n][1]), HU(hud_max_band[n][2]), HU(hud_max_band[n][3])
 			log_printf(C_WHITE, "HUD PARTS (US): SETUP %u, GAME THREAD %u, WAIT %u; BANDS LOAD/POPUPS/REST/PUT "
-			           "%u/%u/%u/%u, %u/%u/%u/%u, %u/%u/%u/%u", HU(hud_max_part[0]), HU(hud_max_part[1]),
-			           HU(hud_max_part[2]), HB(0), HB(1), HB(2));
+			           "%u/%u/%u/%u, %u/%u/%u/%u, %u/%u/%u/%u; SHARES %u/%u/%u%s", HU(hud_max_part[0]), HU(hud_max_part[1]),
+			           HU(hud_max_part[2]), HB(0), HB(1), HB(2),
+			           (unsigned)arrhud_share[0], (unsigned)arrhud_share[1], (unsigned)arrhud_share[2],
+			           cfg.popups_half ? ", SEE-THROUGH" : ", SOLID");
 #undef HB
 #undef HU
 		}

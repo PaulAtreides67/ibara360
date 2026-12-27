@@ -25,6 +25,11 @@ void arrhud_band(int b);
 /* Test 202: the last frame's bands, in timebase ticks: rows loaded, popups, the rest of the HUD, blocks put */
 extern uint32_t arrhud_ticks[ARRHUD_BANDS][4];
 
+/* Test 204: after a frame drawn with every band on its own thread: the next frames' bands follow the threads' speed
+ * (arrhud_share: each band's part of 3072) */
+void arrhud_learn(void);
+extern uint32_t arrhud_share[ARRHUD_BANDS];
+
 /* Test 80: the blend tables and the popup glyphs' runs, made at boot (else at the first frame drawn): the runs made,
  * -1 when they do not fit (the popups are then drawn pixel by pixel, as test 79) */
 int arrhud_init(void);
