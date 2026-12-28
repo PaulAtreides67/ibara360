@@ -20,6 +20,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "xsdk/gpu.h"
 #include "xsdk/kernel.h"
@@ -55,8 +57,8 @@
 #define LA_TV_H 896
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
-#define XEX_VERSION "1.09"
-#define XEX_TEST "204"
+#define XEX_VERSION "1.10"
+#define XEX_TEST "205"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -2444,11 +2446,25 @@ static int ini_bool(const char *v)
 	return -1;
 }
 
+/* the ini at path, or <path>.tmp when only that is there: a save (the games' or ini_write_rotation's) cut off between
+ * removing the old ini and renaming the new one, which is whole by then */
+static FILE *ini_open(const char *path)
+{
+	char tmp[264];
+	struct stat st;
+	FILE *f = fopen(path, "rb");
+
+	if (f || stat(path, &st) == 0)
+		return f;
+	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
+	return fopen(tmp, "rb");
+}
+
 /* read ibara360.ini's last tate line: -1 = no file, TT_OFF/TT_LEFT/TT_RIGHT = the rotation; test 186: *fl = its last
  * flip line (1 / 0, 0 when none) */
 static int ini_read_tate(const char *path, int *fl)
 {
-	FILE *f = fopen(path, "r");
+	FILE *f = ini_open(path);
 	char line[256];
 	int t = TT_OFF, seen = 0;
 
@@ -2613,11 +2629,13 @@ static int ini_line_is(const char *s, size_t n, const char *key)
 #define RINI_MAX 12288
 
 /* test 186: LT / RT's rotation into the ini (ini_used): every line kept with its own line ends, except the old tate and
- * flip lines; tate and flip appended. A file over RINI_MAX is not written (logged). */
+ * flip lines; tate and flip appended. A file over RINI_MAX is not written (logged). Written as <ini>.tmp, then the ini
+ * removed and the .tmp renamed to it (as settings.c ini_save): a failed or cut-off save loses no settings. */
 static void ini_write_rotation(void)
 {
 	static char buf[RINI_MAX + 1], out[RINI_MAX + 160];
-	char path[256];
+	char path[256], tmp[264];
+	struct stat st;
 	const char *eol;
 	uint64_t t0 = tb_read();
 	size_t len, pos = 0, o = 0, full, cl;
@@ -2629,8 +2647,17 @@ static void ini_write_rotation(void)
 	if (!ini_used[0])
 		ini_first_path(ini_used, sizeof(ini_used));
 	snprintf(path, sizeof(path), "%s", ini_used);
+	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
 	fl = flip && tate == TT_OFF;
+	if (stat(path, &st) != 0 && stat(tmp, &st) == 0 && rename(tmp, path) != 0) { /* a save cut off: the .tmp is the only copy */
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (ITS .TMP DID NOT RENAME)", path);
+		return;
+	}
 	f = fopen(path, "rb");
+	if (!f && stat(path, &st) == 0) { /* there but not readable: not to be replaced by two lines */
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (CANNOT READ)", path);
+		return;
+	}
 	len = f ? fread(buf, 1, RINI_MAX + 1, f) : 0;
 	ok = !f || !ferror(f);
 	if (f)
@@ -2671,7 +2698,7 @@ static void ini_write_rotation(void)
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (%u BYTES, OVER %u)", path, (unsigned)o, (unsigned)RINI_MAX);
 		return;
 	}
-	f = fopen(path, "wb");
+	f = fopen(tmp, "wb");
 	if (!f) {
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (CANNOT OPEN)", path);
 		return;
@@ -2682,6 +2709,12 @@ static void ini_write_rotation(void)
 		ok = 0;
 	if (!ok) {
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (WRITE FAILED)", path);
+		unlink(tmp);
+		return;
+	}
+	unlink(path); /* fails when there is none */
+	if (rename(tmp, path) != 0) {
+		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (RENAME FAILED, KEPT AS .TMP)", path);
 		return;
 	}
 	log_printf(C_GREEN, "LAUNCHER: INI %s SAVED (TATE %s, FLIP %d) IN %u MS", path,
@@ -2706,7 +2739,7 @@ static void launcher_turn(int dir)
 /* test 183 B: ibara360.ini's true240p line (1 / 0; -1 = no file or no line), the same file as the games' */
 static int ini_read_true240p(const char *path)
 {
-	FILE *f = fopen(path, "r");
+	FILE *f = ini_open(path);
 	char line[256];
 	int t = 0; /* test 199: a file without the line is OFF (-1: no file), as ini_read_tate: never the next file's */
 

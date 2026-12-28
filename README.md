@@ -9,7 +9,7 @@
 Press Back during a run to pause the game.
 If the continue screen comes up, press Start to keep playing.**
 
-**Version 1.09** (December 2026). See [PATCH_NOTES.md](PATCH_NOTES.md) for what's new.
+**Version 1.10** (December 2026). See [PATCH_NOTES.md](PATCH_NOTES.md) for what's new.
 
 **Video preview:**
 

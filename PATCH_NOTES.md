@@ -1,5 +1,25 @@
 # ibara360 patch notes
 
+## 1.10 (December 2026)
+
+### Changes
+- **ARRANGE's score popups**: SEE-THROUGH is now really see-through. Even when a big blast fills the screen with
+  scores, you can see the bullets behind them. The picture also stays smooth during those blasts.
+
+### Fixes
+- Replays keep playing to the end if you changed BULLET COLORS after recording them.
+- A slowed-down replay no longer slows down the next one, and RESTART REPLAY works properly every time.
+- Bullet colors are right after loading a save state.
+- STAGE MAP no longer jumps to the end of the stage when a midboss appears.
+- Achievements: a second profile that signs in can now earn the ones the first profile already had.
+- PS2 soundtrack: the stage music comes back after a track in the MUSIC TEST ends on its own.
+- CD voices: an old voice no longer keeps playing over a new one.
+- 4:3 GADGETS: the shot speed is no longer shown twice.
+- Three help texts in Japanese are corrected.
+- Launcher: STORY works in TATE with LB / RB, the last lines of the BOOK's English pages can be reached, and letters no
+  longer have stray lines after them when the picture is UPSIDE DOWN.
+- Launcher: rotating the picture with LT / RT can no longer damage your settings if the save is interrupted.
+
 ## 1.09 (December 2026)
 
 ### New
