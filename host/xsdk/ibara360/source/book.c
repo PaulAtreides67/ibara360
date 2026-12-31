@@ -2,11 +2,11 @@
  * is read here with the same IBWB layout (webdat.h). Entries T001..T094 and B001..B094 are the top and bottom halves of a
  * page (1280 x 957, the two halves of the 1280 x 1914 zoom page) and H001..H094 are the spread's half pages (640 x 957).
  * Textures: one full page (1280 x 1914, zoom: T copied into rows 0..956, B into 957..1913), two half pages (640 x 957,
- * the spread) and the two text lines. The read-ahead of the next spread is decoded into malloc'd ARGB buffers and copied
- * into the half-page textures on the turn (the textures are never freed: xsdk has no texture free as used here).
+ * the spread) and three texts (the bottom line, LOADING, the failure). The read-ahead of the next
+ * spread is decoded into malloc'd ARGB buffers and copied into the half-page textures on the turn (the textures are never freed: xsdk has no texture free as used here).
  *
- * Threads: the game thread (book_input, book_draw, book_open, book_close) owns bk_px / bk_py / bk_top / bk_stick_latch
- * and the bake of the texts. The decoder (book_file_job, one thread) owns the read-ahead buffers and writes a texture
+ * Threads: the game thread (book_input, book_draw, book_open, book_close) owns bk_px / bk_py / bk_top and
+ * the bake of the texts. The decoder (book_file_job, one thread) owns the read-ahead buffers and writes a texture
  * only between bk_busy = 1 and 0, after BK_IDLE_FRAMES game frames without a draw of any texture (frames already queued
  * have flipped). The game draws a texture only when bk_busy is 0 and the texture holds the page on screen. */
 #include <stdio.h>
@@ -30,12 +30,12 @@
 #define BK_HW 640            /* a half page's pixels (the H entries, test 139 F3) */
 #define BK_HH 957            /* half a page's height (H entries, and T/B entries) */
 #define BK_MAXP 1000         /* page numbers 1 .. 999 */
-#define BK_TXT_W 768         /* the bottom line's texture: 47 characters at 2 x 6 pixels = 564 wide, 14 high; test 174: 768, the line
-                              * with "X ENGLISH" is 59 characters = 708 wide */
+#define BK_TXT_W 768         /* the bottom line's texture: at most 62 characters (three-digit pages, X ENGLISH) at 2 x 6 texels = 744
+                              * wide, 14 high */
 #define BK_TXT_H 32          /* test 139: 32 px high like other readable text textures (16 garbled the bottom line) */
 #define BK_MSG_W 512         /* LOADING and the failure: 3 x 6 pixels a character, 21 high */
 #define BK_MSG_H 32
-#define BK_TXT_SC 2          /* test 139 F1: 3 would need 846 texels a line; kept at 2 */
+#define BK_TXT_SC 2          /* test 139 F1: 3 would need 1116 texels a line */
 #define BK_MSG_SC 3
 #define BK_STICK_DEAD 8192   /* the stick's dead zone (book only; main.c's STICK_DEAD is much wider) */
 #define BK_PAN_KEY 0.006f    /* the pan per frame in page heights (the D-pad) */
@@ -59,7 +59,6 @@ static int bk_n;                 /* pages (1 .. bk_n all there as spread pages) 
 static int bk_hn;                /* half pages (1 .. bk_hn all there) */
 static struct bk_page bk_thumb;  /* test 206: the THUMBS entry (book_thumbs) */
 static book_extra_fn bk_xfn;     /* test 206: the pages after the file's own, bk_hn + 1 .. bk_n (book_set_extra) */
-static int bk_spread_ok;         /* the spread can be used: a half page for every page */
 static int bk_zoom_unavail[BK_MAXP]; /* zoom on that page is unavailable (T/B missing), logged once */
 static int bk_zoom_heap_logged;  /* the first successful zoom decode's heap line is logged */
 static book_glyph_fn bk_glyph;
@@ -83,7 +82,6 @@ static volatile int bk_vr;               /* test 174: the English view (book_set
 static int bk_made;             /* the textures exist */
 static float bk_px, bk_py;      /* the view's centre, from the page's centre, in page widths / heights (uv) */
 static int bk_top;              /* the zoomed view starts at the page's top */
-static int bk_stick_latch;      /* the stick is still past the edge it switched pages at */
 static XsdkTexture bk_tex, bk_half[2], bk_txt, bk_msg, bk_fail;
 static char bk_txt_s[64];       /* the line the bottom texture was baked for */
 static int bk_txt_w;            /* the bottom line's width in texture pixels (for uv) */
@@ -249,11 +247,8 @@ int book_init(book_glyph_fn glyph)
 		log_printf(C_RED, "BOOK: %s", bk_why_s);
 		return -1;
 	}
-	bk_spread_ok = bk_hn == bk_n; /* test 139 F3: the spread needs a half page for every page */
 	bk_set(1, "");
 	log_printf(C_GREEN, "BOOK: ibarabook.dat READ, %d PAGES", bk_n);
-	if (!bk_spread_ok)
-		log_printf(C_YELLOW, "BOOK: NO HALF PAGES FOR ALL %d PAGES (%d FOUND): ONE PAGE AT A TIME", bk_n, bk_hn);
 	return 0;
 }
 
@@ -402,8 +397,7 @@ static int bk_make(void)
 	return 0;
 }
 
-/* test 174: the English view turned off (book_set_view_rect(0), or the book opened again: it always opens in the normal
- * view): book_cur goes back to the spread that holds the view's page (TATE, one page: the page itself) */
+/* test 174: the English view turned off: in a spread, the page becomes the spread's left one (the cover: page 1) */
 static void bk_view_off(void)
 {
 	if (!bk_vr)
@@ -415,7 +409,6 @@ static void bk_view_off(void)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 void book_open(void)
@@ -424,12 +417,12 @@ void book_open(void)
 		return;
 	if (bk_make())
 		return;
-	bk_view_off(); /* test 174 */
+	bk_vr = 0; /* it opens in the normal view; the page stays: book_goto may have chosen it */
+	bk_full_fail = bk_half_fail[0] = bk_half_fail[1] = 0; /* a failure may have been a lack of memory: try again */
 	bk_zoom = 0;
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 	bk_open = 1;
 	__sync_synchronize();
 	log_printf(C_WHITE, "BOOK: OPEN (PAGE %d)", bk_cur);
@@ -446,7 +439,7 @@ void book_close(void)
 /* book_set_spread (test 139 F2): the layout; a change resets the view (zoom, pan, page side) */
 void book_set_spread(int on)
 {
-	on = on && bk_spread_ok && !bk_rot; /* test 147: no spreads when the book is rotated */
+	on = on && !bk_rot; /* test 147: no spreads when the book is rotated */
 	if (on == bk_spread)
 		return;
 	bk_spread = on;
@@ -454,7 +447,6 @@ void book_set_spread(int on)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 /* test 147: rotation follows the game picture (LEFT = CCW, RIGHT = CW); rotated book shows one page at a time. */
@@ -471,7 +463,6 @@ void book_set_rotation(int rot)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 /* test 174: the page the book shows: the English view's page (bk_cur), or in a spread the spread's left page, the right
@@ -505,7 +496,6 @@ void book_set_view_rect(int on, float x0, float y0, float x1, float y1)
 		bk_side = 0;
 		bk_px = bk_py = 0;
 		bk_top = 1;
-		bk_stick_latch = 0;
 	}
 	bk_vr_x0 = x0;
 	bk_vr_y0 = y0;
@@ -523,7 +513,6 @@ void book_goto(int p)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 /* test 174: one page back or forward (book.h), the same wrap as LB/RB on a single page: page 1 <-> the last page */
@@ -536,7 +525,6 @@ void book_step_page(int d)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 /* test 174: the bottom line's "X ENGLISH" (book.h) */
@@ -569,7 +557,6 @@ static void bk_turn(int d)
 	bk_side = 0;
 	bk_px = bk_py = 0;
 	bk_top = 1;
-	bk_stick_latch = 0;
 }
 
 static int bk_axis(int v)
@@ -892,7 +879,7 @@ int book_file_job(void)
 	return 0;
 }
 
-/* the view may not leave the page: the edge is past the page's near side by the view's half width */
+/* keeps the view on the page: its centre stays at least half a view from each side */
 static void bk_pan_edges(float limx, float limy)
 {
 	bk_px = bk_clampf(bk_px, limx);
@@ -942,7 +929,6 @@ int book_input(unsigned press, unsigned held, int stick_x, int stick_y)
 		}
 		bk_px = bk_py = 0; /* the zoom goes to the view's centre (the top, see book_draw) */
 		bk_top = 1;
-		bk_stick_latch = 0;
 	}
 	hw = bk_zoom ? 0.5f / bk_zf() : 0.5f; /* the view's half width in page widths; test 148 */
 	limx = 0.5f - hw;
@@ -973,8 +959,6 @@ int book_input(unsigned press, unsigned held, int stick_x, int stick_y)
 			bk_px = -limx;
 		}
 	}
-	if (sx == 0)
-		bk_stick_latch = 0;
 	if (bk_zoom) {
 		if (held & BOOK_BTN_LEFT)
 			dx -= BK_PAN_KEY;

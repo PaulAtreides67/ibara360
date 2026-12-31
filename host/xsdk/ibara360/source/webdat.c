@@ -1,5 +1,5 @@
-/* ibara360 test 121: ibaraweb.dat's reader (webdat.h), shared by the launcher (STORY) and the games (STAGE MAP later).
- * Nothing here logs, starts threads or uses globals other than its own (webdat_ prefix); the table is read once and then
+/* ibara360 test 121: ibaraweb.dat's reader (webdat.h) for the games' STAGE MAP, and the JPEG decoder book.c uses too.
+ * Nothing here logs or starts threads, and its only globals are the statics below; the table is read once and then
  * only read. JPEGs go through stb_image.h (v2.30, pinned there), compiled here once with no SIMD, no stdio, no HDR
  * or linear code (so no libm calls: the console's libm is not linked). */
 #include <stdio.h>

@@ -7,7 +7,7 @@
  * thread a frame at a time, taken to 48 kHz by a 32-tap windowed sinc (160 phases: 44.1 kHz is 147 input samples to
  * 160 output ones), in stereo, looped, faded in and out.
  * Test 97: the sounds' samples from ps2data.bin (launcher.c fills la_sounds; a sound not there is not played), the
- * music's MP3 from inside the .xex (launcher.c inflates it); the decoding as before. */
+ * music's MP3 from inside the .xex (launcher.c inflates it). */
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,7 +32,6 @@
 #define AF_TARGET 8      /* frames kept ready: 43 ms */
 #define VOICES 6
 #define REQ_N 16         /* power of two */
-/* test 163: LS_GAIN moved to lsound.h */
 #define MIX_THREAD 1
 #define MIX_STACK (256 * 1024) /* minimp3 keeps its ~16 KB scratch on the stack */
 
@@ -99,7 +98,7 @@ static float rs_coef[RS_PH][RS_TAPS];
 static mp3d_sample_t mus_pcm[MINIMP3_MAX_SAMPLES_PER_FRAME];
 
 /* test 158: a one-shot jingle (48 kHz stereo s16, CPU order), mixed at gain 1.0 (baked in), not looped */
-#define JINGLE_FADE_OUT (0.25f * OUT_HZ)
+#define JINGLE_FADE_OUT 0.25f /* seconds */
 enum { JINGLE_PLAY = 1, JINGLE_STOP = 2 };
 static const int16_t *volatile jingle_lr;
 static volatile unsigned jingle_frames;
@@ -146,7 +145,7 @@ static double s_i0(double x)
 
 /* phase p = the output's place p / RS_PH past x[n]: tap k weighs x[n - RS_HALF + k] by FC sinc(FC t), t its distance
  * from the output's place, Kaiser windowed (beta 8) over the taps' span; each phase's taps sum to 1 */
-static int rs_done; /* test 163: safe to call before the mixer thread */
+static int rs_done; /* rs_coef is filled */
 static void rs_init(void)
 {
 	const double pi = 3.14159265358979323846, fc = 0.94, beta = 8.0, half = RS_TAPS / 2.0;
@@ -306,7 +305,7 @@ static void jingle_commands(void)
 		jingle_live = 1;
 	} else if (jingle_cmd == JINGLE_STOP && jingle_live) {
 		jingle_target = 0;
-		jingle_step = jingle_gain / JINGLE_FADE_OUT;
+		jingle_step = jingle_gain / (JINGLE_FADE_OUT * OUT_HZ);
 		if (jingle_step <= 0)
 			jingle_live = 0;
 	}
@@ -327,11 +326,7 @@ static void jingle_mix(float *l, float *r, int n)
 		l[i] += jingle_cur[2 * jingle_pos] * (1.0f / 32768.0f) * jingle_gain;
 		r[i] += jingle_cur[2 * jingle_pos + 1] * (1.0f / 32768.0f) * jingle_gain;
 		jingle_pos++;
-		if (jingle_gain < jingle_target) {
-			jingle_gain += jingle_step;
-			if (jingle_gain > jingle_target)
-				jingle_gain = jingle_target;
-		} else if (jingle_gain > jingle_target) {
+		if (jingle_gain > jingle_target) {
 			jingle_gain -= jingle_step;
 			if (jingle_gain < jingle_target)
 				jingle_gain = jingle_target;
@@ -622,6 +617,8 @@ void lsound_music_stop(void)
 
 int lsound_music_on(void)
 {
+	if (!driver) /* no sound: nothing to wait for */
+		return 0;
 	if (mus_cmd_n != mus_cmd_seen)
 		return 1;
 	__sync_synchronize();
@@ -657,6 +654,8 @@ void lsound_jingle_stop(void)
 
 int lsound_jingle_on(void)
 {
+	if (!driver) /* no sound: nothing to wait for */
+		return 0;
 	if (jingle_cmd_n != jingle_cmd_seen)
 		return 1;
 	__sync_synchronize();

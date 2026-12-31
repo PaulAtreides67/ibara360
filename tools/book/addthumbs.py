@@ -15,6 +15,7 @@ d = open(src, "rb").read()
 magic, version, count = struct.unpack(">4sII", d[:12])
 assert (magic, version) == (b"IBWB", 1)
 ent = [struct.unpack_from(">28sIIHHI", d, 12 + 44 * i) for i in range(count)]
+assert all(e[1] + e[2] <= len(d) for e in ent), "the file is cut short"
 ent = [(e[0].rstrip(b"\0"), d[e[1]:e[1] + e[2]], *e[3:]) for e in ent if e[0].rstrip(b"\0") != b"THUMBS"]
 sheet = Image.new("RGB", (CW * COLS, CH * ROWS))
 pages = 0

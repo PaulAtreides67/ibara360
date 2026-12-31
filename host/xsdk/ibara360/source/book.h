@@ -1,8 +1,8 @@
 /* ibara360 test 139 F: BOOK, the Insanity DVD book's pages (ibarabook.dat beside the .xex files, webdat.h's IBWB format:
- * entries P001..P094 (1280 x 1914 JPEG) and H001..H094 (640 x 957 JPEG, the spread's half pages)) read in-game. book.c keeps
- * its own table reader (webdat's table is the stage map's) and its textures. The decoder (book_file_job) reads and decodes
+ * entries T001..T094 and B001..B094 (1280 x 957 JPEG, a page's top and bottom halves) and H001..H094 (640 x 957 JPEG, the
+ * whole page for the spread)) read in-game. book.c keeps its own table reader (webdat's table is the stage map's) and its textures. The decoder (book_file_job) reads and decodes
  * the pages the book needs into the textures while the game shows LOADING; the game thread (book_input, book_draw) only
- * reads the state. Nothing else is kept in memory.
+ * reads the state. Up to two half pages of the next spread are kept decoded, read ahead.
  *
  * Calls (main.c; see work/g139/REPORT_F.md): book_init once at boot, book_avail for the OPTIONS row, book_open / book_close
  * when the row is chosen and left, book_input once per game-thread frame while book_is_open(), book_set_spread(TATE off)
@@ -16,13 +16,14 @@
 #include "xsdk/texture.h"
 
 /* the buttons book_input takes (main.c maps its INPUT_GAMEPAD_* bits to these) */
-#define BOOK_BTN_A     0x0001u /* zoom FIT -> WIDTH -> 2x WIDTH -> FIT */
+#define BOOK_BTN_A     0x0001u /* zoom FIT -> WIDTH -> 2x WIDTH -> FIT; rotated: FIT -> 2x -> 3x WIDTH -> FIT */
 #define BOOK_BTN_B     0x0002u /* back (B or BACK) */
 #define BOOK_BTN_LB    0x0004u /* previous spread (one page in TATE; wraps) */
 #define BOOK_BTN_RB    0x0008u /* next spread (one page in TATE; wraps) */
 #define BOOK_BTN_UP    0x0010u /* pan while zoomed (held) */
 #define BOOK_BTN_DOWN  0x0020u
-#define BOOK_BTN_LEFT  0x0040u /* pan while zoomed; past the edge of a page, the other page of the spread */
+#define BOOK_BTN_LEFT  0x0040u /* pan while zoomed; past the edge of a page, the other page of the spread;
+                                * rotated: the previous / next page, at FIT or past the edge */
 #define BOOK_BTN_RIGHT 0x0080u
 
 /* main.c's glyph(): the 5 x 7 font, row by row, bit 0x10 = the left column (the same table sm_text uses) */
@@ -59,7 +60,8 @@ uint32_t *book_thumbs(unsigned w, unsigned h);
 
 /* opens the book on its current page (kept from the last time this power-on; the first page at first). Creates the
  * textures once (kept until the power-off: there is no texture free in xsdk as used here), logs "BOOK: OPEN (PAGE n)".
- * Nothing when book_avail() is 0. */
+ * Nothing when book_avail() is 0. When a texture cannot be made it logs why and the book stays closed (book_is_open() is
+ * 0); a later call tries again. A page that failed before is tried again. */
 void book_open(void);
 
 /* closes the book (B / BACK): waits for a texture the decoder is writing, so the caller can draw the game again at once.
@@ -74,7 +76,8 @@ int book_is_open(void);
 int book_wants_hold(void);
 
 /* 1 = the two-page spread (YOKO: left page = even page, cover alone on the right), 0 = one page (TATE). The caller passes
- * cfg.tate == TATE_OFF before each book_draw. Ignored (stays 0) when the file has no H entries for every page. */
+ * cfg.tate == TATE_OFF before each book_draw. Ignored (stays 0) while the book is rotated. The book ends before the first
+ * page without an H entry. */
 void book_set_spread(int on);
 
 /* test 147: 0 = upright, 1 = TATE LEFT (CCW, game top at screen left), 2 = TATE RIGHT (CW). When set, the book is
@@ -87,9 +90,10 @@ void book_set_rotation(int rot);
  * when B or BACK was pressed: the caller then calls book_close() (the log says "BOOK: BACK (PAGE n)"). */
 int book_input(unsigned press, unsigned held, int stick_x, int stick_y);
 
-/* the decoder's part: one unit of work (one JPEG read + decode + texture write for one page, or nothing when the book has
- * all the pages it needs). Returns 1 when it did work, 0 when there was none (the caller sleeps a little then). Only one
- * thread may call it. Logs "BOOK: PAGE n DECODED IN n MS" / "BOOK: HALF PAGE n DECODED IN n MS" (green) or a red reason. */
+/* the decoder's part: one unit of work: a page put into its texture (a full page: both halves), or a half page read ahead;
+ * or nothing when the book has all the pages it needs. Returns 1 when it did work, 0 when there was none (the caller sleeps
+ * a little then). Only one thread may call it. Logs "BOOK: ZOOM PAGE n DECODED IN n MS" / "BOOK: HALF PAGE n DECODED IN n
+ * MS" (green) or a red reason. */
 int book_file_job(void);
 
 /* the frame's book: in TATE (or zoomed) one page at FIT (the whole page height above the line at the bottom, centred, the
@@ -101,10 +105,9 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad);
 
 /* test 174: the English view (the launcher's X in the BOOK). 1 = book_draw shows ONE page (book_page()) at FIT inside the
  * rectangle x0, y0 .. x1, y1 (the same logical coordinates book_draw's quad takes: the portrait space when rotated), with
- * no zoom and no line at the bottom; the launcher draws the rest. Turning it on keeps the page (the spread's left page, or
- * its right page when the left is empty) and resets the zoom; while it is on, a new rectangle only moves the view. 0 =
- * the normal book again: book_cur goes back to the spread that holds the page (one page in TATE). The rectangle is
- * ignored while the view is off. */
+ * no zoom and no line at the bottom; the launcher draws the rest. Turning it on keeps book_page() and
+ * resets the zoom; while it is on, a new rectangle only moves the view. 0 = the normal book again: in a spread, the page
+ * becomes its spread's left one. The rectangle is ignored while the view is off. */
 void book_set_view_rect(int on, float x0, float y0, float x1, float y1);
 
 /* test 174: the page the book shows: the English view's page, or in a spread the left page (the right one when the left

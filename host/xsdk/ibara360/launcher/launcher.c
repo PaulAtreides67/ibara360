@@ -54,9 +54,8 @@
 #define LA_TV_W 640
 #define LA_TV_H 896
 
-/* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.10"
-#define XEX_TEST "206"
+#define XEX_TEST "206b"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -149,7 +148,7 @@ void __real_xsdk_log_write_bytes(const char *bytes, size_t length_bytes);
 static RTL_CRITICAL_SECTION log_cs;
 static volatile int log_cs_ready, log_named;
 
-static int log_enter(void)
+static void log_enter(void)
 {
 	if (!log_cs_ready) {
 		RtlInitializeCriticalSection(&log_cs);
@@ -160,7 +159,6 @@ static int log_enter(void)
 		netlog_name(NL_LOG, "ibara360.log");
 		log_named = 1;
 	}
-	return 1;
 }
 
 void __wrap_xsdk_log_write(const char *fmt, ...)
@@ -219,8 +217,7 @@ int console_address(uint8_t ip[4])
 	return 1;
 }
 
-/* the log's last lines to the PC before the title ends (the file is written as each line comes); handoff: a game
- * next (launch_go's 1), else the dashboard (test 74: the PC is told, no longer "a CPU fault") */
+/* the log's last lines to the file and the PC before the title ends; handoff: 1 = a game next, 0 = the dashboard */
 static void log_out(int handoff)
 {
 	lq_drain(); /* test 91: the ring's last lines */
@@ -230,7 +227,7 @@ static void log_out(int handoff)
 
 /* ---- the picture: textured quads on the GADGETS shaders (card.vert / card.frag) ---------------------------------- */
 
-#define LQ_MAX 3072    /* quads a frame (test 174: 3072, the BOOK's English panel draws ~1300 glyph quads; was 1024) */
+#define QUADS_MAX 3072 /* quads a frame (test 174: 3072, the BOOK's English panel draws ~1300 glyph quads; was 1024) */
 #define LV_F 8         /* a vertex: x y, r g b a, u v */
 #define SLOTS 4        /* vertex blocks: a block is written again 4 frames later, when its frame has been shown */
 #define BATCHES 24
@@ -246,7 +243,7 @@ static const XsdkVertexElement layout[] = {
 };
 static XsdkShader vs, ps;
 static XsdkTexture t_title, t_mode, t_atlas;
-static XsdkTexture t_atlas2; /* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy, drawn bilinear */
+static XsdkTexture t_atlas2; /* the atlas doubled, nearest: drawn bilinear, it stays sharp when enlarged */
 static int atlas2_ok;
 static int ps2;              /* test 97: ps2data.bin's pictures in (else the plain screen) */
 static char plain_why[96];   /* why not, for the plain screen */
@@ -255,7 +252,7 @@ static int tick_ok;
 static XsdkSamplerState s_point, s_linear;
 static XsdkBlendState b_alpha;
 static volatile uint32_t *vmem;
-static float qv[LQ_MAX][6][LV_F];
+static float qv[QUADS_MAX][6][LV_F];
 static int nq;
 static struct {
 	const XsdkTexture *t;
@@ -265,9 +262,9 @@ static int nb;
 static float canvas_w = 1280; /* the design's width: 1280 (16:9) or 960 (4:3), its height 720 */
 static int wide = 1;
 static float clip_x0, clip_x1 = 1e9f; /* test 75: quads cut to these columns (the gallery's picture, the ticker) */
-/* backlog 2e: TATE. tate = the games' ROTATION (ibara360.ini), rot = how this quad is turned (tate, but the gallery stays
- * upright): rot's canvas is portrait, 720 wide and canvas_w tall (dw x dh); quad turns its corners onto the landscape
- * one */
+/* backlog 2e: TATE. tate = the games' ROTATION (ibara360.ini); rot = how the quads being drawn are turned: tate, or 0 while
+ * the book draws its own pages. rot's canvas is portrait, 720 wide and canvas_w tall (dw x dh); quad turns its corners
+ * onto the landscape one */
 enum { TT_OFF, TT_LEFT, TT_RIGHT };
 static int tate, rot;
 /* test 186: flip = the whole screen turned 180 (only with tate OFF: the games' ROTATION UPSIDE DOWN, ini flip = 1); the LT / RT
@@ -321,7 +318,7 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 	float k[4][4];
 	int i;
 
-	if (nq >= LQ_MAX || !nb || c.a <= 0)
+	if (nq >= QUADS_MAX || !nb || c.a <= 0)
 		return;
 	if (x0 < clip_x0 || x1 > clip_x1) {
 		const float a = x0 < clip_x0 ? clip_x0 : x0, b = x1 > clip_x1 ? clip_x1 : x1, du = (u1 - u0) / (x1 - x0);
@@ -340,7 +337,6 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 	          * the screen's up, the player's down its right (CCW); RIGHT = down and left (CW) */
 		for (i = 0; i < 4; i++) {
 			const float px = k[i][0], py = k[i][1];
-			/* test 147: LEFT/RIGHT swapped so LB = CCW, RB = CW, consistent with the games */
 			k[i][0] = rot == TT_LEFT ? py : canvas_w - py;
 			k[i][1] = rot == TT_LEFT ? 720 - px : px;
 		}
@@ -365,8 +361,7 @@ static void quad(float x0, float y0, float x1, float y1, float u0, float v0, flo
 	bt[nb - 1].n++;
 }
 
-/* test 172: BOOK's quad: x0, y0 .. x1, y1 with the four corners' uv (TL, TR, BL, BR), white, no rotation, no clip (the
- * book turns its own pages; book_quad_cb sets rot and the clip aside) */
+/* a quad with its own uv at each corner (TL, TR, BL, BR), for the book: flip turns it, rot and the clip do not */
 static void quad4(float x0, float y0, float x1, float y1, const float uv[4][2], col_t c)
 {
 	static const int order[6] = {0, 1, 2, 2, 1, 3};
@@ -374,7 +369,7 @@ static void quad4(float x0, float y0, float x1, float y1, const float uv[4][2], 
 	                 {x0, y1, uv[2][0], uv[2][1]}, {x1, y1, uv[3][0], uv[3][1]}};
 	int i;
 
-	if (nq >= LQ_MAX || !nb || c.a <= 0)
+	if (nq >= QUADS_MAX || !nb || c.a <= 0)
 		return;
 	if (flip) /* test 186: UPSIDE DOWN, as quad (the book's corners turn with their uv) */
 		for (i = 0; i < 4; i++) {
@@ -400,17 +395,8 @@ static void quad4(float x0, float y0, float x1, float y1, const float uv[4][2], 
 /* test 172: book_draw's quad (book.h): textured, white, drawn as the launcher's other quads but unrotated and unclipped */
 static void book_quad_cb(const XsdkTexture *t, float x0, float y0, float x1, float y1, const float uv[4][2])
 {
-	const int save_rot = rot;
-	const float save_c0 = clip_x0, save_c1 = clip_x1;
-
-	rot = 0;
-	clip_x0 = -1e9f;
-	clip_x1 = 1e9f;
 	use(t, 1);
 	quad4(x0, y0, x1, y1, uv, WHITE);
-	rot = save_rot;
-	clip_x0 = save_c0;
-	clip_x1 = save_c1;
 }
 
 /* sprite id at x, y scaled by k (its uv a quarter texel in, so linear sampling stays inside it) */
@@ -419,7 +405,6 @@ static void spr(int id, float x, float y, float k, col_t c)
 	const struct la_rect *r = &la_sprites[id];
 	const float e = 0.25f;
 
-	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
 	if (atlas2_ok && k >= 1.0f)
 		use(&t_atlas2, 1);
 	else
@@ -434,7 +419,6 @@ static void sub(int id, float sx, float sy, float sw, float sh, float x, float y
 	const struct la_rect *r = &la_sprites[id];
 	const float e = 0.25f;
 
-	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
 	if (atlas2_ok && w >= sw && h >= sh)
 		use(&t_atlas2, 1);
 	else
@@ -582,9 +566,8 @@ static void lattice(float x0, float y0, float x1, float y1, float k, col_t c)
 #define EN_PAGES 1000              /* page numbers 1 .. 999 (book.c's BK_MAXP) */
 #define EN_K 0.75f                 /* the body's scale: the 26 px font at 0.75 */
 #define EN_PITCH (34 * EN_K)       /* the body's line pitch */
-#define EN_ITEM 160                /* bytes of one drawn line (a wrapped line, a table cell) */
+#define EN_ITEM 160                /* bytes of one drawn line, and of one whole table row before its cells */
 #define EN_LINE 1024               /* bytes of one source line read */
-#define EN_PARA 4096               /* bytes of one paragraph being joined and wrapped (the longest page is about 3000) */
 #define EN_LINES 1024              /* drawn lines, and rows, of one page */
 #define EN_TROWS 32                /* table rows of one table (more: the next rows start a new table) */
 #define EN_TCOL 8                  /* cells of one table row (the last one keeps the rest of the row) */
@@ -606,15 +589,13 @@ static int en_nit, en_nrow;                     /* the laid-out page's items and
 static int en_laid;                             /* the page laid out (0 = none) */
 static float en_bw, en_y;                       /* the body width the layout was made for; the layout's cursor */
 static int en_gap;                              /* a paragraph gap was just added */
-static char en_para[EN_PARA];                   /* the paragraph being joined */
-static int en_plen, en_pgold;
 static char en_trow[EN_TROWS][EN_ITEM];         /* the table being collected (its rows, cut into cells in place) */
 static char *en_tcell[EN_TROWS][EN_TCOL];
 static int en_tn[EN_TROWS], en_ntrow;
 static int en_view, en_scroll, en_dir, en_cnt;  /* the English view, its scroll (in rows), the D-pad's repeat */
 
 /* test 174: the English view's rectangles (x0, y0, x1, y1): page_rect = the page's FIT rectangle (book_set_view_rect),
- * panel_rect = the panel. 16:9: the page at x 40 (fitted to 680 high), the panel beside it. 4:3 (user's choice B): the
+ * panel_rect = the panel. 16:9: the page at x 40 (fitted to 650 high), the panel beside it. 4:3 (user's choice B): the
  * page fitted to 480 high at x 16, the panel beside it. TATE: the page over the portrait canvas, the panel over the page
  * (user, 2026-12-04). The footer (en_draw) is at y 694 (16:9, 4:3) or canvas_w - 34 (TATE). */
 static void en_layout(float *page_rect, float *panel_rect)
@@ -931,27 +912,6 @@ static float en_wrap(const char *t, int gold, float bw, float y)
 	return y;
 }
 
-/* test 174: the paragraph being built gets the text s (a space before it when the paragraph already has text; with one
- * source line = one paragraph (en_lay) the paragraph holds a single line) */
-static void en_append(const char *s)
-{
-	if (en_plen && en_plen < EN_PARA - 1)
-		en_para[en_plen++] = ' ';
-	while (*s && en_plen < EN_PARA - 1)
-		en_para[en_plen++] = *s++;
-	en_para[en_plen] = 0;
-}
-
-/* test 174: the paragraph (or heading, gold) wrapped into the layout; a half line of space is not added here */
-static void en_flush_para(void)
-{
-	if (en_plen)
-		en_y = en_wrap(en_para, en_pgold, en_bw, en_y);
-	en_plen = 0;
-	en_para[0] = 0;
-	en_pgold = 0;
-}
-
 /* test 174: a paragraph break: half a line, once (and not before the first line) */
 static void en_gapit(void)
 {
@@ -1030,8 +990,7 @@ static void en_lay(int n, float bw)
 {
 	const char *p = en_txt + en_off[n], *end = p + en_blen[n];
 
-	en_nit = en_nrow = en_ntrow = en_plen = en_pgold = en_gap = 0;
-	en_para[0] = 0;
+	en_nit = en_nrow = en_ntrow = en_gap = 0;
 	en_y = 0;
 	en_bw = bw;
 	en_laid = n;
@@ -1057,29 +1016,22 @@ static void en_lay(int n, float bw)
 			;
 		if (!*s) { /* blank */
 			en_flush_table();
-			en_flush_para();
 			en_gapit();
 		} else if (en_is_row(s)) {
-			en_flush_para();
 			if (en_ntrow == EN_TROWS)
 				en_flush_table();
 			snprintf(en_trow[en_ntrow++], EN_ITEM, "%s", s);
 		} else if (!strncmp(s, "## ", 3)) { /* heading: its own paragraph */
 			en_flush_table();
-			en_flush_para();
 			en_gapit();
-			en_pgold = 1;
-			en_append(s + 3);
-			en_flush_para();
+			en_y = en_wrap(s + 3, 1, en_bw, en_y);
 		} else { /* test 174: one source line = one paragraph (no joining with the next line) */
 			en_flush_table();
-			en_append(s);
-			en_flush_para();
+			en_y = en_wrap(s, 0, en_bw, en_y);
 		}
 		p = e < end ? e + 1 : end;
 	}
 	en_flush_table();
-	en_flush_para();
 }
 
 /* test 174: the body: x, y, width and height inside the panel pn (the page label above it, 26 px sides, 52 px top, 24 bottom) */
@@ -1257,7 +1209,7 @@ static int make_tex(XsdkTexture *t, const unsigned char *raw, unsigned w, unsign
 	return 0;
 }
 
-/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copies drawn bilinear = sharp bilinear */
+/* dst = src's w x h pixels doubled, nearest (t_atlas2) */
 static int tex_dup2(XsdkTexture *dst, const XsdkTexture *src, unsigned w, unsigned h)
 {
 	unsigned x, y;
@@ -1381,6 +1333,7 @@ static int tate_art_unpack(XsdkTexture *t)
 static XsdkTexture t_thumb;            /* the thumbnails, each with its edge pixels once more round it */
 static volatile int gal_textures;      /* the texture made (video_init) */
 static volatile int gal_ready;         /* 1 = the pages and thumbnails in, -1 = no gallery */
+static const char *volatile gal_why = "NO GALLERY"; /* the reason, for the screen */
 static volatile int music_ready;       /* 1 = the MP3 set in lsound, -1 = none */
 
 /* test 97: the gallery's music, inside this .xex (launcher/gallery_mp3.S: gen/launcher/gallery_mp3.z, the MP3's
@@ -1533,6 +1486,7 @@ static uint32_t load_task(void *u)
 	if (!book_avail()) {
 		log_printf(C_RED, "GALLERY: %s (NO GALLERY)", book_why());
 		log_printf(C_WHITE, "GALLERY: %s LEFT PACKED (NO GALLERY)", MUSIC_FILE);
+		gal_why = launch_exists("ibarabook.dat") ? GAL_FILE " NOT READ" : "NO " GAL_FILE " HERE";
 		music_ready = -1;
 		__sync_synchronize();
 		gal_ready = -1;
@@ -1598,54 +1552,49 @@ static FILE *ini_open(const char *path)
 	return fopen(tmp, "rb");
 }
 
-/* read ibara360.ini's last tate line: -1 = no file, TT_OFF/TT_LEFT/TT_RIGHT = the rotation; test 186: *fl = its last
- * flip line (1 / 0, 0 when none) */
-static int ini_read_tate(const char *path, int *fl)
+/* the next "key = value" line of f, both trimmed and a # comment off (as settings.c reads them), kept in line (n bytes; a
+ * longer one is skipped); 0 = the end */
+static int ini_next(FILE *f, char *line, size_t n, char **k, char **v)
 {
-	FILE *f = ini_open(path);
-	char line[256];
-	int t = TT_OFF, seen = 0;
+	while (fgets(line, (int)n, f)) {
+		size_t len = strlen(line);
+		char *e;
 
-	*fl = 0;
-	if (!f)
-		return -1;
-	while (fgets(line, sizeof(line), f)) {
-		char *k, *v, *e;
-		size_t n = strlen(line);
-
-		if (n == sizeof(line) - 1 && line[n - 1] != '\n') { /* a line longer than the buffer: skip it safely */
+		if (len == n - 1 && line[len - 1] != '\n') {
 			int c;
 			while ((c = fgetc(f)) != '\n' && c != EOF)
 				;
 			continue;
 		}
-		while (n > 0 && (line[n - 1] == '\r' || line[n - 1] == '\n' || line[n - 1] == ' ' || line[n - 1] == '\t'))
-			line[--n] = 0;
-		k = line;
-		while (*k == ' ' || *k == '\t')
-			k++;
-		if (!*k || *k == '#')
+		line[strcspn(line, "#")] = 0;
+		for (e = line + strlen(line); e > line && strchr(" \t\r\n", e[-1]); *--e = 0)
+			;
+		*k = line + strspn(line, " \t");
+		*v = strchr(*k, '=');
+		if (!*v)
 			continue;
-		v = strchr(k, '=');
-		if (!v)
-			continue;
-		*v++ = 0;
-		e = k + strlen(k);
-		while (e > k && (e[-1] == ' ' || e[-1] == '\t'))
-			*--e = 0;
-		while (*v == ' ' || *v == '\t')
-			v++;
-		e = v + strlen(v);
-		while (e > v && (e[-1] == ' ' || e[-1] == '\t' || e[-1] == '\r' || e[-1] == '\n'))
-			*--e = 0;
-		for (e = v; *e; e++) { /* a trailing # comment (none in the games' ini, but be safe) */
-			if (*e == '#') {
-				*e = 0;
-				while (e > v && (e[-1] == ' ' || e[-1] == '\t'))
-					*--e = 0;
-				break;
-			}
-		}
+		for (e = *v; e > *k && (e[-1] == ' ' || e[-1] == '\t'); e--)
+			;
+		*e = 0;
+		++*v;
+		*v += strspn(*v, " \t");
+		return 1;
+	}
+	return 0;
+}
+
+/* read ibara360.ini's last tate line: -1 = no file, TT_OFF/TT_LEFT/TT_RIGHT = the rotation; test 186: *fl = its last
+ * flip line (1 / 0, 0 when none) */
+static int ini_read_tate(const char *path, int *fl)
+{
+	FILE *f = ini_open(path);
+	char line[256], *k, *v;
+	int t = TT_OFF, seen = 0;
+
+	*fl = 0;
+	if (!f)
+		return -1;
+	while (ini_next(f, line, sizeof(line), &k, &v)) {
 		if (!strcasecmp(k, "flip")) { /* test 186: the games' flip line (1 / 0) */
 			const int b = ini_bool(v);
 
@@ -1671,7 +1620,7 @@ static int ini_read_tate(const char *path, int *fl)
 	return seen ? t : TT_OFF;
 }
 
-/* test 186: the launcher's current turn, as the log and the footers word it */
+/* test 186: the launcher's current turn, as the log words it */
 static const char *rot_name(void)
 {
 	return tate == TT_RIGHT ? "RIGHT" : tate == TT_LEFT ? "LEFT" : flip ? "UPSIDE DOWN" : "OFF";
@@ -1687,61 +1636,50 @@ static void ini_take_rot(int t, int f, const char *p)
 	log_printf(C_WHITE, "LAUNCHER: INI %s TATE %s (THE GAMES' ROTATION)", p, rot_name());
 }
 
+/* the ini on the drive this .xex runs from into p; 0 = the drive is not known */
+static int ini_device_path(char *p, size_t n)
+{
+	char img[256];
+	size_t dl, i;
+
+	snprintf(img, sizeof(img), "%s", ExLoadedImageName ? ExLoadedImageName : "");
+	for (i = 0; img[i]; i++)
+		if (img[i] == '\\')
+			img[i] = '/';
+	dl = ini_device_len(img);
+	if (!dl || dl >= 128)
+		return 0;
+	img[dl] = 0;
+	snprintf(p, n, "%s/ibara360/ibara360.ini", img);
+	return 1;
+}
+
+/* the ini beside this .xex when its drive is not known, or has none */
+#define INI_GAME_PATH "game:/ibara360/ibara360.ini"
+
+/* ini_used, where a save goes: the ini read, else the first place looked at */
 static void ini_apply_tate(void)
 {
-	char p[256], dev[128];
-	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
-	size_t dl, i;
+	char p[256];
 	int t, f = 0;
 
-	snprintf(p, sizeof(p), "%s", img);
-	for (i = 0; p[i]; i++)
-		if (p[i] == '\\')
-			p[i] = '/';
-	dl = ini_device_len(p);
-	t = -1;
 	ini_used[0] = 0;
-	if (dl && dl < sizeof(dev)) {
-		memcpy(dev, p, dl);
-		dev[dl] = 0;
-		snprintf(p, sizeof(p), "%s/ibara360/ibara360.ini", dev);
-		snprintf(ini_used, sizeof(ini_used), "%s", p); /* test 186: where a save goes when no ini is read */
+	if (ini_device_path(p, sizeof(p))) {
+		snprintf(ini_used, sizeof(ini_used), "%s", p);
 		t = ini_read_tate(p, &f);
 		if (t >= 0) {
 			ini_take_rot(t, f, p);
 			return;
 		}
 	}
-	snprintf(p, sizeof(p), "game:/ibara360/ibara360.ini");
 	if (!ini_used[0])
-		snprintf(ini_used, sizeof(ini_used), "%s", p);
-	t = ini_read_tate(p, &f);
+		snprintf(ini_used, sizeof(ini_used), "%s", INI_GAME_PATH);
+	t = ini_read_tate(INI_GAME_PATH, &f);
 	if (t >= 0) {
-		ini_take_rot(t, f, p);
+		ini_take_rot(t, f, INI_GAME_PATH);
 		return;
 	}
-	log_printf(C_WHITE, "LAUNCHER: NO INI (%s), UPRIGHT", p);
-}
-
-/* test 186: the first ini path ini_apply_tate would use when no ini has been read (a save with no ini_used) */
-static void ini_first_path(char *p, size_t n)
-{
-	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
-	char dev[128];
-	size_t dl, i;
-
-	snprintf(p, n, "%s", img);
-	for (i = 0; p[i]; i++)
-		if (p[i] == '\\')
-			p[i] = '/';
-	dl = ini_device_len(p);
-	if (dl && dl < sizeof(dev)) {
-		memcpy(dev, p, dl);
-		dev[dl] = 0;
-		snprintf(p, n, "%s/ibara360/ibara360.ini", dev);
-		return;
-	}
-	snprintf(p, n, "game:/ibara360/ibara360.ini");
+	log_printf(C_WHITE, "LAUNCHER: NO INI (%s), UPRIGHT", INI_GAME_PATH);
 }
 
 /* test 186: 1 when the line (n bytes, no line end) has key key (before its '=', trimmed, any case); comments never */
@@ -1782,8 +1720,6 @@ static void ini_write_rotation(void)
 
 	rot_dirty = 0;
 	rot_quiet = 0;
-	if (!ini_used[0])
-		ini_first_path(ini_used, sizeof(ini_used));
 	snprintf(path, sizeof(path), "%s", ini_used);
 	snprintf(tmp, sizeof(tmp), "%s.tmp", path);
 	fl = flip && tate == TT_OFF;
@@ -1874,89 +1810,51 @@ static void launcher_turn(int dir)
 	log_printf(C_WHITE, "LAUNCHER: ROTATION %s (%s)", rot_name(), dir > 0 ? "RT" : "LT");
 }
 
-/* test 183 B: ibara360.ini's true240p line (1 / 0; -1 = no file or no line), the same file as the games' */
+/* test 183 B: ibara360.ini's last true240p line: 1 / 0, 0 when there is none; -1 = no file */
 static int ini_read_true240p(const char *path)
 {
 	FILE *f = ini_open(path);
-	char line[256];
-	int t = 0; /* test 199: a file without the line is OFF (-1: no file), as ini_read_tate: never the next file's */
+	char line[256], *k, *v;
+	int t = 0;
 
 	if (!f)
 		return -1;
-	while (fgets(line, sizeof(line), f)) {
-		char *k, *v, *e;
-		size_t n = strlen(line);
-
-		if (n == sizeof(line) - 1 && line[n - 1] != '\n') { /* a line longer than the buffer: skip it */
-			int c;
-			while ((c = fgetc(f)) != '\n' && c != EOF)
-				;
-			continue;
-		}
-		while (n > 0 && (line[n - 1] == '\r' || line[n - 1] == '\n' || line[n - 1] == ' ' || line[n - 1] == '\t'))
-			line[--n] = 0;
-		k = line;
-		while (*k == ' ' || *k == '\t')
-			k++;
-		if (!*k || *k == '#')
-			continue;
-		v = strchr(k, '=');
-		if (!v)
-			continue;
-		*v++ = 0;
-		e = k + strlen(k);
-		while (e > k && (e[-1] == ' ' || e[-1] == '\t'))
-			*--e = 0;
-		while (*v == ' ' || *v == '\t')
-			v++;
+	while (ini_next(f, line, sizeof(line), &k, &v))
 		if (!strcasecmp(k, "true240p")) {
 			const int b = ini_bool(v);
 
 			if (b >= 0)
 				t = b;
 		}
-	}
 	fclose(f);
 	return t;
 }
 
-/* test 183 B: the games' ini beside this xex (<device>/ibara360/ibara360.ini), else game:/ibara360/ibara360.ini */
+/* test 183 B: from the ini ini_apply_tate would read */
 static int ini_true240p(void)
 {
-	char p[256], dev[128];
-	const char *img = ExLoadedImageName ? ExLoadedImageName : "";
-	size_t dl, i;
-	int t;
+	char p[256];
+	int t = ini_device_path(p, sizeof(p)) ? ini_read_true240p(p) : -1;
 
-	snprintf(p, sizeof(p), "%s", img);
-	for (i = 0; p[i]; i++)
-		if (p[i] == '\\')
-			p[i] = '/';
-	dl = ini_device_len(p);
-	if (dl && dl < sizeof(dev)) {
-		memcpy(dev, p, dl);
-		dev[dl] = 0;
-		snprintf(p, sizeof(p), "%s/ibara360/ibara360.ini", dev);
-		t = ini_read_true240p(p);
-		if (t >= 0)
-			return t;
-	}
-	snprintf(p, sizeof(p), "game:/ibara360/ibara360.ini");
-	return ini_read_true240p(p);
+	return t >= 0 ? t : ini_read_true240p(INI_GAME_PATH);
 }
 
 /* test 183 B: the launcher's TRUE 240P at its start, from the ini only (no menu row here): on when the ini says 1 and the
- * state is OK; BACK held = skipped (the launcher never writes the ini, so the value stays) */
+ * state is OK; BACK held on any pad = skipped (the ini's line stays: ini_write_rotation keeps it) */
 static void t240_start(void)
 {
-	INPUT_STATE s;
+	int p;
 
 	if (ini_true240p() != 1)
 		return;
-	memset(&s, 0, sizeof(s));
-	if (XamInputGetState(0, 0, &s) == ERROR_SUCCESS && (s.gamepad.buttons & INPUT_GAMEPAD_BACK)) {
-		log_printf(C_YELLOW, "TRUE 240P: BACK HELD, NOT SWITCHED (THE INI STAYS ON)");
-		return;
+	for (p = 0; p < NPADS; p++) {
+		INPUT_STATE s;
+
+		memset(&s, 0, sizeof(s));
+		if (XamInputGetState((uint32_t)p, 0, &s) == ERROR_SUCCESS && (s.gamepad.buttons & INPUT_GAMEPAD_BACK)) {
+			log_printf(C_YELLOW, "TRUE 240P: BACK HELD, NOT SWITCHED (THE INI STAYS ON)");
+			return;
+		}
 	}
 	if (t240_state() == T240_OK) {
 		t240_on();
@@ -2061,7 +1959,6 @@ static void cdtitle_load(void)
 	uint32_t data_off, file_bytes, i;
 	long sz;
 	uint64_t t0 = tb_read();
-	int ok_file = 0;
 
 	for (i = 0; i < CDT_N; i++) { cdt_pcm[i] = NULL; cdt_n[i] = 0; cdt_match[i] = 0; }
 	cdt_gain = (float)LS_GAIN;
@@ -2176,10 +2073,7 @@ static void cdtitle_load(void)
 			           (float)g, (float)ps2_rms, (float)cd_rms, (float)peak,
 			           tb_us(t0, tb_read()) / 1000u);
 		}
-		ok_file = 1;
 	}
-	if (!ok_file)
-		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: THE PS2 PORT'S TITLE VOICES");
 }
 
 static int video_init(void)
@@ -2252,8 +2146,7 @@ static int video_init(void)
 	xsdk_gpu_invalidate(t_title.address, t_title.size_bytes);
 	xsdk_gpu_invalidate(t_mode.address, t_mode.size_bytes);
 	xsdk_gpu_invalidate(t_atlas.address, t_atlas.size_bytes);
-	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy of the atlas, drawn bilinear.
-	 * last t_atlas.texels write is the white-pixel loop just above (LS_WHITE fill); atlas is complete here. */
+	/* the atlas is complete here: its last write is the white-pixel loop just above */
 	atlas2_ok = !tex_dup2(&t_atlas2, &t_atlas, LA_ATLAS_W, LA_ATLAS_H);
 	if (atlas2_ok)
 		log_printf(C_WHITE, "LAUNCHER: SHARP ATLAS %ux%u (%u KB)", LA_ATLAS_W * 2, LA_ATLAS_H * 2,
@@ -2298,7 +2191,7 @@ static int video_init(void)
 	}
 	__sync_synchronize();
 	gal_textures = 1;
-	vmem = xsdk_gpu_alloc(SLOTS * LQ_MAX * 6 * LV_F * 4);
+	vmem = xsdk_gpu_alloc(SLOTS * QUADS_MAX * 6 * LV_F * 4);
 	if (!vmem) {
 		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE QUADS");
 		return -1;
@@ -2324,7 +2217,7 @@ static int video_init(void)
 /* the frame's quads to the GPU, batch by batch, then shown */
 static void present(void)
 {
-	volatile uint32_t *dst = vmem + (size_t)(frame % SLOTS) * LQ_MAX * 6 * LV_F;
+	volatile uint32_t *dst = vmem + (size_t)(frame % SLOTS) * QUADS_MAX * 6 * LV_F;
 	const uint32_t *src = (const uint32_t *)qv;
 	const unsigned words = (unsigned)nq * 6 * LV_F;
 	uint32_t address, base;
@@ -2338,7 +2231,7 @@ static void present(void)
 	if (NT_SUCCESS(xsdk_present_begin(&address, 200))) {
 		xsdk_gpu_set_target(fb_w, fb_h);
 		xsdk_gpu_set_shaders(&vs, &ps);
-		{ /* test 124: the launcher is never turned upside down */
+		{ /* no turn here: quad and quad4 have turned the corners */
 			const float t[4] = {1.0f, 0.0f, 0.0f, 0.0f};
 			xsdk_gpu_set_vertex_constants(CARD_VERT_PUSH, t, 1);
 		}
@@ -2363,7 +2256,7 @@ static void present(void)
 
 enum {
 	K_UP = 1, K_DOWN = 2, K_A = 4, K_B = 8, K_START = 16, K_BACK = 32,
-	K_LEFT = 64, K_RIGHT = 128, K_LB = 256, K_RB = 512, K_Y = 1024 /* test 75: the gallery's */,
+	K_LEFT = 64, K_RIGHT = 128, K_LB = 256, K_RB = 512,
 	K_X = 2048 /* the English view */,
 	K_LT = 4096, K_RT = 8192 /* test 186: the triggers (LT / RT rotate the launcher) */
 };
@@ -2392,6 +2285,7 @@ static unsigned pads_press(void)
 	pad_sx = pad_sy = 0; /* test 172 */
 	for (p = 0; p < NPADS; p++) {
 		INPUT_STATE s;
+		int fresh = 0;
 		unsigned w = 0, dpw = 0; /* test 172: dpw = the d-pad as BOOK_BTN_ bits */
 		memset(&s, 0, sizeof(s));
 		if (XamInputGetState((uint32_t)p, 0, &s) == ERROR_SUCCESS) {
@@ -2429,8 +2323,10 @@ static unsigned pads_press(void)
 					}
 				}
 			}
-			if (!pad_on[p])
+			if (!pad_on[p]) {
 				log_printf(C_YELLOW, "PAD %d CONNECTED", p);
+				fresh = 1;
+			}
 			pad_on[p] = 1;
 			if ((b & INPUT_GAMEPAD_DPAD_UP) || s.gamepad.thumb_ly > STICK_DEAD)
 				w |= K_UP;
@@ -2444,8 +2340,6 @@ static unsigned pads_press(void)
 				w |= K_A;
 			if (b & INPUT_GAMEPAD_B)
 				w |= K_B;
-			if (b & INPUT_GAMEPAD_Y)
-				w |= K_Y;
 			if (b & INPUT_GAMEPAD_X) /* test 121 */
 				w |= K_X;
 			if (b & INPUT_GAMEPAD_LEFT_SHOULDER)
@@ -2476,6 +2370,10 @@ static unsigned pads_press(void)
 		} else if (pad_on[p]) {
 			pad_on[p] = 0;
 			log_printf(C_YELLOW, "PAD %d DISCONNECTED", p);
+		}
+		if (fresh) { /* the buttons down when a pad appears are not presses (an A held since a game's QUIT) */
+			pad_prev[p] = w;
+			pad_dprev[p] = dpw;
 		}
 		press |= w & ~pad_prev[p];
 		held |= w;
@@ -2515,7 +2413,7 @@ static unsigned pads_repeat(unsigned press)
 /* ---- the screens ------------------------------------------------------------------------------------------------- */
 
 enum {
-	ST_TITLE, ST_MODE, ST_GO, ST_EXIT, ST_FAIL,
+	ST_TITLE, ST_MODE, ST_GO, ST_EXIT,
 	/* the gallery: the loading gate, its fade in, the thumbnails, its fade out (the PS2's FUN_001cef60) */
 	ST_GAL_ENTER, ST_GAL_IN, ST_GAL_GRID, ST_GAL_OUT,
 	/* test 158: the boot intro (video with its sound, then the logo), before the title */
@@ -2650,7 +2548,7 @@ static void draw_item(int i, int chosen)
 
 /* the leaf frame at the bottom right, what the chosen item is. Test 75 (user 2026-10-26): a game by its name with the
  * Japanese one, then its ROM's date (the PS2 disc's 26 x 26 font; Kuro BL's name over two lines, the frame being 428
- * pixels inside); the gallery by the PS2 mode select's own words for it (file 945's picture) */
+ * pixels inside); ARRANGE MODE in the PS2 mode select's own words (file 945's picture); the gallery in ours */
 static void draw_about(void)
 {
 	static const char *const game_lines[2][3] = {
@@ -2658,8 +2556,7 @@ static void draw_about(void)
 		{"Ibara Kuro: Black Label", "(鋳薔薇黒 ブラックレーベル)", "2006/02/06. MASTER VER."},
 	};
 	static const int name_lines[2] = {1, 2};
-	/* test 101: file 945's words ("a mode with various arrangements for the PlayStation 2", "the illustrations and
-	 * pictures used in Ibara can be browsed"), 24 letters a line at most (384 of the frame's 428 pixels) */
+	/* test 101: file 945's words ("a mode with various arrangements for the PlayStation 2") */
 	static const char *const arr_lines[3] = {"A mode with a variety of", "arrangements, made for", "the PlayStation 2."};
 	static const char *const gal_lines[3] = {"Artwork, game guides and", "interviews from the Ibara",
 	                                         "artbook and the PS2 port."}; /* test 206 */
@@ -2672,7 +2569,7 @@ static void draw_about(void)
 	if (sel == IT_IBARA || sel == IT_BLK) {
 		for (i = 0; i < 3 && game_lines[sel][i]; i++)
 			jtext(tx, ty + 34 * (float)i, game_lines[sel][i], 1, i < name_lines[sel] ? YELLOW : WHITE);
-	} else if (sel == IT_GALLERY) { /* test 101 (user: the PS2's Japanese words in English, the user's approved text) */
+	} else if (sel == IT_GALLERY) {
 		for (i = 0; i < 3; i++)
 			jtext(tx, ty + 34 * (float)i, gal_lines[i], 1, WHITE);
 	} else if (sel == IT_ARR) { /* test 77: the PS2 mode select's words for ARRANGE MODE (file 945); test 101: English */
@@ -2680,18 +2577,18 @@ static void draw_about(void)
 			jtext(tx, ty + 34 * (float)i, arr_lines[i], 1, WHITE);
 		/* test 79 (user: "add a release date ... at the bottom of the japanese description"): as the games' dates, on
 		 * the row the lines below take when it cannot start */
-		if (item_ok(sel) && state != ST_FAIL)
+		if (item_ok(sel))
 			jtext(tx, ty + 102, "2006/02/23", 1, WHITE);
 	} else {
 		text(tx, ty, "EXIT", 2, YELLOW);
 		text(tx, ty + 68, "BACK TO THE DASHBOARD", 2, WHITE);
 	}
 	if (!item_ok(sel)) {
-		snprintf(t, sizeof(t), "NO %s HERE", sel == IT_IBARA ? "IBARA.XEX" : sel == IT_BLK ? "IBARABLK.XEX" : sel == IT_ARR ? "IBARAARR.XEX" :
-		         GAL_FILE);
+		if (sel == IT_GALLERY)
+			snprintf(t, sizeof(t), "%s", gal_why);
+		else
+			snprintf(t, sizeof(t), "NO %s HERE", sel == IT_IBARA ? "IBARA.XEX" : sel == IT_BLK ? "IBARABLK.XEX" : "IBARAARR.XEX");
 		text(tx, ty + 102, t, 2, RED);
-	} else if (state == ST_FAIL) {
-		text(tx, ty + 102, "IT DID NOT START", 2, RED);
 	} /* test 76: no "A = EXIT" under EXIT (user) */
 }
 
@@ -2753,13 +2650,14 @@ static void draw_plain(void)
 	for (i = 0; i < IT_N; i++) {
 		const int on = item_ok(i), chosen = i == sel;
 		const col_t c = !on ? rgba(0.45f, 0.45f, 0.45f, 1) : chosen ? WHITE : GREY;
-		snprintf(t, sizeof(t), "%s%s", it_names[i], on ? "" : i == IT_GALLERY ? "  (NEEDS " GAL_FILE ")" : "  (NOT HERE)");
+		if (on)
+			snprintf(t, sizeof(t), "%s", it_names[i]);
+		else
+			snprintf(t, sizeof(t), "%s  (%s)", it_names[i], i == IT_GALLERY ? gal_why : "NOT HERE");
 		if (chosen)
 			text(x0, 150 + 52.0f * (float)i, ">", 3, YELLOW);
 		text(x0 + 40, 150 + 52.0f * (float)i, t, 3, c);
 	}
-	if (state == ST_FAIL)
-		text(x0 + 40, 150 + 52.0f * IT_N, "IT DID NOT START", 2, RED);
 	text(x0, 470, plain_why, 2, RED);
 	for (i = 0; i < (int)(sizeof(help) / sizeof(help[0])); i++)
 		text(x0, 510 + 34.0f * i, help[i], 2, WHITE);
@@ -3164,7 +3062,7 @@ static unsigned char *intro_scratch;
 static int intro_ready; /* 1 = ready to play */
 static int intro_frame; /* frame on screen, -1 = none */
 static uint64_t intro_t0;
-static unsigned intro_shown, intro_dropped;
+static unsigned intro_shown;
 /* test 158 TASK 3: phase state. audio_end = header word 23 (first quiet video frame, >= fade_start) */
 static uint32_t intro_audio_end;
 static int intro_holding;       /* 1 = video done, holding frame fade_start-1 */
@@ -3175,7 +3073,6 @@ static int intro_frozen_phase;  /* picture drawn in INTRO_PH_BLACK */
 static float intro_frozen_t;    /* its progress */
 static int intro_free_tex_at; /* fix 3: frames until DXT1/logo textures can be freed (0 = no) */
 static int intro_free_audio;  /* fix 3: free audio buffer when jingle is no longer on */
-static int intro_armed;       /* fix: ignore button held from dashboard */
 
 static uint32_t intro_be32(const unsigned char *p)
 {
@@ -3374,7 +3271,6 @@ static int intro_init(void)
 	intro_frame = -1;
 	intro_tex_cur = 0;
 	intro_shown = 0;
-	intro_dropped = 0;
 	intro_logo_t = 0;
 	intro_phase = INTRO_PH_XFADE;
 	intro_holding = 0;
@@ -3521,11 +3417,9 @@ static void intro_start_vid(void)
 	intro_frame = -1;
 	intro_tex_cur = 0;
 	intro_shown = 0;
-	intro_dropped = 0;
 	intro_phase = INTRO_PH_XFADE;
 	intro_logo_t = 0;
 	intro_holding = 0;
-	intro_armed = 0; /* fix: ignore button held from dashboard */
 	intro_t0 = tb_read();
 	lsound_jingle_play();
 	log_printf(C_WHITE, "INTRO: START");
@@ -3534,15 +3428,7 @@ static void intro_start_vid(void)
 static void intro_step(unsigned press)
 {
 	if (state == ST_INTRO_VID) {
-		/* Fix: ignore button held from dashboard on first frame */
-		if (!intro_armed) {
-			if (!(press & (K_A | K_B | K_START))) {
-				intro_armed = 1;
-				log_printf(C_WHITE, "INTRO: SKIP ARMED AT FRAME %d", intro_frame < 0 ? 0 : intro_frame);
-			}
-		}
-
-		if (intro_armed && (press & (K_A | K_B | K_START))) {
+		if (press & (K_A | K_B | K_START)) { /* one held since the dashboard is no press (pads_press) */
 			/* test 158 TASK 3: skip in V1/V2 -> crossfade with 12 frames */
 			lsound_jingle_stop();
 			log_printf(C_WHITE, "INTRO: VIDEO SKIPPED AT FRAME %d", intro_frame < 0 ? 0 : intro_frame);
@@ -3571,8 +3457,6 @@ static void intro_step(unsigned press)
 				return;
 			}
 			if ((int)want != intro_frame) {
-				if (intro_frame >= 0 && (int)want > intro_frame + 1)
-					intro_dropped += (unsigned)((int)want - intro_frame - 1);
 				if ((int)want < (int)nframes)
 					intro_show_frame((int)want);
 			}
@@ -3825,12 +3709,9 @@ static void step(unsigned press)
 		}
 		break;
 	case ST_MODE:
-	case ST_FAIL:
 		if (press & (K_UP | K_DOWN)) {
 			sel = (sel + (press & K_UP ? IT_N - 1 : 1)) % IT_N;
 			lsound_play(LSND_CURSOR);
-			if (state == ST_FAIL)
-				go(ST_MODE);
 		} else if (press & (K_A | K_START)) {
 			if (sel == IT_EXIT) {
 				lsound_play(LSND_CANCEL);
@@ -3838,7 +3719,7 @@ static void step(unsigned press)
 				go(ST_EXIT);
 			} else if (!item_ok(sel)) {
 				lsound_play(LSND_CANCEL);
-				log_printf(C_RED, "LAUNCHER: %s IS NOT THERE", sel == IT_GALLERY ? GAL_FILE : launch_xex[sel]);
+				log_printf(C_RED, "LAUNCHER: %s: %s", it_names[sel], sel == IT_GALLERY ? gal_why : "ITS .XEX IS NOT THERE");
 			} else if (sel == IT_GALLERY) {
 				lsound_play(LSND_DECIDE);
 				log_printf(C_WHITE, "LAUNCHER: GALLERY%s", gal_ready ? "" : " (ITS PAGES STILL LOADING)");
@@ -3921,16 +3802,16 @@ static void draw_states(void);
 static void draw(void)
 {
 	/* backlog 2e, test 178: TATE for the title, MODE SELECT (and their NOW LOADING, EXIT) and the gallery */
-	rot = ps2 && (state <= ST_FAIL || (state >= ST_GAL_ENTER && state <= ST_GAL_OUT)) ? tate : 0;
+	rot = ps2 && (state <= ST_EXIT || (state >= ST_GAL_ENTER && state <= ST_GAL_OUT)) ? tate : 0;
 	draw_states();
-	if (turn_t < FADE_IN / 2 && ps2 && state <= ST_FAIL) /* a turn: from black, as MODE SELECT comes in */
+	if (turn_t < FADE_IN / 2 && ps2 && state <= ST_EXIT) /* a turn: from black, as MODE SELECT comes in */
 		fade(1.0f - (float)turn_t / (FADE_IN / 2));
 	rot = 0;
 }
 
 static void draw_states(void)
 {
-	if (!ps2 && state <= ST_FAIL) { /* test 97: no PS2 pictures */
+	if (!ps2 && state <= ST_EXIT) { /* test 97: no PS2 pictures */
 		draw_plain();
 		fade(state == ST_GO ? (float)state_t / (GO_FRAMES - 14) : state == ST_EXIT ? (float)state_t / EXIT_FRAMES :
 		     1.0f - (float)state_t / (FADE_IN / 2));
@@ -3942,7 +3823,6 @@ static void draw_states(void)
 		fade(1.0f - (float)state_t / FADE_IN);
 		break;
 	case ST_MODE:
-	case ST_FAIL:
 		draw_mode();
 		fade(1.0f - (float)state_t / (FADE_IN / 2));
 		break;
@@ -3969,9 +3849,9 @@ static void draw_states(void)
 		ticker((state_t + 1) * 8 / 255.0f); /* test 93 */
 		break;
 	}
-	case ST_GAL_IN: { /* the gallery from black (+4 of 0x80 a frame), the gate's NOW LOADING going (-16 of 255) */
+	case ST_GAL_IN: { /* the gallery from black (+4 of 0x80 a frame), the gate's NOW LOADING going (-8 of 255) */
 		draw_gallery((float)state_t / GAL_FADE);
-		ticker(1.0f - (state_t + 1) * 8 / 255.0f); /* test 93: the PS2's net -8 a frame */
+		ticker(1.0f - (state_t + 1) * 8 / 255.0f);
 		break;
 	}
 	case ST_GAL_OUT:

@@ -1,5 +1,5 @@
-/* ibara360 test 121 (STORY in the launcher; the games' STAGE MAP later): ibaraweb.dat beside the .xex files, the
- * official site's pictures (tools/web/mkweb.py), read by webdat.c. The format, all big-endian:
+/* ibara360 test 121: ibaraweb.dat beside the .xex files, the official site's pictures (tools/web/mkweb.py) for the games'
+ * STAGE MAP, read by webdat.c. The format, which ibarabook.dat shares, all big-endian:
  *
  *   "IBWB" | u32 version (1) | u32 count | count x 44-byte entries { char name[28] (NUL padded), u32 offset (from
  *   the file's start), u32 bytes, u16 w, u16 h, u32 kind } | the data, each entry 16-byte aligned
@@ -7,7 +7,7 @@
  * kind: WEBDAT_KIND_JPEG (baseline RGB), WEBDAT_KIND_ZLIB (zlib of w x h ARGB32 bytes A R G B, big-endian pixels),
  * WEBDAT_KIND_RAW (bytes). The table is read once (webdat_open); the entries and their names are read-only after it,
  * so any thread may find and read them. Every read opens the file itself (as ps2data.c does), so the threads need no
- * lock. The module keeps only its own statics (webdat_*). It logs nothing: the caller reads webdat_why(). */
+ * lock. It logs nothing: the caller reads webdat_why(). */
 #ifndef WEBDAT_H
 #define WEBDAT_H
 

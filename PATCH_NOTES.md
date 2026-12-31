@@ -25,6 +25,7 @@
 - Launcher: the last lines of the booklet's English pages can be reached, and letters no longer have stray lines
   after them when the picture is UPSIDE DOWN.
 - Launcher: rotating the picture with LT / RT can no longer damage your settings if the save is interrupted.
+- Launcher: holding BACK at boot to turn TRUE 240P off now works on every controller, not only the first one.
 
 ## 1.09 (December 2026)
 
