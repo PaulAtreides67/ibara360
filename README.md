@@ -22,11 +22,12 @@ Xbox Live-style achievements.
 
 ## Screenshots
 
-All taken on a real Xbox 360.
+The games were captured on a real Xbox 360. The three launcher and GALLERY pictures were rendered on a PC from the
+launcher's own code.
 
 <p align="center">
   <img src="docs/screenshots/launcher.jpg" width="49%" alt="The launcher: PS2 port front end">
-  <img src="docs/screenshots/gallery.jpg" width="49%" alt="GALLERY: the PS2 port artwork, zoomed">
+  <img src="docs/screenshots/gallery.jpg" width="49%" alt="GALLERY: the page thumbnails">
   <br><sub>The PS2 port's front end as the launcher: all three games and the GALLERY</sub>
 </p>
 <p align="center">
@@ -46,8 +47,8 @@ All taken on a real Xbox 360.
 </p>
 <p align="center">
   <img src="docs/screenshots/battle_history.jpg" width="49%" alt="BATTLE HISTORY">
-  <img src="docs/screenshots/book.jpg" width="49%" alt="The Lunatic Ibara Book">
-  <br><sub>BATTLE HISTORY of all your runs, and the Insanity DVD booklet in the launcher's GALLERY, in Japanese or English</sub>
+  <img src="docs/screenshots/book.jpg" width="49%" alt="A GALLERY page with its English translation">
+  <br><sub>BATTLE HISTORY of all your runs, and a page of the launcher's GALLERY with its English translation</sub>
 </p>
 <p align="center">
   <img src="docs/screenshots/ibara_boss_intro.jpg" width="49%" alt="Boss intro">
