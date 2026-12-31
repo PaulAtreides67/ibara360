@@ -213,9 +213,9 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.c")
 	file(GLOB LAUNCHER_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/launcher/*.c")
 	# Test 97: the PS2 port's pictures and sounds from ps2data.bin (source/ps2data.c), the gallery's music inside
 	# (launcher/gallery_mp3.S: .incbin gen/launcher/gallery_mp3.z, tools/launcher/mkmp3.py)
-	# Test 121: webdat.c (ibaraweb.dat, STORY's JPEGs through source/stb_image.h). The three games take it from
-	# TITLE_SOURCES (source/*.c); listing it in their targets too would link it twice, so only the launcher lists it.
-	# test 172: source/book.c (the BOOK, ibarabook.dat) is in the launcher now (the games' OPTIONS row is gone)
+	# webdat.c: its JPEG decoder for book.c. The three games take it from TITLE_SOURCES (source/*.c); listing it in
+	# their targets too would link it twice, so only the launcher lists it.
+	# test 172: source/book.c (the GALLERY's pages, ibarabook.dat) is in the launcher now (the games' OPTIONS row is gone)
 	add_executable(ibara360 ${LAUNCHER_SOURCES} source/launch.c source/netlog.c source/xam_loader.S source/xsdk_present.c
 		source/ps2data.c source/spa.c source/webdat.c source/book.c source/t240.c launcher/gallery_mp3.S launcher/intro.S "${ROOT}/gen/launcher/launch_art.c" ${ZLIB_SOURCES}
 		imports/XamShowGuideUI.S imports/XamIsSysUiInvokedByXenonButton.S) # test 189: t240.c's Guide calls (the games glob imports/*.S)

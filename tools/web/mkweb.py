@@ -543,7 +543,7 @@ def main():
     slides = []   # (index, label, group, lang->list of chunk images)
     en_titles = {}
     summary = []
-    for idx, (label, page, group) in enumerate(SLIDES):
+    for idx, (label, page, group) in enumerate(SLIDES if "--story" in sys.argv else []):
         per_lang = {}
         for lang in ("ja", "en"):
             if redo is not None and (idx not in redo or (only_lang and lang != only_lang)):
@@ -586,7 +586,8 @@ def main():
     for idx, label, group, per_lang in slides:
         idx_payload += struct.pack(">BB", group, len(per_lang["en"]))
         idx_payload += label.encode("ascii").ljust(30, b" ")[:30]
-    entries.insert(0, ("story.idx", 3, 0, 0, bytes(idx_payload)))
+    if slides:  # test 206: the launcher has no STORY any more
+        entries.insert(0, ("story.idx", 3, 0, 0, bytes(idx_payload)))
 
     gad, boss_box = build_gadgets(str(site), en_titles)
     entries += gad

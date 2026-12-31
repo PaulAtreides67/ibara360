@@ -1928,3 +1928,104 @@ Publisher: INH Co., Ltd., Tachibana 1-23-5-115, Sumida-ku, Tokyo 131-0043. http:
 INSANITY DVD THE LUNATIC: IBARA. The Rose Garden crest.
 
 (c) 2005 CAVE CO., LTD. (c) 2006 INH CO., LTD. ALL RIGHTS RESERVED.
+
+@ 95
+## MEIDI ROSE, COSTUME COLOURS
+
+From the PS2 port's gallery: the coloured version of page 67's costume sheets.
+
+Handwritten notes on the sketches:
+
+Ibara: fifth daughter Meidi, costume reference 1. Front / side.
+
+Fifth daughter Meidi, costume reference 2. Back.
+Upper body: how it's put together.
+Head: a big corsage of rose petals and ribbons. Tie up the hair on the right, then add the corsage, and she's done.
+
+@ 96
+## MIDI ROSE, COSTUME COLOURS
+
+From the PS2 port's gallery: the coloured version of page 69's costume sheet.
+
+Front / side / back.
+
+@ 97
+## KASUMI ROSE, COSTUME COLOURS
+
+From the PS2 port's gallery: the coloured version of page 70's costume sheets, with the dress in two colour schemes.
+
+Handwritten notes on the sketches:
+
+Ibara: third daughter Kasumi, costume reference 1. Front / side.
+
+Third daughter Kasumi, costume reference 2. Back.
+Upper body: how it's put together.
+
+@ 98
+## ARCADE HOW TO PLAY CARDS
+
+"We are beautiful."
+
+## CONTROLS
+
+Stick: moves your ship.
+
+A button: fires your shot. Hold it down for full-auto fire; your options also stay locked in the direction they're facing.
+
+B button: fires a bomb. When you have a large bomb in stock, a special move fires the Hadou Gun.
+
+## HADOU GUN
+
+A powerful attack you can use when you have a large bomb in stock. It pierces small enemies and does heavy damage to tougher ones. It can also cancel enemy bullets.
+
+1. Press the B button normally to fire a bomb.
+2. Keep holding the B button and an aiming grid appears in front of your ship.
+3. Let go of the B button while the grid is showing to fire the Hadou Gun!
+4. When it hits a tough enemy, it bursts and does heavy damage. The shockwave behind it cancels enemy bullets.
+
+## ITEMS
+
+Shot items: power up your shot.
+Option items: give your ship an option.
+Bomb items: add to your bomb stock.
+Medals and roses: add to your score.
+
+@ 99
+## ARCADE POSTER
+
+"We are beautiful."
+
+Dr. Teresa Rose and her five daughters, with four pictures from the game.
+
+@ 100
+## NEGOTIATOR: BOND AND DYNE
+
+The heroes' fighters: Bond's Silister Similis (red) and Dyne's Dio Spirossi (blue). Page 17 has a smaller version.
+
+@ 101
+## ROSE GARDEN: 2ND AND 3RD GUARDIANS
+
+Top: the 2nd Guardian, Gloire de Midi. Midi Rose's machine.
+
+Bottom: the 3rd Guardian, Hana Kasumi. Kasumi Rose's machine.
+
+@ 102
+## ROSE GARDEN: 5TH GUARDIAN AND DUFTZAUBER
+
+Top: the 5th Guardian, French Lace. Lace Rose's machine.
+
+Bottom: the Duftzauber, the Stage 6 mid-boss.
+
+@ 103
+## DR. TERESA ROSE
+
+Edelweiss is the most advanced nation in northern Europe when it comes to precision engineering. Despite her youth, Teresa was the director of its Imperial Institute of Mechanical Prosthetics. After an accident at the institute, she took responsibility and resigned, then disappeared for some time. One day, out of nowhere, she began tearing through Edelweiss at the head of her five daughters and a fearsome mechanical army.
+
+Her motives and goals are, for now, a complete mystery.
+
+Illustrated by Tomoyuki Kotani
+
+@ 104
+## CHARACTER SKETCHES
+
+Two pencil sketches from the PS2 port's gallery.

@@ -167,7 +167,7 @@ static const struct game_info *game = &games[SET_IBARA];
 static int game_chosen;                        /* game / game_set are the choice */
 static volatile int menu_on, menu_sel;         /* the pad menu is up; the highlighted set */
 
-#define XEX_TEST "205"
+#define XEX_TEST "206"
 #define XEX_VERSION "1.10"
 /* test 72: the image's game in its name (the log's first lines, the network log's session) */
 #if defined(IB_GAME) && IB_GAME == 1

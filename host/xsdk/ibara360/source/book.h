@@ -42,8 +42,20 @@ int book_init(book_glyph_fn glyph);
 int book_avail(void);
 const char *book_why(void);
 
-/* the page count read (94), 0 without the file */
+/* the page count (the file's 94, with book_set_extra's after them), 0 without the file */
 int book_pages(void);
+
+/* test 206: n more pages after the file's, made by fn on the decoder's thread: page k (0 .. n - 1) drawn w x h, its rows
+ * y0 .. y0 + rows - 1 in a new malloc'd buffer (0xAARRGGBB), NULL = failed. Once, after book_init, before book_open. */
+typedef uint32_t *(*book_extra_fn)(int k, unsigned w, unsigned h, unsigned y0, unsigned rows);
+void book_set_extra(int n, book_extra_fn fn);
+
+/* test 206: the page the book opens on (1 .. book_pages()); in a spread, the zoom and the English view start on it */
+void book_goto(int p);
+
+/* test 206: the file's THUMBS entry, w x h pixels in a new malloc'd buffer (0xAARRGGBB; tools/book/addthumbs.py); NULL =
+ * not there or damaged */
+uint32_t *book_thumbs(unsigned w, unsigned h);
 
 /* opens the book on its current page (kept from the last time this power-on; the first page at first). Creates the
  * textures once (kept until the power-off: there is no texture free in xsdk as used here), logs "BOOK: OPEN (PAGE n)".
@@ -96,7 +108,7 @@ void book_draw(unsigned fb_w, unsigned fb_h, float par, book_quad_fn quad);
 void book_set_view_rect(int on, float x0, float y0, float x1, float y1);
 
 /* test 174: the page the book shows: the English view's page, or in a spread the left page (the right one when the left
- * is empty: the cover) */
+ * is empty: the cover; test 206: or when book_goto chose it), zoomed the page on the view */
 int book_page(void);
 
 /* test 174: one page back (d < 0) or forward (d > 0), wrapping (page 1 <-> last), the zoom reset; the single-page step

@@ -42,14 +42,6 @@ int lsound_music_on(void);
 /* the times it went round to its start */
 unsigned lsound_music_loops(void);
 
-/* Test 121 (STORY): a second music source, the PCM in RAM: 44.1 kHz stereo s16 (lr: frames of L R, frames of them),
- * looped from loop_start (frames) at its end; the caller keeps the data for good. Set it once, before the play. */
-void lsound_music_set_pcm(const int16_t *lr, unsigned frames, unsigned loop_start);
-
-/* Test 121: the source of the next lsound_music_play: 0 = the MP3 (lsound_music_set), 1 = the PCM above */
-void lsound_music_choose(int pcm);
-
-
 /* test 158: a one-shot jingle, 48 kHz stereo s16 (CPU order, L R interleaved); the caller keeps it for good */
 void lsound_jingle_set(const int16_t *lr, unsigned frames);
 void lsound_jingle_play(void);  /* from its start */

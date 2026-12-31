@@ -3,6 +3,12 @@
 ## 1.10 (December 2026)
 
 ### Changes
+- **GALLERY and BOOK are now one**: the launcher's GALLERY shows all 94 pages of the Insanity DVD booklet as
+  thumbnails, plus 10 new pages with the PS2 port's pictures that the booklet doesn't have or only prints small. A opens
+  a page, X shows it in English, B goes back to the thumbnails.
+- STORY is gone from the launcher: the booklet covers all of it in more detail.
+- Copy the new `ibarabook.dat`, `ibarabook_en.txt` and `ibaraweb.dat` from the zip too. With the old `ibarabook.dat`,
+  the GALLERY works but most thumbnails stay blank.
 - **ARRANGE's score popups**: SEE-THROUGH is now really see-through. Even when a big blast fills the screen with
   scores, you can see the bullets behind them. The picture also stays smooth during those blasts.
 
@@ -16,8 +22,8 @@
 - CD voices: an old voice no longer keeps playing over a new one.
 - 4:3 GADGETS: the shot speed is no longer shown twice.
 - Three help texts in Japanese are corrected.
-- Launcher: STORY works in TATE with LB / RB, the last lines of the BOOK's English pages can be reached, and letters no
-  longer have stray lines after them when the picture is UPSIDE DOWN.
+- Launcher: the last lines of the booklet's English pages can be reached, and letters no longer have stray lines
+  after them when the picture is UPSIDE DOWN.
 - Launcher: rotating the picture with LT / RT can no longer damage your settings if the save is interrupted.
 
 ## 1.09 (December 2026)

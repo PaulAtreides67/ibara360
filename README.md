@@ -27,7 +27,7 @@ All taken on a real Xbox 360.
 <p align="center">
   <img src="docs/screenshots/launcher.jpg" width="49%" alt="The launcher: PS2 port front end">
   <img src="docs/screenshots/gallery.jpg" width="49%" alt="GALLERY: the PS2 port artwork, zoomed">
-  <br><sub>The PS2 port's front end as the launcher: all three games, GALLERY and STORY</sub>
+  <br><sub>The PS2 port's front end as the launcher: all three games and the GALLERY</sub>
 </p>
 <p align="center">
   <img src="docs/screenshots/ibara_gadgets.jpg" width="49%" alt="Ibara with the M3 GADGETS beside it">
@@ -47,7 +47,7 @@ All taken on a real Xbox 360.
 <p align="center">
   <img src="docs/screenshots/battle_history.jpg" width="49%" alt="BATTLE HISTORY">
   <img src="docs/screenshots/book.jpg" width="49%" alt="The Lunatic Ibara Book">
-  <br><sub>BATTLE HISTORY of all your runs, and the Insanity DVD booklet, readable in game in Japanese or English</sub>
+  <br><sub>BATTLE HISTORY of all your runs, and the Insanity DVD booklet in the launcher's GALLERY, in Japanese or English</sub>
 </p>
 <p align="center">
   <img src="docs/screenshots/ibara_boss_intro.jpg" width="49%" alt="Boss intro">
@@ -146,9 +146,9 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 ### Launcher
 - The PS2 port's front end: its title screen, mode select and NOW LOADING screen, in 16:9, 4:3 and TATE (the launcher
   follows the games' ROTATION setting; LT / RT rotate it).
-- The PS2 port's GALLERY mode, fully restored: 78 pictures and 5 sheets, with "Endress Train" from "Ibara Remix Tracks"
-  playing in the background.
-- **STORY**: the story, game system, stages and characters from Cave's official Ibara website, in English or Japanese.
+- **GALLERY**: the Insanity DVD booklet "The Lunatic Ibara Book" (94 pages of artwork, game guides and interviews), plus
+  10 pages of artwork from the PS2 port's own gallery. Pick a page from the thumbnails, zoom in with A, and press X for
+  the English translation. "Endress Train" from "Ibara Remix Tracks" plays in the background.
 - Each game is its own .xex, and the launcher and the games switch to each other directly.
 
 ### Achievements
@@ -188,7 +188,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
   | u24 | 4,194,304 | d11ab6b6 | bc4386b37f38c5e61cea792e851872e9 |
 
 - An ISO of your own Japanese Ibara PS2 disc (SLPM-66301, not included). It's needed for the menus, Arrange mode,
-  the PS2 soundtrack and the launcher's gallery.
+  the PS2 soundtrack and the last 10 pages of the GALLERY.
   `Ibara (Japan).iso`: 3,932,848,128 bytes, MD5 `6ba671b5d23155b8254b6f4cefc90ae2`.
 
 ## Installing
@@ -199,15 +199,11 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 3. Copy these into one folder on the Xbox 360's hard drive or a USB drive (for example `Hdd1:\apps\ibara360`):
    - the four .xex files: `ibara360.xex`, `ibara.xex`, `ibarablk.xex`, `ibaraarr.xex`
    - `ps2data.bin` and `ps2music.bin`
-   - `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` (for STORY,
-     STAGE MAP, the BOOK with its English translation, and the CD voices)
+   - `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` (for STAGE
+     MAP, the GALLERY with its English translation, and the CD voices)
 4. Put the arcade ROMs `ibara.zip` and `ibarablk.zip` in that same folder.
 5. Start `ibara360.xex` from Aurora. The first time each game starts, it also writes its loading index, so later
    starts are a little faster.
-
-## Known issues
-
-- The STORY website is missing some pages, and some are in the wrong order.
 
 ## Building (for developers)
 
@@ -245,8 +241,8 @@ flash. The PS2 Arrange code is rebuilt as SH-3 patches on the arcade program.
 - GADGETS background: Baf and Olifante's MAME artwork for Ibara
 - YMZ770 decoder: based on MAME's (BSD-3-Clause; Olivier Galibert, R. Belmont, MetalliC)
 - Buffi's CV1000 research on the blitter and slowdown
-- STORY slides and STAGE MAP art: Cave's official Ibara website
-- BOOK: INH (Insanity Naked Hunter)'s superplay DVD "The Lunatic - Ibara" and its booklet
+- STAGE MAP art: Cave's official Ibara website
+- GALLERY: INH (Insanity Naked Hunter)'s superplay DVD "The Lunatic - Ibara" and its booklet
 - CD voices: SuperSweep's "IBARA Original Sound Track"
 - GALLERY music: "Endress Train" from "Ibara Remix Tracks"
 - [xsdk](https://github.com/xenosworks/xsdk) (MIT), zlib, minimp3 (CC0), stb_image (public domain)

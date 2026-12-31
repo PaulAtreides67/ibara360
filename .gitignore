@@ -326,6 +326,7 @@
 !/tools/web/en.json
 !/tools/web/mkbossbg.py
 !/tools/web/addbg.py
+!/tools/web/nostory.py
 # 1.05: new sources + the book converter
 !/host/xsdk/ibara360/source/book.c
 !/host/xsdk/ibara360/source/book.h
@@ -338,6 +339,7 @@
 !/host/xsdk/ibara360/source/zones.c
 !/host/xsdk/ibara360/source/zones.h
 !/tools/book/mkbook.py
+!/tools/book/addthumbs.py
 !/tools/book/ibarabook_en.txt
 
 # test 167: Kuro BL NO NAME stream (gen/ibarablk/noname.pcm is made by mknoname.py from your own copy of the remix track; not in git)

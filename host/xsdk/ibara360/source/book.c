@@ -57,6 +57,8 @@ static struct bk_page bk_btab[BK_MAXP];   /* B entries: bk_btab[n - 1] = page n,
 static struct bk_page bk_htab[BK_MAXP];   /* H entries: bk_htab[n - 1] = page n, half size (640 x 957) */
 static int bk_n;                 /* pages (1 .. bk_n all there as spread pages) */
 static int bk_hn;                /* half pages (1 .. bk_hn all there) */
+static struct bk_page bk_thumb;  /* test 206: the THUMBS entry (book_thumbs) */
+static book_extra_fn bk_xfn;     /* test 206: the pages after the file's own, bk_hn + 1 .. bk_n (book_set_extra) */
 static int bk_spread_ok;         /* the spread can be used: a half page for every page */
 static int bk_zoom_unavail[BK_MAXP]; /* zoom on that page is unavailable (T/B missing), logged once */
 static int bk_zoom_heap_logged;  /* the first successful zoom decode's heap line is logged */
@@ -202,10 +204,16 @@ int book_init(book_glyph_fn glyph)
 		memcpy(name, e, 28);
 		name[28] = 0;
 		n = bk_name_page(name, &kind);
-		if (!n)
-			continue; /* not a page: ignored */
 		off = be32(e + 28);
 		bytes = be32(e + 32);
+		if (!strcmp(name, "THUMBS") && be32(e + 40) == WEBDAT_KIND_JPEG && (uint64_t)off <= (uint64_t)len &&
+		    (uint64_t)bytes <= (uint64_t)len - off) { /* test 206 */
+			bk_thumb.offset = off;
+			bk_thumb.bytes = bytes;
+			bk_thumb.have = 1;
+		}
+		if (!n)
+			continue; /* not a page: ignored */
 		w = (unsigned)(e[36] << 8 | e[37]);
 		hh = (unsigned)(e[38] << 8 | e[39]);
 		knd = be32(e + 40);
@@ -262,6 +270,15 @@ const char *book_why(void)
 int book_pages(void)
 {
 	return bk_st > 0 ? bk_n : 0;
+}
+
+/* test 206 (book.h): n pages more, made by fn; before the book is opened */
+void book_set_extra(int n, book_extra_fn fn)
+{
+	if (bk_st <= 0 || bk_open || n < 0 || !fn || bk_hn + n >= BK_MAXP)
+		return;
+	bk_xfn = fn;
+	bk_n = bk_hn + n;
 }
 
 int book_is_open(void)
@@ -465,6 +482,10 @@ int book_page(void)
 
 	if (bk_vr || !bk_spread)
 		return bk_cur;
+	if (bk_zoom) /* test 206: the page on the view */
+		return bk_zoom_page();
+	if (bk_cur > 1 && (bk_cur & 1)) /* test 206: book_goto's right page */
+		return bk_cur;
 	bk_pages_of(bk_spread_of(bk_cur), &l, &r);
 	return l ? l : r;
 }
@@ -490,6 +511,19 @@ void book_set_view_rect(int on, float x0, float y0, float x1, float y1)
 	bk_vr_y0 = y0;
 	bk_vr_x1 = x1;
 	bk_vr_y1 = y1;
+}
+
+/* test 206 (book.h) */
+void book_goto(int p)
+{
+	if (bk_st <= 0 || p < 1 || p > bk_n)
+		return;
+	bk_cur = p;
+	bk_zoom = 0;
+	bk_side = 0;
+	bk_px = bk_py = 0;
+	bk_top = 1;
+	bk_stick_latch = 0;
 }
 
 /* test 174: one page back or forward (book.h), the same wrap as LB/RB on a single page: page 1 <-> the last page */
@@ -633,6 +667,31 @@ static uint32_t *bk_read_decode(const struct bk_page *e, int n, unsigned ew, uns
 	return argb;
 }
 
+/* test 206: the decoder: page p's half (kind T or B: BK_W x BK_HH; H: the whole page at BK_HW x BK_HH) from the file, or
+ * made by book_set_extra's function when it is after the file's pages; as bk_read_decode */
+static uint32_t *bk_get(char kind, int p, const char *what, int log_fail, int *fail)
+{
+	uint32_t *argb;
+
+	if (p <= bk_hn)
+		return kind == 'H' ? bk_read_decode(&bk_htab[p - 1], p, BK_HW, BK_HH, what, log_fail, fail) :
+		       bk_read_decode(kind == 'T' ? &bk_ttab[p - 1] : &bk_btab[p - 1], p, BK_W, BK_HH, what, log_fail, fail);
+	argb = kind == 'H' ? bk_xfn(p - bk_hn - 1, BK_HW, BK_HH, 0, BK_HH) :
+	       bk_xfn(p - bk_hn - 1, BK_W, BK_H, kind == 'B' ? BK_HH : 0, BK_HH);
+	*fail = argb ? 0 : 2;
+	if (!argb && log_fail)
+		log_printf(C_RED, "BOOK: %s %d NOT MADE", what, p);
+	return argb;
+}
+
+/* test 206 (book.h) */
+uint32_t *book_thumbs(unsigned w, unsigned h)
+{
+	int fail;
+
+	return bk_st > 0 && bk_thumb.have ? bk_read_decode(&bk_thumb, 1, w, h, "THUMBNAILS", 1, &fail) : NULL;
+}
+
 /* the decoder: frees the read-ahead buffers with their bookkeeping reset so the read-ahead is redone later */
 static void bk_ra_clear(void)
 {
@@ -659,7 +718,7 @@ static int bk_load_full(int p)
 	int fail = 0;
 
 	bk_ra_clear();
-	if (!bk_ttab[p - 1].have || !bk_btab[p - 1].have) {
+	if (p <= bk_hn && (!bk_ttab[p - 1].have || !bk_btab[p - 1].have)) {
 		if (!bk_zoom_unavail[p - 1]) {
 			log_printf(C_YELLOW, "BOOK: PAGE %d ZOOM UNAVAILABLE (NO T/B)", p);
 			bk_zoom_unavail[p - 1] = 1;
@@ -668,7 +727,7 @@ static int bk_load_full(int p)
 		return 1;
 	}
 
-	argb = bk_read_decode(&bk_ttab[p - 1], p, BK_W, BK_HH, "PAGE HALF T", 0, &fail);
+	argb = bk_get('T', p, "PAGE HALF T", 0, &fail);
 	if (!argb) {
 		if (fail == 2 || fail == 3)
 			log_printf(C_RED, "BOOK: PAGE %d HALF T DOES NOT DECODE (HEAP FREE %u KB)", p, bk_heap_free_kb());
@@ -687,7 +746,7 @@ static int bk_load_full(int p)
 	free(argb);
 	bk_end_write(); /* test 199: not held through the other half's read (book_close waits for it); bk_full_pg is 0 */
 
-	argb = bk_read_decode(&bk_btab[p - 1], p, BK_W, BK_HH, "PAGE HALF B", 0, &fail);
+	argb = bk_get('B', p, "PAGE HALF B", 0, &fail);
 	if (!argb) {
 		if (fail == 2 || fail == 3)
 			log_printf(C_RED, "BOOK: PAGE %d HALF B DOES NOT DECODE (HEAP FREE %u KB)", p, bk_heap_free_kb());
@@ -720,7 +779,7 @@ static int bk_load_half(int k, int p)
 {
 	const uint64_t t0 = tb_read();
 	int fail = 0;
-	uint32_t *argb = bk_read_decode(&bk_htab[p - 1], p, BK_HW, BK_HH, "HALF PAGE", 1, &fail);
+	uint32_t *argb = bk_get('H', p, "HALF PAGE", 1, &fail);
 
 	if (!argb) {
 		bk_half_fail[k] = p;
@@ -771,7 +830,7 @@ static int bk_load_ra(int k, int p, int ns)
 		ra_spread = ns;
 		ra_t0 = tb_read();
 	}
-	argb = bk_read_decode(&bk_htab[p - 1], p, BK_HW, BK_HH, "HALF PAGE", 1, &fail);
+	argb = bk_get('H', p, "HALF PAGE", 1, &fail);
 	if (!argb) {
 		ra_fail[k] = p;
 		return 1;
@@ -877,8 +936,8 @@ int book_input(unsigned press, unsigned held, int stick_x, int stick_y)
 		if (bk_zoom == BK_MAX_ZOOM)
 			bk_zoom = 0;
 		else {
-			if (!bk_zoom) /* a spread's zoom starts on the left page when there is one */
-				bk_side = bk_spread && !bk_has_side(0) ? 1 : 0;
+			if (!bk_zoom) /* a spread's zoom starts on the left page when there is one; test 206: on book_goto's right one */
+				bk_side = bk_spread && (!bk_has_side(0) || (bk_cur > 1 && (bk_cur & 1))) ? 1 : 0;
 			bk_zoom++;
 		}
 		bk_px = bk_py = 0; /* the zoom goes to the view's centre (the top, see book_draw) */

@@ -1,13 +1,11 @@
-/* ibara360.xex, the launcher: boot intro, title, MODE SELECT, GALLERY, STORY and BOOK, then the hand-off to a game's
- * own .xex (source/launch.c). A game's QUIT TO GAME SELECT comes back to MODE SELECT with that game chosen.
+/* ibara360.xex, the launcher: boot intro, title, MODE SELECT and GALLERY, then the hand-off to a game's own .xex
+ * (source/launch.c). A game's QUIT TO GAME SELECT comes back to MODE SELECT with that game chosen.
  *
  * Every data file sits beside the .xex and is optional:
- *   ps2data.bin       the PS2 port's pictures, sounds and gallery; without it, a plain MODE SELECT
+ *   ps2data.bin       the PS2 port's pictures and sounds, and the GALLERY's last pages; without it, a plain MODE SELECT
  *   cdvoice.bin       the title voices; without it, the PS2 port's
- *   ibaraweb.dat      STORY's slides; without it, no STORY row
- *   ps2music.bin      STORY's music; without it, silence
- *   ibarabook.dat     BOOK's pages; without it, no BOOK row
- *   ibarabook_en.txt  BOOK's English view
+ *   ibarabook.dat     the GALLERY's pages; without it, no GALLERY
+ *   ibarabook_en.txt  the GALLERY's English view and page titles
  *
  * The canvas is 720 high and 1280 (16:9) or 960 (4:3) wide. ibara360.ini's tate and flip, the games' ROTATION, turn it;
  * LT / RT change and save them. LEFT and RIGHT draw on a portrait canvas, 720 wide and canvas_w high, that quad turns
@@ -45,8 +43,8 @@
 #include "ps2data.h"
 #include "t240.h"     /* test 183: TRUE 240P in the launcher too (source/t240.c, the games' ini key true240p) */
 #include "tate_art.h" /* backlog 2e: the TATE MODE SELECT's painting (gen/launcher, tools/launcher/mktate.py) */
-#include "webdat.h"   /* test 121: ibaraweb.dat, the site's slides (STORY) */
-#include "book.h"     /* test 172: BOOK (ibarabook.dat), MODE SELECT's BOOK row */
+#include "book.h"     /* test 172: the Insanity DVD booklet (ibarabook.dat), the GALLERY's pages */
+#include "galpage.h"  /* test 206: the GALLERY's pages from ps2data.bin */
 #include "xplat.h"
 
 /* backlog 2e: ps2data.bin's TATE title (ps2extract 2; ps2data.h has no name for it yet) */
@@ -58,7 +56,7 @@
 
 /* test 97: the music in the .xex, the PS2 data from ps2data.bin (the plain screen without it) */
 #define XEX_VERSION "1.10"
-#define XEX_TEST "205"
+#define XEX_TEST "206"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -1297,436 +1295,6 @@ static int ps2_tex(XsdkTexture *t, const char *name, unsigned w, unsigned h)
 	return r;
 }
 
-/* test 122 (user: "see if you can change the "story" label on the launcher to fit in with the other options (gallery
- * etc)"; "there's some stray pixels between the S and the T"): STORY's word in the PS2 plates' own letters, on the PS2's
- * blank sign as IBARA's and Kuro BL's logos are (the plates' metal cannot be cleared of their letters with real
- * pixels: 886 letter pixels are covered on all four plates). Made at load from sprites already in ps2data.bin's atlas
- * (no data of its own): S (52..59), T (89..98), O (25..33) of the MODE SELECT header (the only S of the disc's
- * pictures), R (21..29) of ARRANGE MODE, Y (82..96, with its left swirl) of GALLERY; rows 13..34; each letter = its blue outline and white
- * body (rows 14..33) grown by one pixel (4 neighbours), cut to its columns, blobs under 8 pixels (8 neighbours) dropped
- * (the metal's highlights); 1 pixel of overlap (the outlines on one column, as on the plates). work/g122/plate/mk.py is the reference (its preview
- * story_prev.png). */
-#define SPL_W 47
-#define SPL_H 22
-static XsdkTexture t_splate;
-static XsdkTexture t_splate_hi; /* test 177: 2x nearest copy, drawn bilinear */
-static int splate_ok;      /* test 122: STORY's word is in (else the STORY text) */
-static int splate_hi_ok;
-static uint32_t spl[SPL_W * SPL_H];
-
-/* the atlas's pixel x, y of sprite id (0xAARRGGBB) */
-static uint32_t at_px(int id, int x, int y)
-{
-	const struct la_rect *r = &la_sprites[id];
-
-	return t_atlas.texels[(size_t)(r->y + y) * t_atlas.pitch + r->x + x];
-}
-
-/* a letter's core pixel: the blue outline or the white body, rows 14..33 */
-static int spl_core(int id, int x, int y)
-{
-	const struct la_rect *r = &la_sprites[id];
-	uint32_t p;
-	int cr, cg, cb;
-
-	if (x < 0 || y < 14 || x >= r->w || y >= 34 || y >= r->h)
-		return 0;
-	p = at_px(id, x, y);
-	cr = (p >> 16) & 255;
-	cg = (p >> 8) & 255;
-	cb = p & 255;
-	return (cb - cr > 45 && cb > 120) || (cr > 190 && cg > 190 && cb > 190);
-}
-
-/* test 122: the word into spl and t_splate (the atlas must be in); 0 = made */
-static int spl_make(void)
-{
-	static const struct spl_piece {
-		int from, x0, x1, ex0, ey0, ex1; /* ex0..ex1 x ey0..34: a part of another letter cut out (ex1 < ex0: none) */
-	} pieces[5] = {
-		{LS_HEADER, 52, 59, 0, 0, -1},  /* S */
-		{LS_HEADER, 89, 98, 89, 19, 91},  /* T (89: 88 is the C's outline; user: "between S and T ... look like they're
-		                                   * attached"; under its bar, 89..91 x 19.., the C's tail swirl: "the little
-		                                   * swirl connecting the S and the T should not be there") */
-		{LS_HEADER, 25, 33, 0, 0, -1},  /* O */
-		{LS_A_PLATE, 21, 29, 0, 0, -1}, /* R */
-		{LS_G_PLATE, 82, 96, 0, 0, -1}, /* Y (82: its left swirl; user: "check the Y in gallery, it's got the swirl on the left") */
-	};
-	static unsigned char m[SPL_H][16], seen[SPL_H][16];
-	static short st[SPL_H * 16][2], comp[SPL_H * 16][2];
-	int k, x, y, dx = 0, dropped = 0;
-
-	memset(spl, 0, sizeof(spl));
-	for (k = 0; k < 5; k++) {
-		const struct spl_piece *p = &pieces[k];
-		const int w = p->x1 - p->x0 + 1;
-
-		for (y = 0; y < SPL_H; y++) /* grown core, cut to the columns (rows 13..34 = y 0..21) */
-			for (x = 0; x < w; x++) {
-				const int sx = p->x0 + x, sy = 13 + y;
-				m[y][x] = spl_core(p->from, sx, sy) || spl_core(p->from, sx - 1, sy) ||
-				          spl_core(p->from, sx + 1, sy) || spl_core(p->from, sx, sy - 1) ||
-				          spl_core(p->from, sx, sy + 1);
-				if (sx >= p->ex0 && sx <= p->ex1 && sy >= p->ey0)
-					m[y][x] = 0;
-			}
-		memset(seen, 0, sizeof(seen));
-		for (y = 0; y < SPL_H; y++) /* blobs under 8 pixels out */
-			for (x = 0; x < w; x++) {
-				int ns = 0, nc = 0, i;
-
-				if (!m[y][x] || seen[y][x])
-					continue;
-				seen[y][x] = 1;
-				st[ns][0] = (short)y;
-				st[ns++][1] = (short)x;
-				while (ns) {
-					const int cy = st[--ns][0], cx = st[ns][1];
-					int ay, ax;
-
-					comp[nc][0] = (short)cy;
-					comp[nc++][1] = (short)cx;
-					for (ay = cy - 1; ay <= cy + 1; ay++)
-						for (ax = cx - 1; ax <= cx + 1; ax++)
-							if (ay >= 0 && ay < SPL_H && ax >= 0 && ax < w && m[ay][ax] && !seen[ay][ax]) {
-								seen[ay][ax] = 1;
-								st[ns][0] = (short)ay;
-								st[ns++][1] = (short)ax;
-							}
-				}
-				if (nc < 8) {
-					for (i = 0; i < nc; i++)
-						m[comp[i][0]][comp[i][1]] = 0;
-					dropped += nc;
-				}
-			}
-		for (y = 0; y < SPL_H; y++)
-			for (x = 0; x < w; x++)
-				if (m[y][x] && dx + x < SPL_W)
-					spl[y * SPL_W + dx + x] = at_px(p->from, p->x0 + x, 13 + y) | 0xFF000000u;
-		dx += w - 1; /* the outlines on one column, as the plates' letters */
-	}
-	if (make_tex(&t_splate, NULL, SPL_W, SPL_H))
-		return -1;
-	for (y = 0; y < SPL_H; y++)
-		for (x = 0; x < SPL_W; x++)
-			t_splate.texels[(size_t)y * t_splate.pitch + x] = spl[y * SPL_W + x];
-	xsdk_gpu_invalidate(t_splate.address, t_splate.size_bytes);
-	splate_hi_ok = !tex_dup2(&t_splate_hi, &t_splate, SPL_W, SPL_H); /* test 177: sharp bilinear copy */
-	log_printf(C_WHITE, "STORY: ITS WORD MADE FROM THE PS2 ATLAS'S LETTERS (%d HIGHLIGHT PIXELS LEFT OUT)", dropped);
-	return 0;
-}
-
-/* test 122: STORY's word on the sign's face at x, y (the sign's left top), the sign K times: the word 1.4 times the
- * sign's pixels (the plates' letter height), centred on the face 26 .. 178 x 4 .. 46 */
-static void spl_draw(float x, float y, float K, col_t c)
-{
-	const float k = 1.4f * K, w = SPL_W * k, h = SPL_H * k;
-	const float wx = x + 26 * K + (152 * K - w) / 2, wy = y + 4 * K + (42 * K - h) / 2;
-	/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
-	const XsdkTexture *st = splate_hi_ok ? &t_splate_hi : &t_splate;
-
-	use(st, 1);
-	quad(wx + 3, wy + 3, wx + 3 + w, wy + 3 + h, 0, 0, 1, 1, rgba(0, 0, 0, 0.6f));
-	quad(wx, wy, wx + w, wy + h, 0, 0, 1, 1, c);
-}
-
-/* test 123 (user: "story box is too big, have it match gallery, exit, and take out the small en/jp toggle"): STORY's
- * plate as LS_G_PLATE, LS_EXIT and LS_A_PLATE are, 112 x 48 (t_splate2), made at load from those three sprites (the
- * reference is work/g123/art/blank2.py + blank3_atlas.py): each plate's letters (spl_core's colour rule on rows 12..36,
- * columns 10..99) grown by one pixel (4 neighbours), blobs under 8 pixels dropped, grown twice more = the area the
- * letters take; where no plate has letters the three plates' pixels are averaged, the holes (all three have letters)
- * filled along their row; then spl's word (54 x 25 at 29, 13) over its shadow (2 pixels down and right, 150 of 255) */
-#define SPL2_W 112
-#define SPL2_H 48
-#define SPL2_N 3
-#define SPL2_WW 54 /* the word on the plate */
-#define SPL2_WH 25
-static XsdkTexture t_splate2;
-static XsdkTexture t_splate2_hi; /* test 177: 2x nearest copy, drawn bilinear */
-static int splate2_ok;     /* test 123: STORY's plate is in (else the sign with spl's word) */
-static int splate2_hi_ok;
-static XsdkTexture t_bplate; /* test 172: the blank plate of splate2_make (BOOK's plate), 112 x 48 */
-static XsdkTexture t_bplate_hi; /* test 177: 2x nearest copy, drawn bilinear */
-static int bplate_ok;        /* test 172: t_bplate is in */
-static int bplate_hi_ok;
-static const int spl2_from[SPL2_N] = {LS_A_PLATE, LS_G_PLATE, LS_EXIT};
-static unsigned char spl2_m[SPL2_N][SPL2_H][SPL2_W]; /* each plate's letter area, 1 = in it */
-static float spl2_base[SPL2_H][SPL2_W][4];          /* R G B A: the average of the plates, then the holes filled */
-static unsigned char spl2_hole[SPL2_H][SPL2_W];     /* 1 = in all three letter areas */
-static uint32_t spl2_img[SPL2_H * SPL2_W];          /* the plate, 0xAARRGGBB */
-static uint32_t spl2_wd[SPL2_WH][SPL2_WW];          /* the word, scaled, 0xAARRGGBB */
-
-/* test 123: out = in grown once (the 4-neighbour cross); in and out are different arrays */
-static void spl2_grow(unsigned char in[SPL2_H][SPL2_W], unsigned char out[SPL2_H][SPL2_W])
-{
-	int x, y;
-
-	for (y = 0; y < SPL2_H; y++)
-		for (x = 0; x < SPL2_W; x++)
-			out[y][x] = in[y][x] || (x > 0 && in[y][x - 1]) || (x < SPL2_W - 1 && in[y][x + 1]) ||
-			            (y > 0 && in[y - 1][x]) || (y < SPL2_H - 1 && in[y + 1][x]);
-}
-
-/* test 123: the letter area of plate id into m (0 or 1 per pixel); the blobs are found with an iterative flood fill */
-static void spl2_letters(int id, unsigned char m[SPL2_H][SPL2_W])
-{
-	static unsigned char g[SPL2_H][SPL2_W], t[SPL2_H][SPL2_W], seen[SPL2_H][SPL2_W];
-	static unsigned short q[SPL2_H * SPL2_W];
-	static const int ox[4] = {-1, 1, 0, 0}, oy[4] = {0, 0, -1, 1};
-	int x, y, i;
-
-	for (y = 0; y < SPL2_H; y++)
-		for (x = 0; x < SPL2_W; x++) {
-			const uint32_t p = at_px(id, x, y);
-			const int cr = (p >> 16) & 255, cg = (p >> 8) & 255, cb = p & 255;
-
-			m[y][x] = y >= 12 && y <= 36 && x >= 10 && x <= 99 &&
-			          ((cb - cr > 45 && cb > 120) || (cr > 190 && cg > 190 && cb > 190));
-		}
-	spl2_grow(m, g);
-	memset(seen, 0, sizeof(seen));
-	for (y = 0; y < SPL2_H; y++)
-		for (x = 0; x < SPL2_W; x++) {
-			int h = 0, n = 0;
-
-			if (!g[y][x] || seen[y][x])
-				continue;
-			seen[y][x] = 1;
-			q[n++] = (unsigned short)(y * SPL2_W + x);
-			while (h < n) {
-				const int cy = q[h] / SPL2_W, cx = q[h] % SPL2_W;
-
-				h++;
-				for (i = 0; i < 4; i++) {
-					const int nx = cx + ox[i], ny = cy + oy[i];
-
-					if (nx >= 0 && nx < SPL2_W && ny >= 0 && ny < SPL2_H && g[ny][nx] && !seen[ny][nx]) {
-						seen[ny][nx] = 1;
-						q[n++] = (unsigned short)(ny * SPL2_W + nx);
-					}
-				}
-			}
-			if (n < 8) /* the metal's highlights */
-				for (i = 0; i < n; i++)
-					g[q[i] / SPL2_W][q[i] % SPL2_W] = 0;
-		}
-	spl2_grow(g, t);
-	spl2_grow(t, m);
-}
-
-/* test 123: a float channel to a byte (rounded, clamped) */
-static int spl2_c(float v)
-{
-	const int i = (int)(v + 0.5f);
-
-	return i < 0 ? 0 : i > 255 ? 255 : i;
-}
-
-/* test 123: the colour s (r, g, b) at alpha sa composited over the pixel d (its alpha kept) */
-static void spl2_over(uint32_t *d, int r, int g, int b, float sa)
-{
-	const uint32_t p = *d;
-	const float da = (p >> 24) / 255.0f, oa = sa + da * (1 - sa);
-	float dr, dg, db;
-
-	if (oa <= 0)
-		return;
-	dr = ((p >> 16) & 255) * da * (1 - sa);
-	dg = ((p >> 8) & 255) * da * (1 - sa);
-	db = (p & 255) * da * (1 - sa);
-	*d = (p & 0xFF000000u) | (uint32_t)spl2_c((r * sa + dr) / oa) << 16 | (uint32_t)spl2_c((g * sa + dg) / oa) << 8 |
-	     (uint32_t)spl2_c((b * sa + db) / oa);
-}
-
-/* test 123: STORY's plate into t_splate2 (after spl_make: spl is the word); 0 = made, else the sign with the word */
-static int splate2_make(void)
-{
-	int k, x, y, j, i;
-
-	for (k = 0; k < SPL2_N; k++) {
-		const struct la_rect *r = &la_sprites[spl2_from[k]];
-
-		if (r->w != SPL2_W || r->h != SPL2_H)
-			return -1;
-		spl2_letters(spl2_from[k], spl2_m[k]);
-	}
-	for (y = 0; y < SPL2_H; y++) /* the average where no plate has letters */
-		for (x = 0; x < SPL2_W; x++) {
-			float s[4] = {0, 0, 0, 0};
-			int n = 0;
-
-			for (k = 0; k < SPL2_N; k++) {
-				const uint32_t p = at_px(spl2_from[k], x, y);
-
-				if (spl2_m[k][y][x])
-					continue;
-				n++;
-				s[0] += (p >> 16) & 255;
-				s[1] += (p >> 8) & 255;
-				s[2] += p & 255;
-				s[3] += p >> 24;
-			}
-			spl2_hole[y][x] = !n;
-			for (j = 0; j < 4 && n; j++)
-				spl2_base[y][x][j] = s[j] / n;
-		}
-	for (y = 0; y < SPL2_H; y++) { /* each hole along its row, between the nearest pixels that are not */
-		x = 0;
-		while (x < SPL2_W) {
-			int a, b, l, rr, xx;
-
-			if (!spl2_hole[y][x]) {
-				x++;
-				continue;
-			}
-			a = x;
-			while (x < SPL2_W && spl2_hole[y][x])
-				x++;
-			b = x - 1;
-			l = a - 1;
-			rr = b + 1;
-			for (xx = a; xx <= b; xx++)
-				for (j = 0; j < 4; j++) {
-					float v = 0;
-
-					if (l >= 0 && rr < SPL2_W)
-						v = spl2_base[y][l][j] + (spl2_base[y][rr][j] - spl2_base[y][l][j]) * (float)(xx - l) / (float)(rr - l);
-					else if (l >= 0)
-						v = spl2_base[y][l][j];
-					else if (rr < SPL2_W)
-						v = spl2_base[y][rr][j];
-					spl2_base[y][xx][j] = v;
-				}
-		}
-	}
-	/* test 172: the blank plate (before STORY's word) as its own texture, for BOOK's plate (same size and shape) */
-	if (!make_tex(&t_bplate, NULL, SPL2_W, SPL2_H)) {
-		for (y = 0; y < SPL2_H; y++)
-			for (x = 0; x < SPL2_W; x++) {
-				const float *f = spl2_base[y][x];
-
-				t_bplate.texels[(size_t)y * t_bplate.pitch + x] = (uint32_t)spl2_c(f[3]) << 24 |
-				    (uint32_t)spl2_c(f[0]) << 16 | (uint32_t)spl2_c(f[1]) << 8 | (uint32_t)spl2_c(f[2]);
-			}
-		xsdk_gpu_invalidate(t_bplate.address, t_bplate.size_bytes);
-		bplate_ok = 1;
-		bplate_hi_ok = !tex_dup2(&t_bplate_hi, &t_bplate, SPL2_W, SPL2_H); /* test 177: sharp bilinear copy */
-	}
-	for (y = 0; y < SPL2_H; y++)
-		for (x = 0; x < SPL2_W; x++) {
-			const float *f = spl2_base[y][x];
-
-			spl2_img[y * SPL2_W + x] = (uint32_t)spl2_c(f[3]) << 24 | (uint32_t)spl2_c(f[0]) << 16 |
-			                           (uint32_t)spl2_c(f[1]) << 8 | (uint32_t)spl2_c(f[2]);
-		}
-	/* the word: spl (47 x 22, premultiplied bilinear) to 54 x 25 */
-	for (y = 0; y < SPL2_WH; y++)
-		for (x = 0; x < SPL2_WW; x++) {
-			const float sx = (x + 0.5f) * SPL_W / SPL2_WW - 0.5f, sy = (y + 0.5f) * SPL_H / SPL2_WH - 0.5f;
-			const int x0 = sx < 0 ? -1 : (int)sx, y0 = sy < 0 ? -1 : (int)sy;
-			const float fx = sx - x0, fy = sy - y0;
-			float wa = 0, wr = 0, wg = 0, wb = 0;
-
-			for (j = 0; j < 2; j++)
-				for (i = 0; i < 2; i++) {
-					const int cx = x0 + i < 0 ? 0 : x0 + i >= SPL_W ? SPL_W - 1 : x0 + i;
-					const int cy = y0 + j < 0 ? 0 : y0 + j >= SPL_H ? SPL_H - 1 : y0 + j;
-					const float wt = (i ? fx : 1 - fx) * (j ? fy : 1 - fy);
-					const uint32_t p = spl[cy * SPL_W + cx];
-					const float a = wt * (p >> 24);
-
-					wa += a;
-					wr += a * ((p >> 16) & 255);
-					wg += a * ((p >> 8) & 255);
-					wb += a * (p & 255);
-				}
-			spl2_wd[y][x] = wa > 0 ? (uint32_t)spl2_c(wa) << 24 | (uint32_t)spl2_c(wr / wa) << 16 |
-			                         (uint32_t)spl2_c(wg / wa) << 8 | (uint32_t)spl2_c(wb / wa) : 0;
-		}
-	for (y = 0; y < SPL2_WH; y++) /* the shadow: black at 150 of 255 where the word is, 2 pixels down and right */
-		for (x = 0; x < SPL2_WW; x++) {
-			const uint32_t p = spl2_wd[y][x];
-
-			if (p >> 24)
-				spl2_over(&spl2_img[(15 + y) * SPL2_W + 31 + x], 0, 0, 0, (p >> 24) / 255.0f * 150 / 255);
-		}
-	for (y = 0; y < SPL2_WH; y++) /* the word */
-		for (x = 0; x < SPL2_WW; x++) {
-			const uint32_t p = spl2_wd[y][x];
-
-			if (p >> 24)
-				spl2_over(&spl2_img[(13 + y) * SPL2_W + 29 + x], (p >> 16) & 255, (p >> 8) & 255, p & 255,
-				          (p >> 24) / 255.0f);
-		}
-	if (make_tex(&t_splate2, NULL, SPL2_W, SPL2_H))
-		return -1;
-	for (y = 0; y < SPL2_H; y++)
-		for (x = 0; x < SPL2_W; x++)
-			t_splate2.texels[(size_t)y * t_splate2.pitch + x] = spl2_img[y * SPL2_W + x];
-	xsdk_gpu_invalidate(t_splate2.address, t_splate2.size_bytes);
-	splate2_hi_ok = !tex_dup2(&t_splate2_hi, &t_splate2, SPL2_W, SPL2_H); /* test 177: sharp bilinear copy */
-	log_printf(C_WHITE, "STORY: ITS PLATE MADE FROM THE PS2 PLATES (GALLERY, EXIT, ARRANGE)");
-	return 0;
-}
-
-static XsdkTexture t_bword;
-static XsdkTexture t_bword_hi; /* test 177: 2x nearest copy, drawn bilinear */
-static int bword_ok;
-static int bword_hi_ok;
-/* test 177 (user: BOOK's colour as the other options): the plates' letter colours */
-static const float bk_out[3] = {0.16f, 0.40f, 0.78f};
-static const float bk_body[3] = {0.94f, 0.96f, 1.0f};
-
-/* test 177 FIX 1: BOOK's word as a recoloured texture of the atlas font (the black edge/shadow
- * stay black under a tint, so the tint alone could not match the plates' letters) */
-static int bword_make(void)
-{
-	static const char word[] = "BOOK";
-	const struct la_rect *f = &la_sprites[LS_FONT];
-	const int cw = (int)LA_FONT_CW, ch = (int)LA_FONT_CH;
-	int i, py, px;
-
-	if (make_tex(&t_bword, NULL, 4 * LA_FONT_CW, LA_FONT_CH))
-		return -1;
-	for (i = 0; word[i]; i++) {
-		const unsigned c = (unsigned char)word[i];
-		const int u = f->x + (int)((c - 0x20) % 32) * cw;
-		const int v = f->y + (int)((c - 0x20) / 32) * ch;
-
-		for (py = 0; py < ch; py++)
-			for (px = 0; px < cw; px++) {
-				const uint32_t p = t_atlas.texels[(size_t)(v + py) * t_atlas.pitch + u + px];
-				const unsigned a = (p >> 24) & 255;
-				unsigned r, g, b, m;
-				float l;
-
-				if (a == 0) {
-					t_bword.texels[(size_t)py * t_bword.pitch + i * cw + px] = 0;
-					continue;
-				}
-				r = (p >> 16) & 255;
-				g = (p >> 8) & 255;
-				b = p & 255;
-				m = r > g ? r : g;
-				if (b > m) m = b;
-				l = (float)m / 255.0f;
-				/* per channel: bk_out + (bk_body - bk_out) * l, then * 255, clamped */
-				r = (unsigned)((bk_out[0] + (bk_body[0] - bk_out[0]) * l) * 255.0f + 0.5f);
-				g = (unsigned)((bk_out[1] + (bk_body[1] - bk_out[1]) * l) * 255.0f + 0.5f);
-				b = (unsigned)((bk_out[2] + (bk_body[2] - bk_out[2]) * l) * 255.0f + 0.5f);
-				if (r > 255) r = 255;
-				if (g > 255) g = 255;
-				if (b > 255) b = 255;
-				t_bword.texels[(size_t)py * t_bword.pitch + i * cw + px] = (a << 24) | (r << 16) | (g << 8) | b;
-			}
-	}
-	xsdk_gpu_invalidate(t_bword.address, t_bword.size_bytes);
-	bword_hi_ok = !tex_dup2(&t_bword_hi, &t_bword, 4 * LA_FONT_CW, LA_FONT_CH); /* test 177: sharp bilinear copy */
-	log_printf(C_WHITE, "BOOK: ITS WORD MADE FROM THE FONT, RECOLOURED AS THE PLATES' LETTERS");
-	return 0;
-}
-
 /* zlib data of w x h pixels as bytes A R G B into texture t at x0, y0 (test 97: Kuro BL's logo into the atlas) */
 static int unpack_into(XsdkTexture *t, const unsigned char *z, unsigned zn, unsigned x0, unsigned y0, unsigned w,
                        unsigned h)
@@ -1798,102 +1366,22 @@ static int tate_art_unpack(XsdkTexture *t)
 	return 0;
 }
 
-/* ---- test 75: the gallery's data (gallery.dat, tools/launcher/mkgallery.py) and the thread that reads and unpacks --- */
+/* ---- test 206: the gallery's data and the thread that reads it ----------------------------------------------------- */
 
-#define GAL_FILE "PS2DATA.BIN'S GALLERY" /* test 97: ps2data.bin's blob (was gallery.dat beside this .xex) */
+#define GAL_FILE "IBARABOOK.DAT"
 #define MUSIC_FILE "THE MUSIC IN THE XEX" /* test 97: gen/launcher/gallery_mp3.z (was gallery.mp3 beside it; user
                                            * 2026-10-26: 05.Endress_Train.mp3) */
-#define GAL_SHEETS 5             /* thumbnail sheets, 18 pictures each */
-#define GAL_PICS 78
-#define GAL_PAGES 13
-#define GAL_SHEET_W 420
-#define GAL_SHEET_H 432
-#define GAL_PIC_W 896            /* the picture textures: the largest whole picture */
+#define TH_W 94                  /* a thumbnail: a page's 1280 x 1914 */
+#define TH_H 141
+#define TH_COLS 13               /* the THUMBS entry's cells (tools/book/addthumbs.py) */
+#define TH_ROWS 8
+#define TH_N (TH_COLS * TH_ROWS)
 #define LOAD_THREAD 2
 
-struct gal_entry {
-	unsigned off, zlen, w, h, fmt, ncol, whole_w, whole_h, x, y;
-};
-static struct gal_entry gal_e[GAL_SHEETS + GAL_PICS];
-static unsigned char *gal_dat;
-static unsigned gal_bytes;
-static XsdkTexture t_sheet[GAL_SHEETS], t_pic[2];
-static int gal_textures;               /* the textures made (video_init) */
-static volatile int gal_ready;         /* 1 = the sheets unpacked, -1 = no gallery */
+static XsdkTexture t_thumb;            /* the thumbnails, each with its edge pixels once more round it */
+static volatile int gal_textures;      /* the texture made (video_init) */
+static volatile int gal_ready;         /* 1 = the pages and thumbnails in, -1 = no gallery */
 static volatile int music_ready;       /* 1 = the MP3 set in lsound, -1 = none */
-static volatile unsigned pic_req, pic_done, pic_ms;
-static volatile int pic_req_n, pic_req_slot;
-static volatile unsigned slot_used[2]; /* the frame each picture texture was last drawn in */
-
-/* ---- test 121 (user: "an image slide inside the main menu itself labeled "story", above the quit options ... same
- * commands as the gallery mode; except this one will be both in english and japanese (press X to swap language when
- * highlighting story on the launcher menu, play the unused PS2 track 17 Unlisted)"): STORY. The site's slides from
- * ibaraweb.dat beside this .xex (webdat.c, tools/web/mkweb.py): 1280 x 720 each, a tall one as 720-high chunks; the
- * music is UNLISTED (SEQ 11-12) from ps2music.bin's bgm.05, decoded here as ps2music.c's reader plays it.
- * Textures: 1280 x 720, SL_SLOTS of them, or as many as memory gives, down to SL_SLOTS_MIN (sl_slots); the load
- * thread decodes one request at a time into a texture the main thread has tagged free (sl_tag). */
-#define STORY_FILE "ibaraweb.dat"
-#define PS2N_MUSIC "ps2music.bin"
-#define SL_W 1280
-#define SL_H 720
-#define SL_SLOTS 6              /* test 197: 16:9 TATE reads up to 5 chunks, one more for the next slide */
-#define SL_SLOTS_MIN 4         /* enough for the wide view */
-#define SL_LOOK 256            /* chunks read this far (source pixels) before the view reaches them */
-#define SL_STEP 12             /* UP / DOWN unzoomed, a frame (source pixels, held) */
-#define SL_PAN 4               /* the d-pad zoomed, a frame */
-#define SM_STREAM 5            /* ps2music.bin's bgm.05: UNLISTED (SEQ 11-12), ps2music.c's st_tab[5] */
-#define SM_N 7516824u          /* its samples to the end flag */
-#define SM_P 5580648u          /* its loop: at n back to n - P */
-#define SM_VOL 0x55            /* its list volume of 128 (SLPM_663.01 0x210F28); test 122: not applied (sm_decode) */
-#define SM_XFADE 220           /* the loop's crossfade (ps2music.c's XFADE) */
-#define SM_BLK 17920u          /* samples per channel in a 0x2800-byte block */
-#define SM_BLK_BYTES 0x2800u
-#define SM_DATA_AT 0x800u      /* a stream's first block, after its BG00 and VAGp headers */
-#define SM_PAIRS 3             /* block pairs a read takes */
-
-struct sl_item {
-	unsigned char group, chunks; /* group: 0 STORY, 1 SYSTEM, 2 STAGE, 3 CHARACTER */
-	char label[31];
-};
-static struct sl_item *sl_idx;   /* story.idx: the slides (the same list in both languages) */
-static unsigned sl_n;
-static volatile int story_ready; /* 1 = the index in (MODE SELECT's STORY row), -1 = no ibaraweb.dat */
-static volatile int sm_ready;    /* 1 = UNLISTED in lsound, -1 = none (a silent viewer), 0 = not yet */
-static int story_lang;           /* 0 = English, 1 = Japanese (X on STORY; the session's) */
-static XsdkTexture t_story[SL_SLOTS];
-static int sl_slots;           /* test 197: the textures there are (video_init) */
-static volatile unsigned sl_used[SL_SLOTS]; /* the frame each texture was last drawn in */
-struct sl_tag {
-	int slide, chunk, lang;      /* what the texture holds; slide -1 = none (or being decoded) */
-};
-static struct sl_tag sl_tab[SL_SLOTS]; /* the main thread's */
-static volatile unsigned sl_req, sl_done; /* one request at a time: asked, done */
-static volatile int sl_rq_slot, sl_rq_slide, sl_rq_chunk, sl_rq_lang, sl_rq_bad;
-static volatile unsigned sl_ms;  /* the last decode's time (the log) */
-static int sl_pend, sl_pend_slot, sl_pend_slide, sl_pend_chunk, sl_pend_lang; /* the main thread's copy */
-static int sl_cur, sl_target, sl_zoom, sl_overlay; /* on screen, wanted (LB / RB), zoomed, the label window */
-static float sl_vx, sl_vy;       /* the viewport's top left, in the slide's pixels */
-
-static unsigned be32(const unsigned char *p)
-{
-	return (unsigned)p[0] << 24 | (unsigned)p[1] << 16 | (unsigned)p[2] << 8 | p[3];
-}
-
-static unsigned be16(const unsigned char *p)
-{
-	return (unsigned)p[0] << 8 | p[1];
-}
-
-/* test 97: the gallery's file, ps2data.bin's blob (was gallery.dat beside this .xex) into a new buffer (*n its
- * bytes); NULL = not there or damaged */
-static unsigned char *gal_read(unsigned *n)
-{
-	uint32_t got;
-	unsigned char *b = ps2data_load(PS2N_GALLERY, &got);
-
-	*n = b ? (unsigned)got : 0;
-	return b;
-}
 
 /* test 97: the gallery's music, inside this .xex (launcher/gallery_mp3.S: gen/launcher/gallery_mp3.z, the MP3's
  * frames zlib'd by tools/launcher/mkmp3.py) inflated into a new buffer (*n its bytes), its CRC checked; NULL = it did
@@ -1922,89 +1410,48 @@ static unsigned char *music_unpack(unsigned *n)
 	return b;
 }
 
-/* gallery.dat's table checked into gal_e; 0 = good */
-static int gal_parse(void)
+/* thumbnail i (from 0) = the TH_W x TH_H pixels at px, stride a row; NULL = a dark one */
+static void thumb_put(int i, const uint32_t *px, size_t stride)
 {
-	unsigned i;
+	volatile uint32_t *at = t_thumb.texels + (size_t)(i / TH_COLS) * (TH_H + 2) * t_thumb.pitch +
+	                        (size_t)(i % TH_COLS) * (TH_W + 2);
+	int x, y;
 
-	if (gal_bytes < 16 + 24 * (GAL_SHEETS + GAL_PICS) || memcmp(gal_dat, "IBGL", 4) || be32(gal_dat + 4) != 1 ||
-	    be32(gal_dat + 8) != GAL_SHEETS || be32(gal_dat + 12) != GAL_PICS)
-		return -1;
-	for (i = 0; i < GAL_SHEETS + GAL_PICS; i++) {
-		const unsigned char *p = gal_dat + 16 + 24 * i;
-		struct gal_entry *e = &gal_e[i];
-		e->off = be32(p);
-		e->zlen = be32(p + 4);
-		e->w = be16(p + 8);
-		e->h = be16(p + 10);
-		e->fmt = be16(p + 12);
-		e->ncol = be16(p + 14);
-		e->whole_w = be16(p + 16);
-		e->whole_h = be16(p + 18);
-		e->x = be16(p + 20);
-		e->y = be16(p + 22);
-		if (e->off > gal_bytes || e->zlen > gal_bytes - e->off || e->w > GAL_PIC_W || e->h > GAL_PIC_W ||
-		    (e->fmt != 1 && e->fmt != 2) || e->ncol > 256 || e->x + e->w > e->whole_w || e->y + e->h > e->whole_h)
-			return -1;
-		if (i < GAL_SHEETS && (e->w != GAL_SHEET_W || e->h != GAL_SHEET_H || e->fmt != 1))
-			return -1;
-	}
-	return 0;
-}
+	for (y = 0; y < TH_H + 2; y++)
+		for (x = 0; x < TH_W + 2; x++) {
+			const int sx = x < 1 ? 0 : x > TH_W ? TH_W - 1 : x - 1, sy = y < 1 ? 0 : y > TH_H ? TH_H - 1 : y - 1;
 
-/* entry e's pixels into texture t (its top-left w x h), A R G B; 0 = done. Format 1: u16 r << 10 | g << 5 | b, each
- * channel << 3 as the PS2's GS takes 5 bits; format 2: its colours, then a byte a pixel. On the load thread: the
- * texture is not drawn meanwhile, the render thread flushes the GPU's caches before it is (xsdk_gpu_invalidate). */
-static int gal_unpack(const struct gal_entry *e, XsdkTexture *t)
-{
-	const size_t n = e->fmt == 1 ? (size_t)e->w * e->h * 2 : (size_t)e->ncol * 4 + (size_t)e->w * e->h;
-	unsigned char *raw = malloc(n);
-	z_stream st;
-	unsigned x, y;
-	int r;
-
-	if (!raw)
-		return -1;
-	memset(&st, 0, sizeof(st));
-	st.next_in = gal_dat + e->off;
-	st.avail_in = e->zlen;
-	st.next_out = raw;
-	st.avail_out = (unsigned)n;
-	if (inflateInit(&st) != Z_OK) {
-		free(raw);
-		return -1;
-	}
-	r = inflate(&st, Z_FINISH);
-	inflateEnd(&st);
-	if (r != Z_STREAM_END || st.avail_out) {
-		free(raw);
-		return -1;
-	}
-	for (y = 0; y < e->h; y++) {
-		volatile uint32_t *row = t->texels + (size_t)y * t->pitch;
-		if (e->fmt == 1) {
-			const unsigned char *p = raw + (size_t)y * e->w * 2;
-			for (x = 0; x < e->w; x++, p += 2) {
-				const unsigned v = (unsigned)p[0] << 8 | p[1];
-				row[x] = 0xFF000000u | ((v >> 10) & 31) << 19 | ((v >> 5) & 31) << 11 | (v & 31) << 3;
-			}
-		} else {
-			const unsigned char *p = raw + (size_t)e->ncol * 4 + (size_t)y * e->w;
-			for (x = 0; x < e->w; x++) {
-				const unsigned char *c = raw + (size_t)p[x] * 4;
-				row[x] = (uint32_t)c[0] << 24 | (uint32_t)c[1] << 16 | (uint32_t)c[2] << 8 | c[3];
-			}
+			at[(size_t)y * t_thumb.pitch + x] = px ? px[(size_t)sy * stride + sx] | 0xFF000000u : 0xFF282430u;
 		}
-	}
-	free(raw);
-	__sync_synchronize();
-	return 0;
 }
 
-/* ---- test 121: STORY's loader (the load thread: its table, its slides on request, UNLISTED) ------------------------ */
+/* the thumbnails: the file's pages from its THUMBS entry, the more pages after them (galpage.c) drawn small */
+static void thumbs_make(int more)
+{
+	const int n = book_pages() < TH_N ? book_pages() : TH_N, own = book_pages() - more;
+	uint32_t *all = book_thumbs(TH_COLS * TH_W, TH_ROWS * TH_H);
+	int i;
+
+	if (!all)
+		log_printf(C_YELLOW, "GALLERY: %s HAS NO THUMBNAILS (AN OLDER ONE: THE PAGES' NUMBERS ALONE)", GAL_FILE);
+	for (i = 0; i < TH_N; i++) {
+		uint32_t *px = i >= own && i < n ? galpage_px(i - own, TH_W, TH_H, 0, TH_H) : NULL;
+
+		if (px)
+			thumb_put(i, px, TH_W);
+		else if (all && i < own)
+			thumb_put(i, all + (size_t)(i / TH_COLS) * TH_H * TH_COLS * TH_W + (size_t)(i % TH_COLS) * TH_W,
+			          TH_COLS * TH_W);
+		else
+			thumb_put(i, NULL, 0);
+		free(px);
+	}
+	free(all);
+	__sync_synchronize();
+}
 
 /* the file beside this .xex for fopen (ps2data.c's form: '\' as '/') */
-static FILE *story_file(const char *name)
+static FILE *data_file(const char *name)
 {
 	char p[260];
 	char *c;
@@ -2015,296 +1462,6 @@ static FILE *story_file(const char *name)
 		if (*c == '\\')
 			*c = '/';
 	return fopen(p, "rb");
-}
-
-/* ibaraweb.dat's table (webdat.c) and story.idx's slides into sl_idx; story_ready 1, or -1 with the log's reason */
-static void story_table(void)
-{
-	char p[260];
-	const struct webdat_entry *e;
-	unsigned char *b;
-	uint64_t t0 = tb_read();
-	unsigned n, i;
-
-	if (launch_path(p, sizeof(p), STORY_FILE) || webdat_open(p)) {
-		log_printf(C_RED, "STORY: %s", webdat_why()[0] ? webdat_why() : "NO IBARAWEB.DAT");
-		story_ready = -1;
-		return;
-	}
-	e = webdat_find("story.idx");
-	b = e ? webdat_read(e) : NULL;
-	if (!b || e->kind != WEBDAT_KIND_RAW || e->bytes < 2 || (n = be16(b)) == 0 || n > 4096 || e->bytes < 2 + 32u * n) {
-		log_printf(C_RED, "STORY: STORY.IDX IS NOT THERE OR DAMAGED (NO STORY)");
-		free(b);
-		story_ready = -1;
-		return;
-	}
-	sl_idx = calloc(n, sizeof(*sl_idx));
-	if (!sl_idx) {
-		log_printf(C_RED, "STORY: NO MEMORY FOR ITS INDEX (NO STORY)");
-		free(b);
-		story_ready = -1;
-		return;
-	}
-	for (i = 0; i < n; i++) {
-		const unsigned char *r = b + 2 + 32 * i;
-		sl_idx[i].group = r[0];
-		sl_idx[i].chunks = r[1] ? r[1] : 1;
-		memcpy(sl_idx[i].label, r + 2, 30);
-		sl_idx[i].label[30] = 0;
-	}
-	free(b);
-	sl_n = n;
-	for (i = 0; i < SL_SLOTS; i++) /* review: no texture holds a slide yet (zero would read as slide 1, chunk 1, EN) */
-		sl_tab[i].slide = -1;
-	__sync_synchronize();
-	story_ready = 1;
-	log_printf(C_WHITE, "STORY: IBARAWEB.DAT READ, %u SLIDES, IN %u MS", n, tb_us(t0, tb_read()) / 1000);
-}
-
-/* a slide's chunk c in language lang (0 EN, 1 JA) decoded (stb_image, webdat.c) into texture slot: 1280 x 720 ARGB32.
- * A chunk that is not there or does not decode is black (the texture cleared). 0 = done. */
-static int sl_decode(int s, int c, int lang, int slot)
-{
-	char name[32];
-	const struct webdat_entry *e;
-	unsigned char *jpg;
-	uint32_t *px;
-	int w = 0, h = 0, x, y;
-	XsdkTexture *t = &t_story[slot];
-
-	snprintf(name, sizeof(name), "st.%s.%02d.%02d", lang ? "ja" : "en", s, c);
-	e = webdat_find(name);
-	jpg = e && e->kind == WEBDAT_KIND_JPEG ? webdat_read(e) : NULL;
-	px = jpg ? webdat_jpeg_argb(jpg, e->bytes, &w, &h) : NULL;
-	free(jpg);
-	if (!px || w != SL_W || h != SL_H) {
-		log_printf(C_RED, "STORY: %s %s (BLACK)", name, e ? "DID NOT DECODE" : "IS NOT IN IBARAWEB.DAT");
-		free(px);
-		for (y = 0; y < SL_H; y++)
-			for (x = 0; x < SL_W; x++)
-				t->texels[(size_t)y * t->pitch + x] = 0;
-		__sync_synchronize();
-		return -1;
-	}
-	for (y = 0; y < SL_H; y++)
-		for (x = 0; x < SL_W; x++)
-			t->texels[(size_t)y * t->pitch + x] = px[(size_t)y * SL_W + x];
-	free(px);
-	__sync_synchronize();
-	return 0;
-}
-
-/* the main thread's one request, if any: waits until the texture's last frame is shown, decodes, logs, answers */
-static void sl_serve(void)
-{
-	const unsigned req = sl_req;
-	const int s = sl_rq_slide, c = sl_rq_chunk, k = sl_rq_slot;
-	uint64_t t0;
-	int r;
-
-	if (req == sl_done)
-		return;
-	while ((int)(frame - sl_used[k]) < SLOTS)
-		xsdk_thread_sleep(1);
-	t0 = tb_read();
-	r = sl_decode(s, c, sl_rq_lang, k);
-	sl_rq_bad = r;
-	sl_ms = tb_us(t0, tb_read()) / 1000;
-	if (!r && c == 0)
-		log_printf(C_WHITE, "STORY: SLIDE %d / %u %s (%u CHUNKS) DECODED IN %u MS", s + 1, sl_n, sl_idx[s].label,
-		           (unsigned)sl_idx[s].chunks, sl_ms);
-	else if (!r)
-		log_printf(C_WHITE, "STORY: SLIDE %d / %u CHUNK %d / %u DECODED IN %u MS", s + 1, sl_n, c + 1,
-		           (unsigned)sl_idx[s].chunks, sl_ms);
-	__sync_synchronize();
-	sl_done = req;
-}
-
-/* the sqrt for the RMS (Newton; libm is not linked) */
-static double ld_sqrt(double x)
-{
-	double r = x > 1 ? x : 1;
-	int i;
-
-	if (x <= 0)
-		return 0;
-	for (i = 0; i < 60; i++)
-		r = 0.5 * (r + x / r);
-	return r;
-}
-
-/* the ADPCM frame (28 samples, SPU) of ps2music.c's adpcm_frame: the channel's last two samples in h */
-static void sm_frame(const unsigned char *f, int *h, int16_t *out)
-{
-	static const int coef[5][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}};
-	const int shift = f[0] & 15, sh = shift <= 12 ? 12 - shift : 0;
-	int filt = f[0] >> 4, h1 = h[0], h2 = h[1], i;
-
-	if (filt > 4)
-		filt = 0;
-	for (i = 0; i < 28; i++) {
-		int nib = i & 1 ? f[2 + i / 2] >> 4 : f[2 + i / 2] & 15, s;
-		if (nib >= 8)
-			nib -= 16;
-		s = nib * (1 << sh) + ((h1 * coef[filt][0] + h2 * coef[filt][1] + 32) >> 6);
-		s = s > 32767 ? 32767 : s < -32768 ? -32768 : s;
-		out[i] = (int16_t)s;
-		h2 = h1;
-		h1 = s;
-	}
-	h[0] = h1;
-	h[1] = h2;
-}
-
-/* test 121: UNLISTED (SEQ 11-12) from ps2music.bin's bgm.05 (ps2music.c's reader: 2 channels' blocks of 0x2800 bytes,
- * L then R, from 0x800 of the entry; SPU ADPCM 44.1 kHz). The whole stream decoded in order (SM_N samples); its loop
- * as the reader plays it: the last SM_XFADE samples blended with the ones SM_P before them, so lsound loops from
- * SM_N - SM_P. The volume: the stream's own (test 122: SM_VOL no longer applied). Returns frames of L R s16 (*frames, *loop_at), NULL with *why. */
-static int16_t *sm_decode(unsigned *frames, unsigned *loop_at, const char **why)
-{
-	unsigned char hd[64], ent[64], sh[0x80], *buf = NULL;
-	int16_t *out = NULL;
-	FILE *f;
-	uint32_t off, size, done = 0, b0, blocks, i;
-	int hist[2][2];
-
-	*frames = *loop_at = 0;
-	f = story_file(PS2N_MUSIC);
-	if (!f) {
-		*why = "NO PS2MUSIC.BIN BESIDE THE XEX FILES";
-		return NULL;
-	}
-	if (fread(hd, 1, 64, f) != 64 || memcmp(hd, PS2DATA_MAGIC, 8) || be32(hd + 8) != PS2DATA_VERSION ||
-	    be32(hd + 12) <= SM_STREAM || be32(hd + 16) != 64) {
-		*why = "PS2MUSIC.BIN IS NOT IBARA360'S";
-		goto end;
-	}
-	if (fseek(f, 64L + 64L * SM_STREAM, SEEK_SET) || fread(ent, 1, 64, f) != 64 ||
-	    strncmp((const char *)ent, "bgm.05", 32)) {
-		*why = "PS2MUSIC.BIN HAS NO BGM.05";
-		goto end;
-	}
-	off = be32(ent + 32);
-	size = be32(ent + 40);
-	if (be32(ent + 36) != size || size < SM_DATA_AT + 2 * SM_BLK_BYTES) {
-		*why = "PS2MUSIC.BIN'S BGM.05 IS DAMAGED";
-		goto end;
-	}
-	if (fseek(f, (long)off, SEEK_SET) || fread(sh, 1, sizeof(sh), f) != sizeof(sh) || memcmp(sh, "BG00", 4) ||
-	    memcmp(sh + 0x40, "VAGp", 4) || (be32(sh + 0x4C) / 16) * 28 - 28 != SM_N) { /* ps2music.c's checks */
-		*why = "PS2MUSIC.BIN'S BGM.05 IS NOT AS EXPECTED";
-		goto end;
-	}
-	blocks = (size - SM_DATA_AT) / (2 * SM_BLK_BYTES);
-	if ((uint64_t)blocks * SM_BLK < SM_N) {
-		*why = "PS2MUSIC.BIN'S BGM.05 IS CUT SHORT";
-		goto end;
-	}
-	out = malloc((size_t)SM_N * 2 * sizeof(int16_t));
-	buf = malloc(SM_PAIRS * 2 * SM_BLK_BYTES);
-	if (!out || !buf) {
-		*why = "NO MEMORY FOR UNLISTED";
-		free(out);
-		out = NULL;
-		goto end;
-	}
-	memset(hist, 0, sizeof(hist));
-	for (b0 = 0; b0 < blocks && done < SM_N; b0 += SM_PAIRS) {
-		const uint32_t nb = blocks - b0 < SM_PAIRS ? blocks - b0 : SM_PAIRS;
-		uint32_t j;
-
-		if (fseek(f, (long)(off + SM_DATA_AT + b0 * 2 * SM_BLK_BYTES), SEEK_SET) ||
-		    fread(buf, 1, nb * 2 * SM_BLK_BYTES, f) != nb * 2 * SM_BLK_BYTES) {
-			*why = "PS2MUSIC.BIN'S BGM.05 DID NOT READ";
-			free(out);
-			out = NULL;
-			goto end;
-		}
-		for (j = 0; j < nb && done < SM_N; j++) {
-			const unsigned char *lb = buf + j * 2 * SM_BLK_BYTES, *rb = lb + SM_BLK_BYTES;
-			uint32_t fr;
-
-			for (fr = 0; fr < SM_BLK / 28 && done < SM_N; fr++) {
-				int16_t pl[28], pr[28];
-				int k;
-
-				sm_frame(lb + fr * 16, hist[0], pl);
-				sm_frame(rb + fr * 16, hist[1], pr);
-				for (k = 0; k < 28 && done < SM_N; k++, done++) {
-					out[2 * done] = pl[k];
-					out[2 * done + 1] = pr[k];
-				}
-			}
-		}
-	}
-	if (done != SM_N) {
-		*why = "PS2MUSIC.BIN'S BGM.05 IS CUT SHORT";
-		free(out);
-		out = NULL;
-		goto end;
-	}
-	for (i = SM_N - SM_XFADE; i < SM_N; i++) { /* the loop's crossfade (ps2music.c's reader, sample for sample) */
-		const int j = (int)(i - (SM_N - SM_XFADE)), q = (int)(i - SM_P);
-		int ch;
-
-		for (ch = 0; ch < 2; ch++) {
-			const int a = out[2 * i + ch], b = out[2 * q + ch];
-			out[2 * i + ch] = (int16_t)((a * (SM_XFADE - 1 - j) + b * j) / (SM_XFADE - 1));
-		}
-	}
-	/* test 122 (user: "the music in the story gallery is too quiet, have it match the volume of the other sounds"):
-	 * the list volume (SM_VOL / 128) is no longer applied; the decoder's own s16 output is the level (the loop's
-	 * crossfade is a blend of two in-range samples, so nothing clips and no gain is added) */
-	*frames = SM_N;
-	*loop_at = SM_N - SM_P;
-end:
-	free(buf);
-	fclose(f);
-	return out;
-}
-
-/* test 121: UNLISTED into lsound (sm_ready), with its RMS and the time in the log. On a thread of its own (LOAD_THREAD's
- * hardware thread): the load thread serves pictures and slides meanwhile. */
-static uint32_t story_music_task(void *u)
-{
-	const char *why = "";
-	uint64_t t0 = tb_read();
-	unsigned frames = 0, loop = 0, i;
-	int16_t *pcm;
-	double sum = 0;
-
-	pcm = sm_decode(&frames, &loop, &why);
-	if (!pcm) {
-		sm_ready = -1;
-		log_printf(C_YELLOW, "STORY: MUSIC UNLISTED NOT HERE (%s): SILENT VIEWER", why);
-	} else {
-		const unsigned ms = tb_us(t0, tb_read()) / 1000;
-		double rms;
-		for (i = 0; i < 2 * frames; i++)
-			sum += (double)pcm[i] * (double)pcm[i];
-		rms = ld_sqrt(sum / (2.0 * frames)) / 32768.0;
-		lsound_music_set_pcm(pcm, frames, loop); /* kept for good */
-		__sync_synchronize();
-		sm_ready = 1;
-		log_printf(C_WHITE, "STORY: MUSIC UNLISTED (SEQ 11-12) DECODED, %u FRAMES, IN %u MS, RMS %u PPM", frames, ms,
-		           (unsigned)(rms * 1000000.0));
-	}
-	(void)u;
-	return 0;
-}
-
-/* test 121: story_music_task started, sm_ready -1 if it cannot start */
-static void story_music_start(void)
-{
-	HANDLE h;
-
-	if (NT_SUCCESS(xsdk_thread_create_on(&h, 128 * 1024, story_music_task, NULL, LOAD_THREAD))) {
-		NtClose(h);
-	} else {
-		sm_ready = -1;
-		log_printf(C_RED, "STORY: NO THREAD FOR UNLISTED (SILENT VIEWER)");
-	}
 }
 
 /* test 172: BOOK's 5x7 font (copied from source/main.c's font table; bit 0x10 = the leftmost column) */
@@ -2351,43 +1508,45 @@ static const unsigned char *book_glyph5(char c)
 		c = '?';
 	return book_font5[c - 32];
 }
-/* the gallery's file (its sheets unpacked), then the music's; then the pictures asked for, one at a time, each into the
- * picture texture not on screen once its last frame has been shown (SLOTS frames of vertices, two of presenting) */
+
+/* the gallery: the book's table, the pages from ps2data.bin after it, the English text, the thumbnails; then its music */
 static uint32_t load_task(void *u)
 {
 	uint64_t t0 = tb_read();
-	unsigned n, hz = 0, s;
+	unsigned n = 0, hz = 0;
 	unsigned char *m;
+	int more = 0;
 
 	(void)u;
 	while (!gal_textures)
 		xsdk_thread_sleep(5);
-	story_table(); /* test 121: ibaraweb.dat's index (the STORY row) */
-	book_init(book_glyph5); /* test 172: ibarabook.dat's table (the BOOK row, it_on); logs its own reason */
-	en_init();              /* test 174: ibarabook_en.txt beside it (the BOOK's X English view) */
-	gal_dat = gal_read(&gal_bytes);
-	if (!gal_dat || gal_parse()) {
-		log_printf(C_RED, "GALLERY: %s %s (NO GALLERY)", GAL_FILE, gal_dat ? "IS NOT THE GALLERY'S" : "IS NOT THERE");
-		gal_ready = -1;
-	} else {
-		for (s = 0; s < GAL_SHEETS && !gal_unpack(&gal_e[s], &t_sheet[s]); s++)
-			;
-		if (s < GAL_SHEETS) {
-			log_printf(C_RED, "GALLERY: %s'S SHEET %u DID NOT UNPACK (NO GALLERY)", GAL_FILE, s);
-			gal_ready = -1;
+	book_init(book_glyph5); /* test 172: ibarabook.dat's table; logs its own reason */
+	if (book_avail() && ps2) { /* test 206 */
+		if (galpage_init()) {
+			log_printf(C_YELLOW, "GALLERY: %s (THE BOOK'S PAGES ALONE)", galpage_why());
 		} else {
-			log_printf(C_WHITE, "GALLERY: %s READ, %u BYTES, %u SHEETS + %u PICTURES, IN %u MS", GAL_FILE, gal_bytes,
-			           GAL_SHEETS, GAL_PICS, tb_us(t0, tb_read()) / 1000);
-			gal_ready = 1;
+			more = GALPAGE_N;
+			book_set_extra(more, galpage_px);
 		}
 	}
+	en_init(); /* test 174: ibarabook_en.txt beside it (X, the English view) */
+	if (!book_avail()) {
+		log_printf(C_RED, "GALLERY: %s (NO GALLERY)", book_why());
+		log_printf(C_WHITE, "GALLERY: %s LEFT PACKED (NO GALLERY)", MUSIC_FILE);
+		music_ready = -1;
+		__sync_synchronize();
+		gal_ready = -1;
+		return 0;
+	}
+	thumbs_make(more);
+	log_printf(C_WHITE, "GALLERY: %d PAGES (%d FROM PS2DATA.BIN), THEIR THUMBNAILS IN %u MS", book_pages(), more,
+	           tb_us(t0, tb_read()) / 1000);
+	gal_ready = 1;
 	t0 = tb_read();
-	m = gal_ready > 0 ? music_unpack(&n) : NULL; /* test 97: no gallery, no need of its music */
+	m = music_unpack(&n);
 	if (m)
 		hz = (unsigned)lsound_music_set(m, n);
-	if (gal_ready <= 0) {
-		log_printf(C_WHITE, "GALLERY: %s LEFT PACKED (NO GALLERY)", MUSIC_FILE);
-	} else if (!m) {
+	if (!m) {
 		log_printf(C_RED, "GALLERY: %s DID NOT UNPACK (THE GALLERY WITHOUT MUSIC)", MUSIC_FILE);
 	} else if (!hz) {
 		log_printf(C_RED, "GALLERY: %s HAS NO MP3 FRAME (THE GALLERY WITHOUT MUSIC)", MUSIC_FILE);
@@ -2397,27 +1556,6 @@ static uint32_t load_task(void *u)
 		           (unsigned)GALLERY_MP3_Z_BYTES, (unsigned)GALLERY_MP3_KBPS, hz, tb_us(t0, tb_read()) / 1000);
 	}
 	music_ready = hz ? 1 : -1;
-	if (story_ready > 0) /* test 199: 30 MB of music only with a STORY to play it in */
-		story_music_start(); /* test 121: UNLISTED for the STORY viewer */
-	for (;;) { /* test 121: the STORY's slides too, the gallery's pictures only with the gallery */
-		const unsigned req = pic_req;
-		if (gal_ready > 0 && req != pic_done) {
-			const int k = pic_req_slot, pn = pic_req_n;
-			__sync_synchronize();
-			while ((int)(frame - slot_used[k]) < SLOTS)
-				xsdk_thread_sleep(1);
-			t0 = tb_read();
-			if (gal_unpack(&gal_e[GAL_SHEETS + pn], &t_pic[k])) {
-				log_printf(C_RED, "GALLERY: PICTURE %d DID NOT UNPACK", pn + 1);
-				put_px(&t_pic[k], NULL, 0, 0, GAL_PIC_W, GAL_PIC_W); /* test 199: not the last picture again */
-			}
-			pic_ms = tb_us(t0, tb_read()) / 1000;
-			__sync_synchronize();
-			pic_done = req;
-		}
-		sl_serve(); /* test 121: one STORY slide (or chunk) when asked */
-		xsdk_thread_sleep(1);
-	}
 	return 0;
 }
 
@@ -2930,7 +2068,7 @@ static void cdtitle_load(void)
 	cdt_rng = (uint32_t)tb_read() ^ (uint32_t)(tb_read() >> 32);
 	if (!cdt_rng) cdt_rng = 1;
 
-	f = story_file("cdvoice.bin");
+	f = data_file("cdvoice.bin");
 	if (!f) {
 		log_printf(C_YELLOW, "LAUNCHER: CD VOICES: NO CDVOICE.BIN: THE PS2 PORT'S TITLE VOICES");
 		return;
@@ -3120,12 +2258,6 @@ static int video_init(void)
 	if (atlas2_ok)
 		log_printf(C_WHITE, "LAUNCHER: SHARP ATLAS %ux%u (%u KB)", LA_ATLAS_W * 2, LA_ATLAS_H * 2,
 		           (unsigned)(LA_ATLAS_W * 2 * LA_ATLAS_H * 2 * 4 / 1024));
-	if (ps2) { /* test 122: STORY's word from the atlas (none: the STORY text) */
-		splate_ok = !spl_make();
-		/* test 123: STORY's plate from the PS2 plates (none: the sign with the word) */
-		splate2_ok = splate_ok && !splate2_make();
-		bword_ok = !bword_make();
-	}
 	if (ps2) { /* backlog 2e: TATE's pictures (none on the plain screen: no TATE there) */
 		const uint64_t t0 = tb_read();
 		title_v_ok = !ps2_tex(&t_title_v, PS2N_TITLE_V, LA_TV_W, LA_TV_H);
@@ -3159,22 +2291,9 @@ static int video_init(void)
 		xsdk_gpu_invalidate(t_tick.address, t_tick.size_bytes);
 		tick_ok = 1;
 	}
-	for (i = 0; i < GAL_SHEETS; i++)
-		if (!NT_SUCCESS(xsdk_texture_create(&t_sheet[i], XSDK_FORMAT_A8R8G8B8, GAL_SHEET_W, GAL_SHEET_H, 1, false)))
-			break;
-	if (i < GAL_SHEETS || !NT_SUCCESS(xsdk_texture_create(&t_pic[0], XSDK_FORMAT_A8R8G8B8, GAL_PIC_W, GAL_PIC_W, 1, false)) ||
-	    !NT_SUCCESS(xsdk_texture_create(&t_pic[1], XSDK_FORMAT_A8R8G8B8, GAL_PIC_W, GAL_PIC_W, 1, false))) {
-		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE GALLERY'S TEXTURES");
-		return -1;
-	}
-	for (i = 0; i < SL_SLOTS; i++) /* test 121: the STORY's 1280 x 720 textures */
-		if (!NT_SUCCESS(xsdk_texture_create(&t_story[i], XSDK_FORMAT_A8R8G8B8, SL_W, SL_H, 1, false)))
-			break;
-	sl_slots = i;
-	if (i < SL_SLOTS)
-		log_printf(C_YELLOW, "VIDEO: %d OF %d STORY TEXTURES", i, SL_SLOTS);
-	if (i < SL_SLOTS_MIN) {
-		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE STORY'S TEXTURES");
+	if (!NT_SUCCESS(xsdk_texture_create(&t_thumb, XSDK_FORMAT_A8R8G8B8, TH_COLS * (TH_W + 2), TH_ROWS * (TH_H + 2), 1,
+	                                    false))) {
+		log_printf(C_RED, "VIDEO: NO MEMORY FOR THE GALLERY'S THUMBNAILS");
 		return -1;
 	}
 	__sync_synchronize();
@@ -3210,7 +2329,7 @@ static void present(void)
 	const unsigned words = (unsigned)nq * 6 * LV_F;
 	uint32_t address, base;
 	unsigned i;
-	int k, q;
+	int k;
 
 	for (i = 0; i < words; i++)
 		dst[i] = src[i];
@@ -3229,11 +2348,6 @@ static void present(void)
 		for (k = 0; k < nb; k++) {
 			if (!bt[k].n)
 				continue;
-			if (bt[k].t == &t_pic[0] || bt[k].t == &t_pic[1])
-				slot_used[bt[k].t == &t_pic[1]] = frame;
-			for (q = 0; q < sl_slots; q++) /* test 121: the STORY textures' last frame */
-				if (bt[k].t == &t_story[q])
-					sl_used[q] = frame;
 			xsdk_gpu_set_texture(CARD_FRAG_SAMPLER_0_0, bt[k].t, bt[k].lin ? &s_linear : &s_point);
 			xsdk_gpu_set_vertices(0, base + (uint32_t)bt[k].first * 6 * LV_F * 4, (uint32_t)bt[k].n * 6 * LV_F * 4);
 			xsdk_gpu_draw(XSDK_PRIMITIVE_TRIANGLE_LIST, (uint32_t)bt[k].n * 6);
@@ -3250,7 +2364,7 @@ static void present(void)
 enum {
 	K_UP = 1, K_DOWN = 2, K_A = 4, K_B = 8, K_START = 16, K_BACK = 32,
 	K_LEFT = 64, K_RIGHT = 128, K_LB = 256, K_RB = 512, K_Y = 1024 /* test 75: the gallery's */,
-	K_X = 2048 /* test 121: STORY's language */,
+	K_X = 2048 /* the English view */,
 	K_LT = 4096, K_RT = 8192 /* test 186: the triggers (LT / RT rotate the launcher) */
 };
 static unsigned pad_prev[NPADS];
@@ -3402,51 +2516,17 @@ static unsigned pads_repeat(unsigned press)
 
 enum {
 	ST_TITLE, ST_MODE, ST_GO, ST_EXIT, ST_FAIL,
-	/* test 75, the gallery: the loading gate, its fade in, the thumbnails, a picture loading, a picture, the 2 frames
-	 * between (FUN_001cef60's states 1, 3, 4, 5, 6), its fade out (2) */
-	ST_GAL_ENTER, ST_GAL_IN, ST_GAL_GRID, ST_GAL_LOAD, ST_GAL_VIEW, ST_GAL_HAND, ST_GAL_OUT,
-	/* test 121, STORY: the loading gate, its fade in, the viewer, its fade out (to MODE SELECT's STORY row) */
-	ST_STORY_ENTER, ST_STORY_IN, ST_STORY_VIEW, ST_STORY_OUT,
+	/* the gallery: the loading gate, its fade in, the thumbnails, its fade out (the PS2's FUN_001cef60) */
+	ST_GAL_ENTER, ST_GAL_IN, ST_GAL_GRID, ST_GAL_OUT,
 	/* test 158: the boot intro (video with its sound, then the logo), before the title */
 	ST_INTRO_VID, ST_INTRO_LOGO,
-	ST_BOOK /* test 172: the BOOK (book.h), from MODE SELECT's BOOK row; the whole screen */
+	ST_BOOK /* the gallery's page viewer (book.h), the whole screen */
 };
-/* test 77: ARRANGE MODE (ibaraarr.xex, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate. Test 121:
- * STORY above EXIT (only with ibaraweb.dat: it_on) */
-/* test 172: BOOK (IT_BOOK, ibarabook.dat only: it_on) between STORY and EXIT */
-enum { IT_IBARA, IT_BLK, IT_ARR, IT_GALLERY, IT_STORY, IT_BOOK, IT_EXIT, IT_N };
-static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "ARRANGE MODE", "GALLERY", "STORY", "BOOK", "EXIT"};
+/* test 77: ARRANGE MODE (ibaraarr.xex, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate */
+enum { IT_IBARA, IT_BLK, IT_ARR, IT_GALLERY, IT_EXIT, IT_N };
+static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "ARRANGE MODE", "GALLERY", "EXIT"};
 
-/* test 121: the STORY row is in MODE SELECT once ibaraweb.dat is in; the rows are the items there (it_row), the moves
- * (it_move) skip the others */
-static int book_thread; /* book_task runs: without it BOOK would open and show no page */
-
-static int it_on(int i)
-{
-	return (i != IT_STORY || story_ready > 0) && (i != IT_BOOK || (book_thread && book_avail())); /* test 172: BOOK with ibarabook.dat */
-}
-
-static int it_row(int i)
-{
-	int r = 0, j;
-
-	for (j = 0; j < i; j++)
-		r += it_on(j);
-	return r;
-}
-
-static int it_rows(void)
-{
-	return it_row(IT_N);
-}
-
-static int it_move(int i, int d)
-{
-	do
-		i = (i + IT_N + d) % IT_N;
-	while (!it_on(i));
-	return i;
-}
+static int book_thread; /* book_task runs: without it a page would never show */
 static int state, state_t, sel;
 static int have[LAUNCH_GAMES];        /* each game's .xex beside this one */
 static struct launch_data launch_in;  /* how this title was started */
@@ -3465,7 +2545,7 @@ static void go(int s)
 /* an item there to be chosen (a game's .xex beside this one; the gallery's file) */
 static int item_ok(int i)
 {
-	return (unsigned)i < LAUNCH_GAMES ? have[i] : i == IT_GALLERY ? gal_ready >= 0 : 1;
+	return (unsigned)i < LAUNCH_GAMES ? have[i] : i == IT_GALLERY ? book_thread && gal_ready >= 0 : 1;
 }
 
 /* the left column: x of the plates' left edge, the items' tops (test 77: five, 106 apart from 150, the last ending
@@ -3473,18 +2553,14 @@ static int item_ok(int i)
 #define COL_W 320.0f
 static float item_y(int i)
 {
-	/* test 121: six rows (STORY in) step 88 (the plates 96 high at x2: the last ends at 686, above the button line) */
-	return rot ? 152.0f + 81.0f * (float)it_row(i) /* backlog 2e: TATE's, 75-high plates */
-	           : it_rows() > 6 ? 142.0f + 78.0f * (float)it_row(i) /* test 172: seven rows (BOOK in), the last ends above the line */
-	           : 150.0f + (it_rows() > 5 ? 88.0f : 106.0f) * (float)it_row(i);
+	return rot ? 152.0f + 81.0f * (float)i /* backlog 2e: TATE's, 75-high plates */ : 150.0f + 106.0f * (float)i;
 }
 
 /* backlog 2e: the plates' size: x 1.5 in TATE (273 wide of the 720: D. Teresa's face, in the painting's middle, left
  * clear), else K_PLATE */
 static float kp(void)
 {
-	/* test 121: six rows (STORY in) at x1.8: the sign 90 high, 88 apart (x2 would overlap by 12) */
-	return rot ? 1.5f : it_rows() > 6 ? 1.5f /* test 172: seven rows */ : it_rows() > 5 ? 1.8f : K_PLATE;
+	return rot ? 1.5f : K_PLATE;
 }
 
 /* backlog 2e: the TATE title: the flyer art (640 x 896) across the 720 width (x 1.125, 1008 tall); 16:9 (1280 tall):
@@ -3554,66 +2630,7 @@ static void draw_item(int i, int chosen)
 	const col_t c = chosen ? WHITE : rgba(0.5f, 0.48f, 0.5f, 1);
 	const float dim = item_ok(i) ? 1.0f : 0.5f;
 
-	if (i == IT_STORY && splate2_ok) { /* test 123 (user: "story box is too big, have it match gallery, exit"): the plate as
-		                                * GALLERY's and EXIT's (splate2_make); the language is X's, no tag */
-		const float px = x + (sg->w - SPL2_W) * K / 2, py = y + 2;
-		/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
-		const XsdkTexture *pt = splate2_hi_ok ? &t_splate2_hi : &t_splate2;
-
-		use(pt, 1);
-		quad(px, py, px + SPL2_W * K, py + SPL2_H * K, 0, 0, 1, 1, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-	} else if (i == IT_STORY && splate_ok) { /* test 122 (user: "fit in with the other options (gallery etc)"): the blank sign
-	                                    * with STORY's word on its face (spl_make), as the games' logos; the language (X) a
-	                                    * tag at the sign's right */
-		const col_t lc = rgba(c.r * dim, c.g * dim, c.b * dim, 1);
-
-		spr(LS_SIGN, x, y, K, c);
-		spl_draw(x, y, K, lc);
-	} else if (i == IT_STORY) { /* test 121: no plate art for it: its word in the PS2 font at x2 (test 123: no language tag) */
-		const float yt = y + 32;
-
-		text(x + 3, yt + 3, "STORY", K, rgba(0, 0, 0, 0.6f));
-		text(x, yt, "STORY", K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-	} else if (i == IT_BOOK && bplate_ok) { /* test 177 (user: BOOK's colour as the other options): the plates' letter colours */
-		const float px = x + (sg->w - SPL2_W) * K / 2, py = y + 2;
-		const float fk = 25 * K / LA_FONT_CH, wd = text_w("BOOK", fk);
-		const float cx = px + (29 + SPL2_WW / 2.0f) * K, cy = py + (13 + SPL2_WH / 2.0f) * K;
-		const float bx = cx - wd / 2, by = cy - fk * LA_FONT_CH / 2;
-		const col_t bc = rgba(bk_body[0] * c.r * dim, bk_body[1] * c.g * dim, bk_body[2] * c.b * dim, 1);
-		/* test 177 (user: the plates look blurry next to BOOK): 2x nearest copy drawn bilinear = sharp bilinear */
-		const XsdkTexture *pt = bplate_hi_ok ? &t_bplate_hi : &t_bplate;
-
-		use(pt, 1);
-		quad(px, py, px + SPL2_W * K, py + SPL2_H * K, 0, 0, 1, 1, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		text(bx + 3, by + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f)); /* shadow */
-		if (bword_hi_ok) {
-			use(&t_bword_hi, 1);
-			quad(bx, by, bx + 4 * LA_FONT_CW * fk, by + LA_FONT_CH * fk, 0, 0, 1, 1,
-			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		} else if (bword_ok) {
-			use(&t_bword, 0);
-			quad(bx, by, bx + 4 * LA_FONT_CW * fk, by + LA_FONT_CH * fk, 0, 0, 1, 1,
-			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		} else
-			text(bx, by, "BOOK", fk, bc); /* body */
-	} else if (i == IT_BOOK) { /* test 177 (user: BOOK's colour as the other options): the plates' letter colours (fallback sign) */
-		const float fk = 2 * K, fx = x + 26 * K + (152 * K - text_w("BOOK", fk)) / 2,
-		            fy = y + 4 * K + (42 * K - LA_FONT_CH * fk) / 2;
-		const col_t bc = rgba(bk_body[0] * c.r * dim, bk_body[1] * c.g * dim, bk_body[2] * c.b * dim, 1);
-
-		spr(LS_SIGN, x, y, K, c);
-		text(fx + 3, fy + 3, "BOOK", fk, rgba(0, 0, 0, 0.6f)); /* shadow */
-		if (bword_hi_ok) {
-			use(&t_bword_hi, 1);
-			quad(fx, fy, fx + 4 * LA_FONT_CW * fk, fy + LA_FONT_CH * fk, 0, 0, 1, 1,
-			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		} else if (bword_ok) {
-			use(&t_bword, 0);
-			quad(fx, fy, fx + 4 * LA_FONT_CW * fk, fy + LA_FONT_CH * fk, 0, 0, 1, 1,
-			     rgba(c.r * dim, c.g * dim, c.b * dim, 1));
-		} else
-			text(fx, fy, "BOOK", fk, bc); /* body */
-	} else if (i == IT_EXIT || i == IT_GALLERY || i == IT_ARR) {
+	if (i == IT_EXIT || i == IT_GALLERY || i == IT_ARR) {
 		const int id = i == IT_EXIT ? LS_EXIT : i == IT_GALLERY ? LS_G_PLATE : LS_A_PLATE;
 		spr(id, x + (sg->w - la_sprites[id].w) * K / 2, y + 2, K, rgba(c.r * dim, c.g * dim, c.b * dim, 1));
 	} else {
@@ -3644,7 +2661,8 @@ static void draw_about(void)
 	/* test 101: file 945's words ("a mode with various arrangements for the PlayStation 2", "the illustrations and
 	 * pictures used in Ibara can be browsed"), 24 letters a line at most (384 of the frame's 428 pixels) */
 	static const char *const arr_lines[3] = {"A mode with a variety of", "arrangements, made for", "the PlayStation 2."};
-	static const char *const gal_lines[3] = {"Browse the illustrations", "and pictures used in", "Ibara."};
+	static const char *const gal_lines[3] = {"Artwork, game guides and", "interviews from the Ibara",
+	                                         "artbook and the PS2 port."}; /* test 206 */
 	const struct la_rect *fr = &la_sprites[LS_FRAME];
 	const float k = 2, fx = dw() - fr->w * k - 24, fy = dh() - fr->h * k - 22, tx = fx + 26, ty = fy + 20; /* 2e: TATE's */
 	char t[48];
@@ -3664,24 +2682,13 @@ static void draw_about(void)
 		 * the row the lines below take when it cannot start */
 		if (item_ok(sel) && state != ST_FAIL)
 			jtext(tx, ty + 102, "2006/02/23", 1, WHITE);
-	} else if (sel == IT_STORY) { /* test 121: what STORY is, and X */
-		static const char *const st_lines[3] = {"The official site's story,", "system, stages, characters",
-		                                        "X: English / Japanese"};
-		for (i = 0; i < 3; i++)
-			jtext(tx, ty + 34 * (float)i, st_lines[i], 1, WHITE);
-	} else if (sel == IT_BOOK) { /* test 177: the book's real title and date (user) */
-		snprintf(t, sizeof(t), "2006/08/03, %d pages", book_pages());
-		jtext(tx, ty, "Insanity Naked Hunter's", 1, YELLOW);
-		jtext(tx, ty + 34, "\"The Lunatic - Ibara\" Book", 1, YELLOW);
-		jtext(tx, ty + 68, t, 1, WHITE);
-		jtext(tx, ty + 102, "LB/RB PAGE A ZOOM B BACK", 1, WHITE);
 	} else {
 		text(tx, ty, "EXIT", 2, YELLOW);
 		text(tx, ty + 68, "BACK TO THE DASHBOARD", 2, WHITE);
 	}
 	if (!item_ok(sel)) {
 		snprintf(t, sizeof(t), "NO %s HERE", sel == IT_IBARA ? "IBARA.XEX" : sel == IT_BLK ? "IBARABLK.XEX" : sel == IT_ARR ? "IBARAARR.XEX" :
-		         "GALLERY"); /* test 97: ps2data.bin's (was gallery.dat) */
+		         GAL_FILE);
 		text(tx, ty + 102, t, 2, RED);
 	} else if (state == ST_FAIL) {
 		text(tx, ty + 102, "IT DID NOT START", 2, RED);
@@ -3722,8 +2729,7 @@ static void draw_mode(void)
 	}
 	spr(LS_HEADER, 0, 14, 2, WHITE);
 	for (i = 0; i < IT_N; i++)
-		if (it_on(i)) /* test 121: STORY only with ibaraweb.dat */
-			draw_item(i, i == sel);
+		draw_item(i, i == sel);
 	draw_about();
 	text(16, dh() - 30, "A SELECT  B BACK  LT/RT ROTATE", 1.5f, GREY); /* test 186: 30 letters = 360 px at 1.5 (720 wide) */
 }
@@ -3733,7 +2739,7 @@ static void draw_mode(void)
 static void draw_plain(void)
 {
 	static const char *const help[] = {
-		"THE PS2 PORT'S PICTURES, SOUNDS AND GALLERY COME FROM",
+		"THE PS2 PORT'S PICTURES AND SOUNDS COME FROM",
 		"YOUR OWN IBARA PS2 DISC (SLPM-66301). ON A PC, DRAG",
 		"ITS ISO ONTO PS2EXTRACT.EXE, THEN COPY PS2DATA.BIN",
 		"(AND PS2MUSIC.BIN) BESIDE THESE XEX FILES.",
@@ -3745,18 +2751,15 @@ static void draw_plain(void)
 
 	text(x0, 40, "IBARA360", 4, YELLOW);
 	for (i = 0; i < IT_N; i++) {
-		const int on = item_ok(i), chosen = i == sel, row = it_row(i);
+		const int on = item_ok(i), chosen = i == sel;
 		const col_t c = !on ? rgba(0.45f, 0.45f, 0.45f, 1) : chosen ? WHITE : GREY;
-		if (!it_on(i)) /* test 121: STORY only with ibaraweb.dat */
-			continue;
-		snprintf(t, sizeof(t), "%s%s", i == IT_STORY ? (story_lang ? "STORY (JA)" : "STORY (EN)") : it_names[i],
-		         on ? "" : i == IT_GALLERY ? "  (NEEDS PS2DATA.BIN)" : "  (NOT HERE)");
+		snprintf(t, sizeof(t), "%s%s", it_names[i], on ? "" : i == IT_GALLERY ? "  (NEEDS " GAL_FILE ")" : "  (NOT HERE)");
 		if (chosen)
-			text(x0, 150 + 52.0f * row, ">", 3, YELLOW);
-		text(x0 + 40, 150 + 52.0f * row, t, 3, c);
+			text(x0, 150 + 52.0f * (float)i, ">", 3, YELLOW);
+		text(x0 + 40, 150 + 52.0f * (float)i, t, 3, c);
 	}
 	if (state == ST_FAIL)
-		text(x0 + 40, 150 + 52.0f * it_rows(), "IT DID NOT START", 2, RED);
+		text(x0 + 40, 150 + 52.0f * IT_N, "IT DID NOT START", 2, RED);
 	text(x0, 470, plain_why, 2, RED);
 	for (i = 0; i < (int)(sizeof(help) / sizeof(help[0])); i++)
 		text(x0, 510 + 34.0f * i, help[i], 2, WHITE);
@@ -3773,26 +2776,17 @@ static void fade(float a)
 /* ---- test 75: the gallery ------------------------------------------------------------------------------------------- */
 
 #define GAL_FADE 32           /* frames: its fade by 4 of 0x80 a frame, in and out */
-#define GAL_PAN 3.0f          /* canvas pixels a frame (the PS2's 2 of its 640 x 448) */
+#define GRID_N 12             /* thumbnails on a screen: 6 x 2 */
+#define GRID_X(i) (gx0() + 133 + 120 * (float)((i) % 6)) /* page i's (from 0) place on the canvas */
+#define GRID_Y(i) (gy0() + 172 + 148 * (float)((i) % GRID_N / 6))
 #define TK_TITLE "Endress Train"
 #define TK_ARTIST "A' & Namihei"
 #define TK_ALBUM "THE LUNATIC: IBARA REMIX TRACKS (Aug 03, 2006)"
 
-/* FUN_001cef60's: cursor 0-5 (column % 3, row / 3), page 0-12, the pulse's phase, the L1 / R1 nudges, zoom, pan, the
- * picture window; the picture on screen (its number, its texture), the one to load after the 2 frames between */
-static int g_cur, g_page, g_phase, g_nudge_l, g_nudge_r, g_zoom, g_overlay, g_pic = -1, g_slot, g_next;
-static float g_panx, g_pany, tk_a;
-static unsigned g_tk_t, g_req_t, g_sheets_flushed;
-/* test 91 (user's todo list: "when scrolling images with lb/rb, for a brief moment, the window helper from the previous
- * window flashes before the next image is displayed", the video: the page and its help 3 to 5 frames between two
- * pictures): LB / RB ask for the next picture at once (no ST_GAL_HAND) and the one on screen stays, its window too,
- * until the next is unpacked */
-static int g_switch;
-
-static int gal_viewing(void)
-{
-	return state == ST_GAL_VIEW || (state == ST_GAL_LOAD && g_switch);
-}
+/* the chosen page (from 0), the pulse's phase, the LB / RB nudges */
+static int g_sel, g_phase, g_nudge_l, g_nudge_r;
+static float tk_a;
+static unsigned g_tk_t;
 
 /* the PS2's half sine (0x210430, 0..4096) >> 6 at its 64 phases: the chosen thumbnail's pulse */
 static const unsigned char g_pulse[64] = {
@@ -3870,39 +2864,6 @@ static void gal_box(col_t c)
 		gsub(LS_G_BOX, fill[i][0], fill[i][1], fill[i][2], fill[i][3], fill[i][4], fill[i][5], 1, m);
 }
 
-/* the picture on screen: the whole picture (896 or 512 square) round the screen's middle, as big as the PS2 shows it
- * (448 of its 448 lines, or 409.6) with square pixels, x2 or x2.25 zoomed (its 1.0 / 1.8), moved by the pan; its
- * opaque rectangle drawn, cut to the PS2's screen */
-static float gal_scale(const struct gal_entry *e)
-{
-	const float fit = e->whole_w > 512 ? 720.0f / 896 : 720.0f * 409.6f / 448 / 512;
-	return g_zoom ? fit * (e->whole_w > 512 ? 2.0f : 2.25f) : fit;
-}
-
-static void gal_pan_limits(const struct gal_entry *e, float *lx, float *ly)
-{
-	const float k = gal_scale(e);
-	/* test 178: the view's size: 960 x 720 (landscape), 720 x canvas_w (TATE: tate is set at step time) */
-	const float pw = tate != TT_OFF ? 720.0f : 960.0f, ph = tate != TT_OFF ? (float)canvas_w : 720.0f;
-	*lx = e->whole_w * k > pw ? (e->whole_w * k - pw) / 2 : 0;
-	*ly = e->whole_h * k > ph ? (e->whole_h * k - ph) / 2 : 0;
-}
-
-static void gal_picture(void)
-{
-	const struct gal_entry *e = &gal_e[GAL_SHEETS + g_pic];
-	/* test 178: TATE's centre = the portrait canvas's (gx0 / gy0 put the PS2's 960 x 720 there) */
-	const float k = gal_scale(e), cx = gx0() + 480 + (g_zoom ? g_panx : 0), cy = 360 + gy0() + (g_zoom ? g_pany : 0);
-	const float x = cx + ((float)e->x - e->whole_w / 2.0f) * k, y = cy + ((float)e->y - e->whole_h / 2.0f) * k;
-
-	clip_x0 = gx0();
-	clip_x1 = gx0() + 960;
-	use(&t_pic[g_slot], 1);
-	quad(x, y, x + e->w * k, y + e->h * k, 0, 0, (float)e->w / GAL_PIC_W, (float)e->h / GAL_PIC_W, WHITE);
-	clip_x0 = 0;
-	clip_x1 = 1e9f;
-}
-
 /* the track's box (user: "a small box ticker that lists the track's name, artist and album"): the PS2's window, the
  * name, the artist, then the album going round (the box being narrower: held 2 s at its start, then 1 pixel a
  * frame), in the 26 x 26 font of the games' names; in the column at the bottom (16:9), at the top right over the
@@ -3935,8 +2896,6 @@ static void gal_ticker(float f)
 	clip_x1 = 1e9f;
 }
 
-/* the gallery's screen at fade f (0..1, the PS2's colour 0x00..0x80): the painting, the header, the box, the six
- * thumbnails with their numbers, the page counter and LB / RB; the help under the box, or the picture and its window */
 /* test 178: TATE's gallery background = MODE SELECT's portrait painting (tate_art.h) between two lattice bands, at
  * the fade f (the landscape gallery's is the 4:3 painting, its lattice column at the left) */
 static void gal_back_tate(float f)
@@ -3957,11 +2916,37 @@ static void gal_back_tate(float f)
 	}
 }
 
+static int bk_first; /* the viewer's first frame: the A that opened it is not the book's */
+
+/* page p's title into b (n bytes): the first heading ("## ") of its English text, else empty; cut at 52 letters */
+static void gal_title(int p, char *b, size_t n)
+{
+	const char *q, *end;
+	size_t k = 0;
+
+	b[0] = 0;
+	if (!en_ok || p >= EN_PAGES)
+		return;
+	q = en_txt + en_off[p];
+	end = q + en_blen[p];
+	for (; q + 3 < end; q++)
+		if (q[0] == '#' && q[1] == '#' && q[2] == ' ' && (q == en_txt + en_off[p] || q[-1] == '\n')) {
+			for (q += 3; q < end && *q != '\n' && *q != '\r' && k + 1 < n && k < 52; q++)
+				b[k++] = *q;
+			b[k] = 0;
+			return;
+		}
+}
+
+/* the gallery's screen at fade f (0..1, the PS2's colour 0x00..0x80): the painting, the header, the box, twelve pages'
+ * thumbnails with their numbers, the screen counter and LB / RB; under the box the chosen page's title and the help */
 static void draw_gallery(float f)
 {
+	static const char help[] = "A VIEW   LB/RB MORE PAGES   B EXIT";
 	const col_t fc = rgba(f, f, f, 1);
-	const int view = gal_viewing(), sheet = g_page / 3; /* test 91: the picture stays while the next unpacks */
-	char t[16];
+	const int n = book_pages(), first = g_sel / GRID_N * GRID_N, last = first + GRID_N < n ? first + GRID_N : n;
+	const float tw = t_thumb.width, th = t_thumb.height;
+	char t[80], name[56];
 	int i;
 
 	if (rot) { /* test 178: TATE, the portrait layout (gx0 / gy0 centre the PS2's 960 x 720 on the canvas) */
@@ -3976,96 +2961,121 @@ static void draw_gallery(float f)
 	/* the header at the PS2's x 16 (in TATE moved to the canvas's left edge: gx0 is -120 there) */
 	gspr(LS_G_HEAD, rot ? 16 - gx0() / GSX : 16, 16, 1, fc);
 	gal_box(fc);
-	use(&t_sheet[sheet], 1);
-	for (i = 0; i < 6; i++) {
-		const int c = (g_page * 6 + i) % 18, chosen = i == g_cur && state >= ST_GAL_GRID && state <= ST_GAL_HAND;
-		const float m = (chosen ? (0x60 + g_pulse[g_phase & 63]) : 0x30) / 128.0f * f;
-		const float x = gx0() + (86 + 162 * (i % 3)) * GSX, y = gy0() + (120 + 88 * (i / 3)) * GSY;
-		quad(x, y, x + 140 * GSX, y + 72 * GSY, (float)(140 * (c % 3)) / GAL_SHEET_W, (float)(72 * (c / 3)) / GAL_SHEET_H,
-		     (float)(140 * (c % 3) + 140) / GAL_SHEET_W, (float)(72 * (c / 3) + 72) / GAL_SHEET_H, rgba(m, m, m, 1));
+	/* a texture at a time: the chosen page's edge, the thumbnails, their numbers (BATCHES is a frame's most) */
+	box(GRID_X(g_sel) - 3, GRID_Y(g_sel) - 3, TH_W + 6, TH_H + 6, rgba(f, 0.9f * f, 0.24f * f, 1));
+	use(&t_thumb, 1);
+	for (i = first; i < last; i++) {
+		const float m = (i == g_sel ? 0x60 + g_pulse[g_phase & 63] / 2 : 0x40) / 128.0f * f;
+		const float x = GRID_X(i), y = GRID_Y(i);
+		const float u = (float)(i % TH_COLS * (TH_W + 2) + 1), v = (float)(i / TH_COLS * (TH_H + 2) + 1);
+
+		if (i < TH_N)
+			quad(x, y, x + TH_W, y + TH_H, u / tw, v / th, (u + TH_W) / tw, (v + TH_H) / th, rgba(m, m, m, 1));
 	}
-	for (i = 0; i < 6; i++) {
-		const int chosen = i == g_cur;
-		snprintf(t, sizeof(t), "%3d", g_page * 6 + i + 1);
-		gnum(174 + 162 * (i % 3), 172 + 88 * (i / 3), t,
-		     chosen ? rgba(0x20 / 128.0f * f, 0x80 / 128.0f * f, 0xB0 / 128.0f * f, 1)
-		            : rgba(0, 0x38 / 128.0f * f, 0x40 / 128.0f * f, 1));
+	for (i = first; i < last; i++) {
+		const float x = GRID_X(i) + TH_W - 4, y = GRID_Y(i) + TH_H - 24;
+
+		snprintf(t, sizeof(t), "%d", i + 1);
+		text(x + 1 - text_w(t, 1.5f), y + 1, t, 1.5f, rgba(0, 0, 0, 1));
+		text(x - text_w(t, 1.5f), y, t, 1.5f, i == g_sel ? rgba(0.3f * f, f, f, 1) : rgba(0.15f * f, 0.55f * f, 0.6f * f, 1));
 	}
-	snprintf(t, sizeof(t), "%2d/13", g_page + 1);
-	gnum(280, 296, t, fc);
-	gnum(86 - (float)g_nudge_l, 296, "LB", fc);
-	gnum(518 + (float)g_nudge_r, 296, "RB", fc);
-	if (!view) {
-		nine(gx0() + 80 * GSX, gy0() + 360 * GSY, 480 * GSX, 72 * GSY, GSX, GSY, fc);
-		/* test 101 (user: the button guide in English, "make it fit elegantly"): the PS2's two lines ("select with
-		 * the d-pad, L1 and R1, view with O, end with X") each centred in the box (80 .. 560) */
-		static const char *const help[2] = {"SELECT WITH THE D-PAD, LB AND RB,", "VIEW WITH A, EXIT WITH B."};
-		for (i = 0; i < 2; i++)
-			gtext(320 - 4 * (float)strlen(help[i]), 376 + 24 * (float)i, help[i], fc);
-	} else {
-		gal_picture();
-		if (g_overlay) {
-			/* the PS2's window; its button column (16-pixel icons at 248, L1 R1 at 240 / 256, the words at 288) to
-			 * the right for ＬＢ ＲＢ's 70 pixels: the buttons end at 296, the words from 304 */
-			nine(gx0() + 208 * GSX, gy0() + 264 * GSY, 224 * GSX, 120 * GSY, GSX, GSY, WHITE);
-			gspr(LS_G_KA, 280, 280, 1, WHITE);
-			gtext(304, 280, "ZOOM IN / OUT", WHITE); /* test 101: English (the PS2's words, 15 letters at most) */
-			gspr(LS_G_KB, 280, 304, 1, WHITE);
-			gtext(304, 304, "CLOSE", WHITE);
-			gspr(LS_G_KY, 280, 328, 1, WHITE);
-			gtext(304, 328, "WINDOW ON/OFF", WHITE);
-			gspr(LS_G_KLR, 296 - la_sprites[LS_G_KLR].w, 352, 1, WHITE);
-			gtext(304, 352, "PREV / NEXT", WHITE);
-		}
-	}
+	snprintf(t, sizeof(t), "%2d/%d", g_sel / GRID_N + 1, (n + GRID_N - 1) / GRID_N);
+	gnum(280, 300, t, fc);
+	gnum(86 - (float)g_nudge_l, 300, "LB", fc);
+	gnum(518 + (float)g_nudge_r, 300, "RB", fc);
+	nine(gx0() + 80 * GSX, gy0() + 360 * GSY, 480 * GSX, 72 * GSY, GSX, GSY, fc);
+	gal_title(g_sel + 1, name, sizeof(name));
+	if (name[0] && strlen(name) <= 46)
+		snprintf(t, sizeof(t), "PAGE %d: %s", g_sel + 1, name);
+	else if (name[0]) /* 58 letters fill the box: its number is on the thumbnail */
+		snprintf(t, sizeof(t), "%s", name);
+	else
+		snprintf(t, sizeof(t), "PAGE %d / %d", g_sel + 1, n);
+	gtext(320 - 4 * (float)strlen(t), 376, t, rgba(YELLOW.r * f, YELLOW.g * f, YELLOW.b * f, 1));
+	gtext(320 - 4 * (float)strlen(help), 400, help, fc);
 	gal_ticker(f);
 }
 
-/* FUN_001cef60's state 0: page 1, picture 1, the pulse and nudges at 0; the sheets' GPU caches flushed once; the music */
-static void gal_open(void)
+static void gal_music(void)
 {
-	int s;
-
-	g_cur = g_page = g_phase = g_nudge_l = g_nudge_r = g_zoom = 0;
-	g_pic = -1;
-	g_tk_t = 0;
-	tk_a = 0;
-	if (!g_sheets_flushed) {
-		for (s = 0; s < GAL_SHEETS; s++)
-			xsdk_gpu_invalidate(t_sheet[s].address, t_sheet[s].size_bytes);
-		g_sheets_flushed = 1;
-	}
-	lsound_music_choose(0); /* test 121: the MP3 (STORY's UNLISTED is the other source) */
 	if (music_ready > 0)
 		lsound_music_play();
 	log_printf(C_WHITE, "GALLERY: OPEN, %s", music_ready > 0 ? "THE MUSIC FROM ITS START" : "NO MUSIC");
 }
 
-/* picture n asked of the load thread, into the texture not on screen */
-static void gal_request(int n)
+/* the page viewer on page p (from 1); 0 = open */
+static int gal_view(int p)
 {
-	const int s = g_pic < 0 ? 0 : g_slot ^ 1;
+	book_goto(p);
+	book_open();
+	if (!book_is_open()) {
+		log_printf(C_YELLOW, "GALLERY: PAGE %d DID NOT OPEN (%s)", p, book_why());
+		return -1;
+	}
+	bk_first = 1;
+	go(ST_BOOK);
+	return 0;
+}
 
-	pic_req_n = n;
-	pic_req_slot = s;
-	__sync_synchronize();
-	pic_req = pic_req + 1;
-	g_req_t = frame;
-	go(ST_GAL_LOAD);
+/* the thumbnails: LEFT / RIGHT go round to the next screen's same row, LB / RB a screen (the last one is not full) */
+static void gal_grid_step(unsigned press, unsigned rep)
+{
+	const int n = book_pages(), screens = (n + GRID_N - 1) / GRID_N;
+	int s = g_sel / GRID_N, col = g_sel % 6, row = g_sel % GRID_N / 6, d = 0;
+
+	if (rep & (K_LEFT | K_RIGHT)) {
+		col += rep & K_LEFT ? -1 : 1;
+		if (col < 0 || s * GRID_N + row * 6 + col >= n || col > 5) {
+			d = col < 0 ? -1 : 1;
+			col = d < 0 ? 5 : 0;
+		}
+	} else if (rep & (K_UP | K_DOWN)) {
+		row ^= 1;
+	} else if (press & (K_LB | K_RB)) {
+		d = press & K_LB ? -1 : 1;
+	} else if (press & (K_A | K_START)) {
+		lsound_play(gal_view(g_sel + 1) ? LSND_CANCEL : LSND_DECIDE);
+		return;
+	} else if (press & (K_B | K_BACK)) {
+		lsound_play(LSND_CANCEL);
+		lsound_music_stop();
+		log_printf(C_WHITE, "GALLERY: CLOSED, THE MUSIC WENT ROUND %u TIMES", lsound_music_loops());
+		go(ST_GAL_OUT);
+		return;
+	} else {
+		return;
+	}
+	if (d < 0)
+		g_nudge_l = 8;
+	else if (d > 0)
+		g_nudge_r = 8;
+	s = (s + d + screens) % screens;
+	g_sel = s * GRID_N + row * 6 + col;
+	if (g_sel >= n)
+		g_sel = n - 1;
+	lsound_play(LSND_CURSOR);
 }
 
 static void gal_step(unsigned press, unsigned rep)
 {
-	const int n = g_page * 6 + g_cur;
-
 	switch (state) {
-	case ST_GAL_ENTER: /* the PS2's loading gate: black over MODE SELECT, NOW LOADING until the sheets (and the music,
+	case ST_GAL_ENTER: /* the PS2's loading gate: black over MODE SELECT, NOW LOADING until the pages (and the music,
 	                    * read after them) are in */
 		if (gal_ready < 0) {
 			go(ST_MODE);
 		} else if (state_t >= GAL_FADE && gal_ready > 0 && music_ready) {
-			gal_open();
-			go(ST_GAL_IN);
+			gal_music();
+			if (ps2) {
+				g_sel = g_phase = g_nudge_l = g_nudge_r = 0;
+				g_tk_t = 0;
+				tk_a = 0;
+				xsdk_gpu_invalidate(t_thumb.address, t_thumb.size_bytes);
+				go(ST_GAL_IN);
+			} else if (gal_view(1)) { /* the plain screen has no thumbnails: the pages at once */
+				lsound_music_stop();
+				go(ST_MODE);
+			}
+			return;
 		}
 		break;
 	case ST_GAL_IN:
@@ -4073,103 +3083,11 @@ static void gal_step(unsigned press, unsigned rep)
 			go(ST_GAL_GRID);
 		break;
 	case ST_GAL_GRID:
-		if (rep & K_LEFT) {
-			if (g_cur % 3) {
-				g_cur--;
-			} else {
-				g_cur += 2;
-				g_page = (g_page + GAL_PAGES - 1) % GAL_PAGES;
-				g_nudge_l = 8;
-			}
-			lsound_play(LSND_CURSOR);
-		} else if (rep & K_RIGHT) {
-			if (g_cur % 3 != 2) {
-				g_cur++;
-			} else {
-				g_cur -= 2;
-				g_page = (g_page + 1) % GAL_PAGES;
-				g_nudge_r = 8;
-			}
-			lsound_play(LSND_CURSOR);
-		} else if (rep & (K_UP | K_DOWN)) {
-			g_cur = (g_cur + 3) % 6;
-			lsound_play(LSND_CURSOR);
-		} else if (press & (K_LB | K_RB)) {
-			g_page = (g_page + (press & K_LB ? GAL_PAGES - 1 : 1)) % GAL_PAGES;
-			if (press & K_LB)
-				g_nudge_l = 8;
-			else
-				g_nudge_r = 8;
-			lsound_play(LSND_CURSOR);
-		} else if (press & (K_A | K_START)) {
-			lsound_play(LSND_DECIDE);
-			g_overlay = 1;
-			g_phase = 0;
-			gal_request(n);
-		} else if (press & (K_B | K_BACK)) {
-			lsound_play(LSND_CANCEL);
-			lsound_music_stop();
-			log_printf(C_WHITE, "GALLERY: CLOSED, THE MUSIC WENT ROUND %u TIMES", lsound_music_loops());
-			go(ST_GAL_OUT);
-		}
-		break;
-	case ST_GAL_LOAD:
-		if (pic_done == pic_req) {
-			xsdk_gpu_invalidate(t_pic[pic_req_slot].address, t_pic[pic_req_slot].size_bytes);
-			g_slot = pic_req_slot;
-			g_pic = pic_req_n;
-			g_zoom = 0;
-			g_panx = g_pany = 0;
-			g_switch = 0;
-			log_printf(C_WHITE, "GALLERY: PICTURE %d (PAGE %d) READY IN %u MS, SHOWN %u FRAMES AFTER", g_pic + 1,
-			           g_pic / 6 + 1, pic_ms, frame - g_req_t);
-			go(ST_GAL_VIEW);
-		}
-		break;
-	case ST_GAL_VIEW: {
-		const struct gal_entry *e = &gal_e[GAL_SHEETS + g_pic];
-		float lx, ly;
-		if (press & K_A) {
-			g_zoom ^= 1;
-			if (g_zoom)
-				g_panx = g_pany = 0;
-			lsound_play(LSND_DECIDE);
-		} else if (press & (K_B | K_BACK)) {
-			lsound_play(LSND_CANCEL);
-			g_next = -1;
-			go(ST_GAL_HAND);
-		} else if (press & (K_LB | K_RB)) {
-			const int m = (g_pic + (press & K_LB ? GAL_PICS - 1 : 1)) % GAL_PICS;
-			g_page = m / 6;
-			g_cur = m % 6;
-			lsound_play(LSND_CURSOR);
-			g_switch = 1; /* test 91: straight to the load, this picture on screen meanwhile */
-			gal_request(m);
-		} else if (press & K_Y) {
-			g_overlay ^= 1;
-		}
-		if (g_zoom && state == ST_GAL_VIEW) { /* the d-pad moves the picture itself, held (no repeat) */
-			gal_pan_limits(e, &lx, &ly);
-			g_panx += (pad_held & K_RIGHT ? GAL_PAN : 0) - (pad_held & K_LEFT ? GAL_PAN : 0);
-			g_pany += (pad_held & K_DOWN ? GAL_PAN : 0) - (pad_held & K_UP ? GAL_PAN : 0);
-			g_panx = g_panx > lx ? lx : g_panx < -lx ? -lx : g_panx;
-			g_pany = g_pany > ly ? ly : g_pany < -ly ? -ly : g_pany;
-		}
-		break;
-	}
-	case ST_GAL_HAND:
-		if (state_t >= 2) {
-			if (g_next >= 0)
-				gal_request(g_next);
-			else
-				go(ST_GAL_GRID);
-		}
+		gal_grid_step(press, rep);
 		break;
 	case ST_GAL_OUT:
-		if (state_t >= GAL_FADE) {
-			sel = IT_GALLERY;
+		if (state_t >= GAL_FADE)
 			go(ST_MODE);
-		}
 		break;
 	}
 	if (state >= ST_GAL_IN) {
@@ -4179,259 +3097,8 @@ static void gal_step(unsigned press, unsigned rep)
 			g_nudge_l--;
 		if (g_nudge_r)
 			g_nudge_r--;
+		tk_a = tk_a > 1 - 1.0f / 16 ? 1 : tk_a + 1.0f / 16; /* the track's box comes in */
 	}
-	/* the track's box: in once the gallery is up, out over a picture in 4:3 (where it would cover it) */
-	{
-		const float target = state < ST_GAL_IN || (!wide && gal_viewing()) ? 0.0f : 1.0f;
-		tk_a += tk_a < target ? 1.0f / 16 : tk_a > target ? -1.0f / 16 : 0;
-		tk_a = tk_a < 0 ? 0 : tk_a > 1 ? 1 : tk_a;
-	}
-}
-
-/* ---- test 121: STORY, the viewer --------------------------------------------------------------------------------------- */
-
-/* the slide's scale on the canvas: x1 at 16:9 (1280 wide), x0.75 at 4:3 (960 wide, letterboxed), x2 zoomed */
-/* test 178: TATE (tate, at draw and step time alike): the slide fills the 720-wide portrait canvas (x 720 / 1280),
- * centred up and down; the viewport is then canvas_w tall in the slide's pixels */
-static float sl_k(void)
-{
-	return (tate != TT_OFF ? 720.0f : canvas_w) / SL_W * (sl_zoom ? 2 : 1);
-}
-
-/* the viewport in the slide's pixels: 1280 x 720 (the whole width, unzoomed), half of each zoomed */
-static float sl_vw(void)
-{
-	return (tate != TT_OFF ? 720.0f : canvas_w) / sl_k();
-}
-
-static float sl_vh(void)
-{
-	return tate != TT_OFF ? canvas_w / sl_k() : SL_H * (canvas_w / SL_W) / sl_k();
-}
-
-/* the viewport kept on the slide (its chunks stacked: n x 720 high) */
-static void sl_clamp(void)
-{
-	const float vw = sl_vw(), vh = sl_vh(), H = (float)sl_idx[sl_cur].chunks * SL_H;
-
-	sl_vx = sl_vx > SL_W - vw ? SL_W - vw : sl_vx;
-	sl_vx = sl_vx < 0 ? 0 : sl_vx;
-	sl_vy = sl_vy > H - vh ? H - vh : sl_vy;
-	sl_vy = sl_vy < 0 ? 0 : sl_vy;
-}
-
-/* the texture holding chunk c of slide s in the language, or -1 */
-static int sl_find(int s, int c)
-{
-	int k;
-
-	for (k = 0; k < sl_slots; k++)
-		if (sl_tab[k].slide == s && sl_tab[k].chunk == c && sl_tab[k].lang == story_lang)
-			return k;
-	return -1;
-}
-
-/* the chunks the view reads, SL_LOOK either side of it: c0 .. c1 of the slide on show */
-static void sl_range(int *c0, int *c1)
-{
-	const int n = sl_idx[sl_cur].chunks;
-	const float H = (float)n * SL_H;
-	float top = sl_vy - SL_LOOK, bot = sl_vy + sl_vh() + SL_LOOK;
-	int a, b;
-
-	top = top < 0 ? 0 : top;
-	bot = bot > H ? H : bot;
-	a = (int)(top / SL_H);
-	b = (int)((bot - 1) / SL_H);
-	b = b > n - 1 ? n - 1 : b;
-	a = a > b ? b : a;
-	*c0 = a;
-	*c1 = b;
-}
-
-/* a texture for a new decode: none that the view on show reads (sl_range) */
-static int sl_pick(void)
-{
-	int k, c0, c1;
-
-	sl_range(&c0, &c1);
-	for (k = 0; k < sl_slots; k++) {
-		const struct sl_tag *t = &sl_tab[k];
-		if (t->slide == sl_cur && t->lang == story_lang && t->chunk >= c0 && t->chunk <= c1)
-			continue;
-		return k;
-	}
-	return -1;
-}
-
-/* asks the load thread for chunk c of slide s into a free texture (one request at a time) */
-static void sl_ask(int s, int c)
-{
-	const int k = sl_pick();
-
-	if (k < 0)
-		return;
-	sl_tab[k].slide = -1; /* not to be drawn while it is written */
-	sl_rq_slot = k;
-	sl_rq_slide = s;
-	sl_rq_chunk = c;
-	sl_rq_lang = story_lang;
-	sl_pend = 1;
-	sl_pend_slot = k;
-	sl_pend_slide = s;
-	sl_pend_chunk = c;
-	sl_pend_lang = story_lang;
-	__sync_synchronize();
-	sl_req = sl_req + 1;
-}
-
-/* every frame of STORY (and its gate): the request out (its texture tagged, uploaded, when it is done), then what is
- * wanted next: LB / RB's slide (its first chunk, then the view moves to it), else the view's chunks read ahead */
-static void sl_pump(void)
-{
-	int c0, c1, c;
-
-	if (sl_pend && sl_done == sl_req) {
-		sl_tab[sl_pend_slot].slide = sl_pend_slide;
-		sl_tab[sl_pend_slot].chunk = sl_pend_chunk;
-		sl_tab[sl_pend_slot].lang = sl_pend_lang;
-		xsdk_gpu_invalidate(t_story[sl_pend_slot].address, t_story[sl_pend_slot].size_bytes);
-		sl_pend = 0;
-	}
-	if (sl_pend || story_ready <= 0)
-		return;
-	if (sl_target != sl_cur) {
-		if (sl_find(sl_target, 0) >= 0) {
-			sl_cur = sl_target;
-			sl_vx = sl_vy = 0;
-			sl_zoom = 0;
-		} else {
-			sl_ask(sl_target, 0);
-		}
-		return;
-	}
-	sl_range(&c0, &c1);
-	for (c = c0; c <= c1; c++)
-		if (sl_find(sl_cur, c) < 0) {
-			sl_ask(sl_cur, c);
-			return;
-		}
-}
-
-/* STORY chosen in MODE SELECT (A): slide 1 of the language, the window on, unzoomed at the top */
-static void sl_enter(void)
-{
-	sl_cur = sl_target = 0;
-	sl_zoom = 0;
-	sl_overlay = 1;
-	sl_vx = sl_vy = 0;
-}
-
-static void story_step(unsigned press, unsigned rep)
-{
-	const int n = (int)sl_n;
-
-	(void)rep;
-	sl_pump();
-	switch (state) {
-	case ST_STORY_ENTER: /* the PS2's loading gate: NOW LOADING until slide 1 and UNLISTED are in (or UNLISTED is not) */
-		if (state_t >= GAL_FADE && sm_ready && sl_find(sl_cur, 0) >= 0) {
-			log_printf(C_WHITE, "STORY: OPEN (%s)", story_lang ? "JA" : "EN");
-			if (sm_ready > 0) {
-				lsound_music_choose(1);
-				lsound_music_play();
-			} else {
-				log_printf(C_YELLOW, "STORY: NO MUSIC");
-			}
-			go(ST_STORY_IN);
-		}
-		break;
-	case ST_STORY_IN:
-		if (state_t >= GAL_FADE)
-			go(ST_STORY_VIEW);
-		break;
-	case ST_STORY_VIEW:
-		if (press & K_A) { /* zoom x2 on / off, about the middle of what is on show */
-			const float cx = sl_vx + sl_vw() / 2, cy = sl_vy + sl_vh() / 2;
-			sl_zoom ^= 1;
-			sl_vx = cx - sl_vw() / 2;
-			sl_vy = cy - sl_vh() / 2;
-			sl_clamp();
-			lsound_play(LSND_DECIDE);
-		} else if (press & (K_B | K_BACK)) {
-			lsound_play(LSND_CANCEL);
-			lsound_music_stop();
-			log_printf(C_WHITE, "STORY: CLOSED, THE MUSIC WENT ROUND %u TIMES", lsound_music_loops());
-			go(ST_STORY_OUT);
-		} else if (press & (K_LB | K_RB)) { /* the previous / next slide, wrapping */
-			sl_target = (sl_target + n + (press & K_LB ? -1 : 1)) % n;
-			lsound_play(LSND_CURSOR);
-		} else if (press & K_Y) {
-			sl_overlay ^= 1;
-		}
-		if (state == ST_STORY_VIEW) {
-			if (sl_zoom) { /* zoomed: the d-pad moves the picture (held) */
-				sl_vx += (pad_held & K_RIGHT ? SL_PAN : 0) - (pad_held & K_LEFT ? SL_PAN : 0);
-				sl_vy += (pad_held & K_DOWN ? SL_PAN : 0) - (pad_held & K_UP ? SL_PAN : 0);
-			} else { /* a tall slide: UP / DOWN scroll it (held) */
-				sl_vy += (pad_held & K_DOWN ? SL_STEP : 0) - (pad_held & K_UP ? SL_STEP : 0);
-			}
-			sl_clamp();
-		}
-		break;
-	case ST_STORY_OUT:
-		if (state_t >= GAL_FADE) {
-			sel = IT_STORY;
-			go(ST_MODE);
-		}
-		break;
-	}
-}
-
-/* the slide on show at fade f (0..1): each chunk the view reads, where the view shows it; black where it is not
- * decoded yet */
-static void sl_draw(float f)
-{
-	const float k = sl_k(), vw = sl_vw(), vh = sl_vh();
-	const int n = sl_idx[sl_cur].chunks;
-	/* test 178: TATE = the whole slide (n chunks of SL_H, zoomed) centred on the portrait canvas's height, never
-	 * above the top; landscape unchanged */
-	const float full = (float)n * SL_H * k, room = rot ? dh() - full : 0;
-	const float oy = rot ? (room > 0 ? room / 2 : 0) : (720 - 720 * (canvas_w / SL_W)) / 2;
-	int c;
-
-	for (c = 0; c < n; c++) {
-		const float top = (float)c * SL_H, bot = top + SL_H;
-		const float y0 = top > sl_vy ? top : sl_vy, y1 = bot < sl_vy + vh ? bot : sl_vy + vh;
-		const int t = sl_find(sl_cur, c);
-		if (y1 <= y0 || t < 0)
-			continue;
-		use(&t_story[t], 1);
-		quad(0, oy + (y0 - sl_vy) * k, dw(), oy + (y1 - sl_vy) * k, sl_vx / SL_W, (y0 - top) / SL_H,
-		     (sl_vx + vw) / SL_W, (y1 - top) / SL_H, rgba(f, f, f, 1));
-	}
-}
-
-/* the label window (Y): the slide's label and its number, in the PS2's window at the bottom left */
-static void sl_window(float f)
-{
-	/* test 129 (user: "in the lower left window of story add small instruction LB/RB turn page"): a third
-	 * line, the window 76 px high */
-	const float x = 12, y = dh() - 12 - 76; /* test 178: the window at the foot of the portrait canvas in TATE */
-	const char *hint = "LB/RB TURN PAGE";
-	char t[24];
-	float w, w2;
-
-	snprintf(t, sizeof(t), "%u / %u", (unsigned)sl_cur + 1, sl_n);
-	w = text_w(sl_idx[sl_cur].label, 1) > text_w(t, 1) ? text_w(sl_idx[sl_cur].label, 1) : text_w(t, 1);
-	w2 = text_w(hint, 1);
-	if (w2 > w)
-		w = w2;
-	w += 28;
-	nine(x, y, w, 76, 1, 1, rgba(f, f, f, 1));
-	text(x + 14, y + 10, sl_idx[sl_cur].label, 1, rgba(YELLOW.r * f, YELLOW.g * f, YELLOW.b * f, 1));
-	text(x + 14, y + 30, t, 1, rgba(GREY.r * f, GREY.g * f, GREY.b * f, 1));
-	text(x + 14, y + 50, hint, 1, rgba(GREY.r * f, GREY.g * f, GREY.b * f, 1));
 }
 
 /* ---- the launch, the steps ----------------------------------------------------------------------------------------- */
@@ -5039,11 +3706,8 @@ static void en_step(unsigned press)
 	en_ensure();
 }
 
-/* test 172: the BOOK's state: the A that opened it is not the book's (bk_first: that frame's presses are dropped) */
-static int bk_first;
-
 /* test 172: ST_BOOK, once a frame: the pads to book_input (book.h's BOOK_BTN_ bits, the raw left stick); B / BACK
- * (book_input returns 1) closes it, back to MODE SELECT on the BOOK row */
+ * (book_input returns 1) closes it, back to the thumbnails with its page chosen (the plain screen: to MODE SELECT) */
 static void book_step(unsigned press)
 {
 	unsigned bp = 0, bh = 0;
@@ -5087,14 +3751,19 @@ static void book_step(unsigned press)
 		bh &= BOOK_BTN_B;
 	}
 	if (book_input(bp, bh, pad_sx, pad_sy)) {
+		const int p = book_page();
+
 		book_close();
 		en_view = 0;
-		lsound_music_stop(); /* test 178: the book's music (Endress Train) ends with the book */
-		log_printf(C_WHITE, "BOOK: MUSIC OFF");
 		lsound_play(LSND_CANCEL);
-		log_printf(C_WHITE, "LAUNCHER: BOOK CLOSED");
-		sel = IT_BOOK;
-		go(ST_MODE);
+		log_printf(C_WHITE, "GALLERY: BACK FROM PAGE %d", p);
+		if (ps2) {
+			g_sel = p - 1;
+			go(ST_GAL_GRID);
+		} else {
+			lsound_music_stop();
+			go(ST_MODE);
+		}
 	}
 }
 
@@ -5157,12 +3826,8 @@ static void step(unsigned press)
 		break;
 	case ST_MODE:
 	case ST_FAIL:
-		if ((press & K_X) && sel == IT_STORY) { /* test 121: STORY's language (the session's) */
-			story_lang ^= 1;
-			lsound_play(LSND_CURSOR);
-			log_printf(C_WHITE, "STORY: %s", story_lang ? "JAPANESE" : "ENGLISH");
-		} else if (press & (K_UP | K_DOWN)) {
-			sel = it_move(sel, press & K_UP ? -1 : 1);
+		if (press & (K_UP | K_DOWN)) {
+			sel = (sel + (press & K_UP ? IT_N - 1 : 1)) % IT_N;
 			lsound_play(LSND_CURSOR);
 			if (state == ST_FAIL)
 				go(ST_MODE);
@@ -5174,30 +3839,9 @@ static void step(unsigned press)
 			} else if (!item_ok(sel)) {
 				lsound_play(LSND_CANCEL);
 				log_printf(C_RED, "LAUNCHER: %s IS NOT THERE", sel == IT_GALLERY ? GAL_FILE : launch_xex[sel]);
-			} else if (sel == IT_BOOK) { /* test 172: the Insanity DVD booklet (ibarabook.dat), as GALLERY's DECIDE */
-				lsound_play(LSND_DECIDE);
-				log_printf(C_WHITE, "LAUNCHER: BOOK");
-				book_open();
-				if (book_is_open()) {
-					bk_first = 1;
-					/* test 178 (user: "have endress train play in book as well"): the gallery's music (MUSIC_FILE, source 0) */
-					if (music_ready > 0) {
-						lsound_music_choose(0);
-						lsound_music_play();
-					}
-					log_printf(C_WHITE, "BOOK: MUSIC %s", music_ready > 0 ? "ON" : "OFF");
-					go(ST_BOOK);
-				} else {
-					log_printf(C_YELLOW, "LAUNCHER: BOOK DID NOT OPEN (%s)", book_why());
-				}
-			} else if (sel == IT_STORY) { /* test 121 */
-				lsound_play(LSND_DECIDE);
-				log_printf(C_WHITE, "LAUNCHER: STORY (%s)", story_lang ? "JA" : "EN");
-				sl_enter();
-				go(ST_STORY_ENTER);
 			} else if (sel == IT_GALLERY) {
 				lsound_play(LSND_DECIDE);
-				log_printf(C_WHITE, "LAUNCHER: GALLERY%s", gal_ready ? "" : " (ITS FILE STILL LOADING)");
+				log_printf(C_WHITE, "LAUNCHER: GALLERY%s", gal_ready ? "" : " (ITS PAGES STILL LOADING)");
 				go(ST_GAL_ENTER);
 			} else {
 				lsound_play(LSND_DECIDE);
@@ -5223,12 +3867,6 @@ static void step(unsigned press)
 			lsound_stop();
 			exit(0); /* xsdk's _exit: the display and the GPU back to XAM, XamLoaderTerminateTitle */
 		}
-		break;
-	case ST_STORY_ENTER: /* test 121 */
-	case ST_STORY_IN:
-	case ST_STORY_VIEW:
-	case ST_STORY_OUT:
-		story_step(press, rep);
 		break;
 	case ST_INTRO_VID: /* test 158 */
 	case ST_INTRO_LOGO:
@@ -5282,9 +3920,8 @@ static void draw_states(void);
 
 static void draw(void)
 {
-	/* backlog 2e: TATE for the title and MODE SELECT (and their NOW LOADING, EXIT), never the gallery */
-	/* test 178 (user: "rotate gallery mode and story"): the GALLERY and STORY states turn with TATE too */
-	rot = (ps2 && state <= ST_FAIL) || (state >= ST_GAL_ENTER && state <= ST_STORY_OUT) ? tate : 0;
+	/* backlog 2e, test 178: TATE for the title, MODE SELECT (and their NOW LOADING, EXIT) and the gallery */
+	rot = ps2 && (state <= ST_FAIL || (state >= ST_GAL_ENTER && state <= ST_GAL_OUT)) ? tate : 0;
 	draw_states();
 	if (turn_t < FADE_IN / 2 && ps2 && state <= ST_FAIL) /* a turn: from black, as MODE SELECT comes in */
 		fade(1.0f - (float)turn_t / (FADE_IN / 2));
@@ -5324,10 +3961,10 @@ static void draw_states(void)
 		const float a = (float)state_t / GAL_FADE;
 		if (state_t == 0)
 			tick_c = 0;
-		/* backlog 2e: MODE SELECT as it was. test 178: the gate turns with TATE like the gallery: rot stays tate for
-		 * draw_mode, fade (covers dw() x dh()) and ticker, so NOW LOADING does not flip into the fade-in */
-		rot = ps2 ? tate : 0;
-		draw_mode();
+		if (ps2) /* test 178: the gate turns with TATE like the gallery (rot from draw()) */
+			draw_mode();
+		else
+			draw_plain();
 		fade(a);
 		ticker((state_t + 1) * 8 / 255.0f); /* test 93 */
 		break;
@@ -5335,40 +3972,6 @@ static void draw_states(void)
 	case ST_GAL_IN: { /* the gallery from black (+4 of 0x80 a frame), the gate's NOW LOADING going (-16 of 255) */
 		draw_gallery((float)state_t / GAL_FADE);
 		ticker(1.0f - (state_t + 1) * 8 / 255.0f); /* test 93: the PS2's net -8 a frame */
-		break;
-	}
-	case ST_STORY_ENTER: { /* test 121: STORY's gate, as the gallery's: black over MODE SELECT, NOW LOADING on it */
-		const float a = (float)state_t / GAL_FADE;
-		if (state_t == 0)
-			tick_c = 0;
-		/* test 178: with ps2 the gate turns with TATE like the gallery (rot = tate from draw()); without ps2 the
-		 * plain landscape gate as before */
-		if (ps2) {
-			draw_mode();
-		} else {
-			rot = 0;
-			draw_plain();
-		}
-		fade(a);
-		ticker((state_t + 1) * 8 / 255.0f);
-		break;
-	}
-	case ST_STORY_IN: /* the slide from black, the gate's NOW LOADING going */
-		sl_draw((float)state_t / GAL_FADE);
-		if (sl_overlay)
-			sl_window((float)state_t / GAL_FADE);
-		ticker(1.0f - (state_t + 1) * 8 / 255.0f);
-		break;
-	case ST_STORY_VIEW:
-		sl_draw(1);
-		if (sl_overlay)
-			sl_window(1);
-		break;
-	case ST_STORY_OUT: {
-		const float f = 1.0f - (float)state_t / GAL_FADE;
-		sl_draw(f);
-		if (sl_overlay)
-			sl_window(f);
 		break;
 	}
 	case ST_GAL_OUT:
@@ -5441,12 +4044,12 @@ static uint32_t main_task(void *u)
 	netlog_start(1, NETLOG_PORT, "IBARA360 " XEX_VERSION " LAUNCHER XEX");
 	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, load_task, NULL, LOAD_THREAD))) {
 		log_printf(C_RED, "GALLERY: NO LOAD THREAD (NO GALLERY)");
-		gal_ready = music_ready = story_ready = -1; /* test 121: no STORY either */
+		gal_ready = music_ready = -1;
 	} else {
 		NtClose(h);
 	}
 	if (!NT_SUCCESS(xsdk_thread_create_on(&h, 256 * 1024, book_task, NULL, BOOK_THREAD))) { /* test 172 */
-		log_printf(C_RED, "BOOK: NO DECODER THREAD (NO BOOK)");
+		log_printf(C_RED, "BOOK: NO DECODER THREAD (NO GALLERY)");
 	} else {
 		book_thread = 1;
 		NtClose(h);

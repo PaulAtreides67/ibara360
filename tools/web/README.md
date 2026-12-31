@@ -1,7 +1,10 @@
-# tools/web: ibaraweb.dat (STORY slides + stage/boss gadget data)
+# tools/web: ibaraweb.dat (the STAGE MAP's stage and boss data)
 
 `mkweb.py` builds `host/xsdk/ibara360/out/ibaraweb.dat` (format: work/g121/SPEC.md) and the
 preview PNGs in `work/g121/web/preview/`.
+
+The launcher's STORY is gone since test 206, so its slides are only made with `--story`. `nostory.py <in> <out>` takes
+them out of an older ibaraweb.dat (how test 206's was made).
 
 ## Run
 
@@ -30,7 +33,7 @@ preview PNGs in `work/g121/web/preview/`.
 
 ## Output
 
-- Slides: 22 (3 STORY, 5 SYSTEM, 6 STAGE, 8 CHARACTER), each JA and EN, 1280x720 chunks
+- Slides (`--story` only): 22 (3 STORY, 5 SYSTEM, 6 STAGE, 8 CHARACTER), each JA and EN, 1280x720 chunks
   (`st.<lang>.SS.CC`). Pages are rendered 800x450 CSS px at 1.6x, one 450-px band per chunk.
 - Gadgets: `map.N`, `boss.N`, `bname.N.ja/en`, `stitle.N.ja/en`.
 - `mkweb.py` does not write `bg.boss`. Add it after every run, `--redo` included:
