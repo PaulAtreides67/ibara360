@@ -1,7 +1,7 @@
 /* Test 72 (user 2026-10-25: "split the two games into individual xex files and develop a new launcher"): one title
- * hands the console to another beside it with XAM's loader (xam_loader.S): the launcher ibara360.xex starts ibara.xex
- * or ibarablk.xex, a game's QUIT TO GAME SELECT starts the launcher again. The launch data says who launched and
- * which game, so the launcher comes back on that game's row without its title screen. */
+ * hands the console to another beside it with XAM's loader (xam_loader.S): the launcher ibara360.xex starts ibara.bin
+ * or ibarablk.bin (.xex images: launch.c), a game's QUIT TO GAME SELECT starts the launcher again. The launch data
+ * says who launched and which game, so the launcher comes back on that game's row without its title screen. */
 #ifndef LAUNCH_H
 #define LAUNCH_H
 
@@ -24,8 +24,8 @@ uint32_t XamLoaderGetLaunchData(void *data, uint32_t size);
 enum { LAUNCH_BY_LAUNCHER = 1, LAUNCH_BY_GAME = 2 };
 #define LAUNCHER_XEX "ibara360.xex"
 #define LAUNCH_GAMES 3
-#define LAUNCH_ARRANGE 2 /* test 77: ibaraarr.xex, the PS2 port's ARRANGE mode on ibara's set */
-extern const char *const launch_xex[LAUNCH_GAMES]; /* "ibara.xex", "ibarablk.xex" (SET_IBARA, SET_IBARABLK), "ibaraarr.xex" */
+#define LAUNCH_ARRANGE 2 /* test 77: ibaraarr.bin, the PS2 port's ARRANGE mode on ibara's set */
+extern const char *const launch_xex[LAUNCH_GAMES]; /* "ibara.bin", "ibarablk.bin" (SET_IBARA, SET_IBARABLK), "ibaraarr.bin" */
 
 struct launch_data {
 	uint32_t magic, version;

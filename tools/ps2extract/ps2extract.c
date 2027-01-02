@@ -6,7 +6,7 @@
  *   ps2data.bin    the launcher's and the games' PS2 pictures and sounds, the gallery, the soundtrack's table
  *                  (source/ps2data.h has the format; work/g97/ps2data/REPORT.md)
  *   ps2music.bin   the soundtrack's 16 streams as the disc has them (IBARAR.TBL files 1113-1128), for a later test
- * Copy both beside ibara360.xex, ibara.xex, ibarablk.xex and ibaraarr.xex.
+ * Copy both into the folder with ibara360.xex.
  *
  * Everything here is the C of the Python generators (tools/launcher/mklaunch.py, mkgallery.py, tools/card/mkticker.py,
  * mkloading.py, tools/arrange/mkhud.py, mkgfx.py with work/arrgfx's conv944.py / conv876.py / bullets/gen.py), their
@@ -1857,7 +1857,7 @@ int main(int argc, char **argv)
 		snprintf(path, sizeof(path), "%s%cps2music.bin", outdir, PATHSEP);
 		remove(path);
 	}
-	say("\nDone. Copy %s from\n  %s\nbeside ibara360.xex, ibara.xex, ibarablk.xex and ibaraarr.xex (the same folder).\n",
+	say("\nDone. Copy %s from\n  %s\ninto the folder with ibara360.xex.\n",
 	    music ? "ps2data.bin and ps2music.bin" : "ps2data.bin", outdir);
 #ifdef _WIN32
 	if (opened_by_click)

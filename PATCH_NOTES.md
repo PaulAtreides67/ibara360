@@ -1,5 +1,13 @@
 # ibara360 patch notes
 
+## 1.11 (January 2027)
+
+- **Aurora now lists ibara360 once** instead of four times. The three games are now called `ibara.bin`, `ibarablk.bin`
+  and `ibaraarr.bin`, and only `ibara360.xex` shows up in Aurora.
+- Updating from an older version: copy the new files, then **delete the old `ibara.xex`, `ibarablk.xex` and
+  `ibaraarr.xex`**. If Aurora still shows the old entries after a new scan, remove them there. Your settings, save
+  states, replays and scores are kept.
+
 ## 1.10 (December 2026)
 
 ### Changes

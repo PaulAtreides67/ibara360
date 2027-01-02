@@ -150,7 +150,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 - **GALLERY**: the Insanity DVD booklet "The Lunatic Ibara Book" (94 pages of artwork, game guides and interviews), plus
   10 pages of artwork from the PS2 port's own gallery. Pick a page from the thumbnails, zoom in with A, and press X for
   the English translation. "Endress Train" from "Ibara Remix Tracks" plays in the background.
-- Each game is its own .xex, and the launcher and the games switch to each other directly.
+- Each game is its own program (`.bin`), and the launcher and the games switch to each other directly.
 
 ### Achievements
 - 34 achievements across the three games.
@@ -194,11 +194,13 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 
 ## Installing
 
-1. Unpack the release zip on a Windows PC. It has the four .xex files, `ps2extract.exe` and the data files below.
+1. Unpack the release zip on a Windows PC. It has the launcher `ibara360.xex`, the three games, `ps2extract.exe`
+   and the data files below.
 2. Drag `Ibara (Japan).iso` onto `ps2extract.exe`. It checks the disc's files, then writes
    `ps2data.bin` and `ps2music.bin` to a folder called `ibara360 ps2data` next to the ISO.
 3. Copy these into one folder on the Xbox 360's hard drive or a USB drive (for example `Hdd1:\apps\ibara360`):
-   - the four .xex files: `ibara360.xex`, `ibara.xex`, `ibarablk.xex`, `ibaraarr.xex`
+   - `ibara360.xex` and the three games: `ibara.bin`, `ibarablk.bin`, `ibaraarr.bin` (Aurora only lists
+     `ibara360.xex`, which starts the others)
    - `ps2data.bin` and `ps2music.bin`
    - `ibaraweb.dat`, `ibarabook.dat`, `ibarabook_en.txt` and `cdvoice.bin` (for STAGE
      MAP, the GALLERY with its English translation, and the CD voices)
@@ -208,7 +210,7 @@ sound and slowdown. It could even be played as its own ROM in MAME.
 
 ## Building (for developers)
 
-The .xex files are built with [xsdk](https://github.com/xenosworks/xsdk), an open-source SDK for retail-kernel
+The launcher and the games are built with [xsdk](https://github.com/xenosworks/xsdk), an open-source SDK for retail-kernel
 Xbox 360 titles, in a Docker container. The command needs an `xsdk-base:1` image (Debian 13 with CMake and Ninja) and
 xsdk's GCC 15 toolchain in the `xsdk-gcc` volume. Replace the two `C:\New folder` paths with your checkouts of this
 repository and of xsdk. From Git Bash on Windows:
@@ -219,7 +221,7 @@ MSYS_NO_PATHCONV=1 docker run --rm --memory=5g -v xsdk-gcc:/opt/xsdk-gcc \
   xsdk-base:1 sh /p/host/xsdk/ibara360/build.sh ibara ibarablk ibaraarr ibara360
 ```
 
-The .xex files end up in `host/xsdk/ibara360/out`.
+The finished files end up in `host/xsdk/ibara360/out`.
 
 The arcade games' SH-3 programs are recompiled to PowerPC C code (about 1,340 functions per game) and run on a
 re-implementation of the CV1000 board: the blitter, the YMZ770 sound chip, the EEPROM, the real-time clock and the NAND

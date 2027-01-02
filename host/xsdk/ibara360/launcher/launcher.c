@@ -54,8 +54,8 @@
 #define LA_TV_W 640
 #define LA_TV_H 896
 
-#define XEX_VERSION "1.10"
-#define XEX_TEST "206b"
+#define XEX_VERSION "1.11"
+#define XEX_TEST "207"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -2420,13 +2420,13 @@ enum {
 	ST_INTRO_VID, ST_INTRO_LOGO,
 	ST_BOOK /* the gallery's page viewer (book.h), the whole screen */
 };
-/* test 77: ARRANGE MODE (ibaraarr.xex, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate */
+/* test 77: ARRANGE MODE (ibaraarr.bin, LAUNCH_ARRANGE) after the two games, the PS2 mode select's plate */
 enum { IT_IBARA, IT_BLK, IT_ARR, IT_GALLERY, IT_EXIT, IT_N };
 static const char *const it_names[IT_N] = {"IBARA", "IBARA KURO BLACK LABEL", "ARRANGE MODE", "GALLERY", "EXIT"};
 
 static int book_thread; /* book_task runs: without it a page would never show */
 static int state, state_t, sel;
-static int have[LAUNCH_GAMES];        /* each game's .xex beside this one */
+static int have[LAUNCH_GAMES];        /* each game's .bin beside this one */
 static struct launch_data launch_in;  /* how this title was started */
 
 #define FADE_IN 20     /* frames from black */
@@ -2440,7 +2440,7 @@ static void go(int s)
 	state_t = 0;
 }
 
-/* an item there to be chosen (a game's .xex beside this one; the gallery's file) */
+/* an item there to be chosen (a game's .bin beside this one; the gallery's file) */
 static int item_ok(int i)
 {
 	return (unsigned)i < LAUNCH_GAMES ? have[i] : i == IT_GALLERY ? book_thread && gal_ready >= 0 : 1;
@@ -2587,7 +2587,7 @@ static void draw_about(void)
 		if (sel == IT_GALLERY)
 			snprintf(t, sizeof(t), "%s", gal_why);
 		else
-			snprintf(t, sizeof(t), "NO %s HERE", sel == IT_IBARA ? "IBARA.XEX" : sel == IT_BLK ? "IBARABLK.XEX" : "IBARAARR.XEX");
+			snprintf(t, sizeof(t), "NO %s HERE", sel == IT_IBARA ? "IBARA.BIN" : sel == IT_BLK ? "IBARABLK.BIN" : "IBARAARR.BIN");
 		text(tx, ty + 102, t, 2, RED);
 	} /* test 76: no "A = EXIT" under EXIT (user) */
 }
@@ -3719,7 +3719,7 @@ static void step(unsigned press)
 				go(ST_EXIT);
 			} else if (!item_ok(sel)) {
 				lsound_play(LSND_CANCEL);
-				log_printf(C_RED, "LAUNCHER: %s: %s", it_names[sel], sel == IT_GALLERY ? gal_why : "ITS .XEX IS NOT THERE");
+				log_printf(C_RED, "LAUNCHER: %s: %s", it_names[sel], sel == IT_GALLERY ? gal_why : "ITS .BIN IS NOT THERE");
 			} else if (sel == IT_GALLERY) {
 				lsound_play(LSND_DECIDE);
 				log_printf(C_WHITE, "LAUNCHER: GALLERY%s", gal_ready ? "" : " (ITS PAGES STILL LOADING)");
@@ -3917,7 +3917,7 @@ static uint32_t main_task(void *u)
 		NtClose(h);
 	}
 	log_printf(C_WHITE, "IBARA360 " XEX_VERSION " LAUNCHER XEX (THE PS2 PORT'S FRONT END: TITLE, MODE SELECT, GALLERY; "
-	                    "IBARA.XEX, IBARABLK.XEX BY GAME:\\)");
+	                    "IBARA.BIN, IBARABLK.BIN BY GAME:\\)");
 	if (!lq_thread)
 		log_printf(C_RED, "LOG: NO LOG THREAD (THE LINES WRITTEN ON THE MAIN THREAD)");
 	log_printf(C_WHITE, "BUILT " __DATE__ " " __TIME__ " WITH XSDK, %s", ExLoadedImageName ? ExLoadedImageName : "");

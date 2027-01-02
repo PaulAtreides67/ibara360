@@ -55,6 +55,7 @@
 # ibara360 test 72 (test 71 + EXTEND in STATUS: source/gadgets.c, source/main.c; one .xex per game and a launcher,
 # user 2026-10-25: "split the two games into individual xex files and develop a new launcher, using assets and sounds
 # from the playstation 2 port"): three titles from this project, beside each other in one folder:
+#   (build.sh gives the three games their names on the console: ibara.bin, ibarablk.bin, ibaraarr.bin)
 #   ibara.xex     the game ibara       (IB_GAME=0: gen/ibara_drc only, its GADGETS art, its attract check)
 #   ibarablk.xex  the game Kuro BL     (IB_GAME=1: gen/ibarablk_drc only)
 #   ibara360.xex  the launcher         (launcher/: the PS2 port's mode select look and sounds, gen/launcher from

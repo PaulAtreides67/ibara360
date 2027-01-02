@@ -10,7 +10,9 @@
 
 #include "launch.h"
 
-const char *const launch_xex[LAUNCH_GAMES] = {"ibara.xex", "ibarablk.xex", "ibaraarr.xex"}; /* test 77: ARRANGE */
+/* .xex images named .bin (test 207, GitHub issue 2): Aurora lists every .xex in a folder, and only the launcher is to
+ * be there. XAM's loader goes by the image, not the extension (its one case is .xbe) */
+const char *const launch_xex[LAUNCH_GAMES] = {"ibara.bin", "ibarablk.bin", "ibaraarr.bin"}; /* test 77: ARRANGE */
 
 int launch_path(char *out, unsigned n, const char *name)
 {
