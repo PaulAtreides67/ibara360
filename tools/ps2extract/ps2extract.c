@@ -72,6 +72,10 @@ static void wait_key(void)
 	}
 }
 
+/* the file being written, under its .part name: a run that fails leaves none behind (write_container) */
+static FILE *part_f;
+static char part_path[1108];
+
 static void die(const char *fmt, ...)
 {
 	va_list ap;
@@ -81,6 +85,10 @@ static void die(const char *fmt, ...)
 	vprintf(fmt, ap);
 	va_end(ap);
 	printf("\n");
+	if (part_f) {
+		fclose(part_f);
+		remove(part_path);
+	}
 	wait_key();
 	exit(1);
 }
@@ -369,14 +377,18 @@ static struct blob *add(const char *name, const void *raw, uint32_t n, int kind,
 	return b;
 }
 
+/* written as <path>.part, then renamed: a full disc or a read error never leaves half a file under the real name, and an
+ * earlier good one stays */
 static void write_container(const char *path, struct blob *bl, int n, unsigned align, int from_pdm, const char *label)
 {
 	uint8_t head[64], e[64];
 	uint64_t at;
 	uint32_t data_at;
-	int i;
-	FILE *f = fopen(path, "wb");
+	int i, bad;
+	FILE *f;
 
+	snprintf(part_path, sizeof(part_path), "%s.part", path);
+	part_f = f = fopen(part_path, "wb");
 	if (!f)
 		die("could not write \"%s\" (is the folder writable? is the file open in another program?).", path);
 	data_at = (uint32_t)((64 + 64 * n + align - 1) / align * align);
@@ -433,8 +445,17 @@ static void write_container(const char *path, struct blob *bl, int n, unsigned a
 		}
 		at = (at + bl[i].stored + align - 1) / align * align;
 	}
-	if (fclose(f))
+	bad = ferror(f);
+	part_f = NULL;
+	if (fclose(f) || bad) {
+		remove(part_path);
 		die("could not finish \"%s\" (is the disc full?).", path);
+	}
+	remove(path); /* Windows' rename replaces nothing; fails when there is none */
+	if (rename(part_path, path)) {
+		remove(part_path);
+		die("could not replace \"%s\" (is it open in another program?).", path);
+	}
 	if (from_pdm)
 		say("\n");
 }
@@ -1747,7 +1768,7 @@ static void usage(void)
 {
 	say("Usage: ps2extract [options] <Ibara PS2 disc image (.iso) | folder of its files>\n"
 	    "  -o <folder>   write the files there (default: a folder \"ibara360 ps2data\" beside the image,\n"
-	    "                or inside the folder given)\n"
+	    "                or inside the folder given; for a whole drive, as D:\\, beside ps2extract)\n"
 	    "  --no-music    leave out ps2music.bin (the soundtrack, 135 MB), and delete one already there\n"
 	    "  --no-pause    do not wait for Enter at the end\n"
 	    "Or drag the disc image onto ps2extract.exe, or run it and pick the file.\n");
@@ -1762,6 +1783,12 @@ static char *last_sep(char *path)
 		if (*s == '\\' || *s == '/')
 			cut = s;
 	return cut;
+}
+
+/* a whole drive ("D:\\", a mounted image or the disc itself) */
+static int is_drive(const char *p)
+{
+	return p[0] && p[1] == ':' && (p[2] == '\\' || p[2] == '/') && !p[3];
 }
 
 int main(int argc, char **argv)
@@ -1789,6 +1816,11 @@ int main(int argc, char **argv)
 		else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help") || !strcmp(argv[i], "/?")) {
 			usage();
 			return 0;
+		} else if (argv[i][0] == '-' || in[0]) { /* an unknown option, or a second image */
+			say("Not understood: \"%s\"\n\n", argv[i]);
+			usage();
+			wait_key();
+			return 1;
 		} else
 			snprintf(in, sizeof(in), "%s", argv[i]);
 	}
@@ -1802,8 +1834,12 @@ int main(int argc, char **argv)
 	}
 	{
 		char *cut;
-		while ((cut = last_sep(in)) && !cut[1])
+		while ((cut = last_sep(in)) && !cut[1] && cut != in && !is_drive(in))
 			*cut = 0;
+#ifdef _WIN32
+		if (in[0] && in[1] == ':' && !in[2]) /* "D:" alone is the drive's current folder, and STAT does not take it */
+			snprintf(in + 2, sizeof(in) - 2, "\\");
+#endif
 	}
 	if (STAT(in, &st))
 		die("\"%s\" is not there.", in);
@@ -1816,6 +1852,14 @@ int main(int argc, char **argv)
 	index_pdm();
 	if (!outdir[0]) {
 		const char *cut = last_sep(in);
+#ifdef _WIN32
+		char exe[1000];
+		const DWORD n = GetModuleFileNameA(NULL, exe, sizeof(exe));
+		char *ecut = n && n < sizeof(exe) ? last_sep(exe) : NULL;
+		if (is_drive(in) && ecut) /* a disc takes no files: beside this program */
+			snprintf(outdir, sizeof(outdir), "%.*s%cibara360 ps2data", (int)(ecut - exe), exe, PATHSEP);
+		else
+#endif
 		if (S_ISDIR(st.st_mode))
 			snprintf(outdir, sizeof(outdir), "%s%cibara360 ps2data", in, PATHSEP);
 		else if (cut)

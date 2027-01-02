@@ -1,4 +1,4 @@
-/* ibara360.xex, the launcher: boot intro, title, MODE SELECT and GALLERY, then the hand-off to a game's own .xex
+/* ibara360.xex, the launcher: boot intro, title, MODE SELECT and GALLERY, then the hand-off to a game's own .bin
  * (source/launch.c). A game's QUIT TO GAME SELECT comes back to MODE SELECT with that game chosen.
  *
  * Every data file sits beside the .xex and is optional:
@@ -55,7 +55,7 @@
 #define LA_TV_H 896
 
 #define XEX_VERSION "1.11"
-#define XEX_TEST "207"
+#define XEX_TEST "208"
 #define NPADS 4
 #define STICK_DEAD 16000
 
@@ -442,14 +442,23 @@ static void box(float x, float y, float w, float h, col_t c)
  * to front; TT_RIGHT: the glyph's rows run along the screen's x). Under D3D's pixel centres the mirrored pixel 0 samples
  * the cell's far edge, one texel past the cell (the next cell's first column / row), so every glyph gets a line on its
  * leading side. The uv moves back one pixel (1 / k texel) on the mirrored axis only.
- * Test 201: UPSIDE DOWN mirrors both axes; the plain landscape is unchanged */
+ * Test 201: UPSIDE DOWN mirrors both axes; the plain landscape is unchanged.
+ * mirror_shift: that move, in texels, for every point sampled quad at scale k (text, jtext, lattice) */
+static void mirror_shift(float k, float *du, float *dv)
+{
+	const int both = !rot && flip;
+
+	*du = rot == TT_LEFT || both ? -1.0f / k : 0.0f;
+	*dv = rot == TT_RIGHT || both ? -1.0f / k : 0.0f;
+}
+
 static float text(float x, float y, const char *s, float k, col_t c)
 {
 	const struct la_rect *f = &la_sprites[LS_FONT];
 	const float x0 = x;
-	const float du = rot == TT_LEFT || (!rot && flip) ? -1.0f / k : 0.0f;  /* test 180: texels */
-	const float dv = rot == TT_RIGHT || (!rot && flip) ? -1.0f / k : 0.0f;
+	float du, dv;
 
+	mirror_shift(k, &du, &dv);
 	use(&t_atlas, 0);
 	for (; *s; s++, x += LA_FONT_CW * k) {
 		const unsigned ch = (unsigned char)*s;
@@ -507,8 +516,11 @@ static const struct la_glyph *glyph(unsigned cp)
 static float jtext(float x, float y, const char *s, float k, col_t c)
 {
 	const float x0 = x;
+	float du = 0, dv = 0;
 	unsigned cp;
 
+	if (k == 1.0f)
+		mirror_shift(k, &du, &dv);
 	use(&t_atlas, k != 1.0f);
 	while ((cp = utf8_next(&s)) != 0) {
 		const struct la_glyph *g = glyph(cp);
@@ -516,8 +528,8 @@ static float jtext(float x, float y, const char *s, float k, col_t c)
 			x += LA_G_SPACE * k;
 			continue;
 		}
-		quad(x, y, x + g->w * k, y + LA_G_H * k, (float)g->x / LA_ATLAS_W, (float)g->y / LA_ATLAS_H,
-		     (float)(g->x + g->w) / LA_ATLAS_W, (float)(g->y + LA_G_H) / LA_ATLAS_H, c);
+		quad(x, y, x + g->w * k, y + LA_G_H * k, (g->x + du) / LA_ATLAS_W, (g->y + dv) / LA_ATLAS_H,
+		     (g->x + g->w + du) / LA_ATLAS_W, (g->y + LA_G_H + dv) / LA_ATLAS_H, c);
 		x += g->adv * k;
 	}
 	return x - x0;
@@ -547,14 +559,15 @@ static void lattice(float x0, float y0, float x1, float y1, float k, col_t c)
 {
 	const struct la_rect *r = &la_sprites[LS_LATTICE];
 	const float w = r->w * k, h = r->h * k;
-	float x, y;
+	float x, y, du, dv;
 
+	mirror_shift(k, &du, &dv);
 	use(&t_atlas, 0);
 	for (y = y0; y < y1; y += h)
 		for (x = x0; x < x1; x += w) {
 			const float cw = x + w > x1 ? x1 - x : w, ch = y + h > y1 ? y1 - y : h;
-			quad(x, y, x + cw, y + ch, (float)r->x / LA_ATLAS_W, (float)r->y / LA_ATLAS_H,
-			     (r->x + cw / k) / LA_ATLAS_W, (r->y + ch / k) / LA_ATLAS_H, c);
+			quad(x, y, x + cw, y + ch, (r->x + du) / LA_ATLAS_W, (r->y + dv) / LA_ATLAS_H,
+			     (r->x + cw / k + du) / LA_ATLAS_W, (r->y + ch / k + dv) / LA_ATLAS_H, c);
 		}
 }
 
@@ -1772,6 +1785,17 @@ static void ini_write_rotation(void)
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (%u BYTES, OVER %u)", path, (unsigned)o, (unsigned)RINI_MAX);
 		return;
 	}
+	{ /* test 208: no game has run yet: its folder is not there (the games make it: settings.c make_dirs) */
+		char dir[256], *cut;
+
+		snprintf(dir, sizeof(dir), "%s", path);
+		cut = strrchr(dir, '/');
+		if (cut) {
+			*cut = 0;
+			if (stat(dir, &st) != 0) /* only when not there: xsdk logs a failed mkdir */
+				mkdir(dir, 0777);
+		}
+	}
 	f = fopen(tmp, "wb");
 	if (!f) {
 		log_printf(C_RED, "LAUNCHER: INI %s NOT SAVED (CANNOT OPEN)", path);
@@ -2639,8 +2663,8 @@ static void draw_plain(void)
 		"THE PS2 PORT'S PICTURES AND SOUNDS COME FROM",
 		"YOUR OWN IBARA PS2 DISC (SLPM-66301). ON A PC, DRAG",
 		"ITS ISO ONTO PS2EXTRACT.EXE, THEN COPY PS2DATA.BIN",
-		"(AND PS2MUSIC.BIN) BESIDE THESE XEX FILES.",
-		"THE GAMES PLAY WITHOUT IT.",
+		"(AND PS2MUSIC.BIN) BESIDE IBARA360.XEX.",
+		"ONLY ARRANGE MODE CAN'T BE PLAYED WITHOUT IT.",
 	};
 	const float x0 = wide ? 160 : 40;
 	char t[64];

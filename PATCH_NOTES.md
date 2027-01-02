@@ -7,6 +7,12 @@
 - Updating from an older version: copy the new files, then **delete the old `ibara.xex`, `ibarablk.xex` and
   `ibaraarr.xex`**. If Aurora still shows the old entries after a new scan, remove them there. Your settings, save
   states, replays and scores are kept.
+- Launcher: on a new install, the rotation you pick with LT / RT is now remembered even if you haven't started a game yet.
+- Launcher: text and the rose pattern no longer lose a thin line at their edges when the picture is rotated.
+- Launcher: the screen you get without `ps2data.bin` now says that only ARRANGE MODE needs it to run.
+- `ps2extract.exe` also takes a whole drive (for example `D:\`, a mounted ISO or the disc itself); the files then go into a
+  folder next to `ps2extract.exe`.
+- `ps2extract.exe` no longer leaves a half-written file behind if it fails, for example when the PC's disk is full.
 
 ## 1.10 (December 2026)
 
